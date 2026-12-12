@@ -1,0 +1,56 @@
+import { useEffect, useState } from 'react';
+import { Outlet, useLocation } from 'react-router-dom';
+import { useActionHandler } from '../hooks/useActionHandler';
+import { usePatientDocumentScope } from '../hooks/usePatientDocumentScope';
+import { AppProvider, useApp } from '../context/AppStore';
+import { ModalHost } from '../components/patient/modals/ModalHost';
+import { ToastHost } from '../components/patient/ui/ToastHost';
+import { ALL_ROUTES } from '../config/patientNavigation';
+import { IconSprite } from '../components/patient/icons/IconSprite';
+import { Header } from '../components/patient/layout/Header';
+import { MobileTabBar } from '../components/patient/layout/MobileTabBar';
+import { Sidebar } from '../components/patient/layout/Sidebar';
+
+/** Patient Dashboard shell. Owns the dashboard store, so its state is reset on logout. */
+export default function PatientLayout() {
+  return (
+    <AppProvider>
+      <PatientShell />
+    </AppProvider>
+  );
+}
+
+function PatientShell() {
+  usePatientDocumentScope();
+  const { pathname } = useLocation();
+  const route = ALL_ROUTES.find((item) => item.path === pathname) ?? ALL_ROUTES[0];
+  const [menuOpen, setMenuOpen] = useState(false);
+  const onAction = useActionHandler();
+  const { collapsed } = useApp();
+
+  useEffect(() => {
+    setMenuOpen(false);
+    window.scrollTo(0, 0);
+  }, [pathname]);
+
+  return (
+    <>
+      <IconSprite />
+      <div className={`app ${route.pageClass}${collapsed ? ' collapsed' : ''}`} onClick={onAction}>
+        <Sidebar open={menuOpen} onNavigate={() => setMenuOpen(false)} />
+        <div
+          className={menuOpen ? 'overlay open' : 'overlay'}
+          onClick={() => setMenuOpen(false)}
+          aria-hidden="true"
+        />
+        <main className="main">
+          <Header route={route} onMenuClick={() => setMenuOpen(true)} />
+          <Outlet />
+        </main>
+        <MobileTabBar onMore={() => setMenuOpen(true)} />
+        <ModalHost />
+        <ToastHost />
+      </div>
+    </>
+  );
+}

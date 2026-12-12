@@ -1,0 +1,65 @@
+/*
+ * Authentication base styles (formerly the project-wide reset).
+ *
+ * Everything is anchored to `.auth` through :where(), which adds zero specificity. Each rule keeps
+ * the same cascade weight as the original global reset, but can no longer touch the dashboard.
+ * The Patient Dashboard does the same with `body.mv-patient` (see styles/patient/global.css).
+ */
+:where(.auth),
+:where(.auth) *,
+:where(.auth) *::before,
+:where(.auth) *::after {
+  box-sizing: border-box;
+}
+
+.auth {
+  font-family: var(--mv-font);
+  font-size: 1rem;
+  color: var(--mv-ink);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Both modules want a zero body margin (the dashboard sets it too), so this one is global. */
+body {
+  margin: 0;
+}
+
+/* Paints the overscroll area behind the auth screens; degrades to white where :has() is unsupported. */
+body:has(.auth) {
+  background: #f4fffc;
+}
+
+:where(.auth) h1,
+:where(.auth) h2,
+:where(.auth) h3,
+:where(.auth) p,
+:where(.auth) ul,
+:where(.auth) ol {
+  margin: 0;
+  padding: 0;
+}
+:where(.auth) ul,
+:where(.auth) ol {
+  list-style: none;
+}
+:where(.auth) img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+:where(.auth) button {
+  font: inherit;
+}
+:where(.auth) :focus-visible {
+  outline: 3px solid var(--mv-teal-500);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(.auth) *,
+  :where(.auth) *::before,
+  :where(.auth) *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

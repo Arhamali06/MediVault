@@ -1,0 +1,575 @@
+/* Shell controls that only appear on smaller screens */
+.menu-btn {
+  display: none;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: var(--sh);
+  place-items: center;
+  color: var(--ink);
+}
+.overlay,
+.tabbar {
+  display: none;
+}
+.side {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  align-self: start;
+  overflow-y: auto;
+}
+.search input {
+  border: 0;
+  outline: 0;
+  background: none;
+  font: inherit;
+  width: 100%;
+  color: inherit;
+}
+
+/* Tablet */
+@media (max-width: 1100px) {
+  .app .g2,
+  .app .g3,
+  .app .g4,
+  .app .g5,
+  .app .g6,
+  .app .g7,
+  .app .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .app .stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .app .dg,
+  .app .fb {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .app .doctor-filters > :first-child {
+    grid-column: 1 / -1;
+  }
+  .app .hero .pc,
+  .app .sh .art,
+  .app .hp .ecg,
+  .app .ai .ecg,
+  .app .sec svg.e,
+  .app .sb2 .art {
+    display: none;
+  }
+  .app .chat {
+    height: auto;
+    min-height: 640px;
+  }
+  .app .ac {
+    grid-template-columns: 96px 120px 1fr;
+  }
+  .app .ac .rt {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+  .app .ap2 .im {
+    display: none;
+  }
+}
+
+/* Sidebar becomes an off-canvas drawer */
+@media (max-width: 900px) {
+  .app {
+    grid-template-columns: 1fr;
+  }
+  .app .side {
+    display: flex;
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 290px;
+    z-index: 60;
+    overflow-y: auto;
+    transform: translateX(-102%);
+    transition: transform 0.25s ease;
+  }
+  .app .side.open {
+    transform: none;
+    box-shadow: 0 0 40px rgba(0, 0, 0, 0.25);
+  }
+  .app .overlay {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    background: rgba(10, 30, 26, 0.45);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+  }
+  .app .overlay.open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .app .menu-btn {
+    display: grid;
+  }
+  .app .main {
+    min-width: 0;
+    padding: 18px 16px 24px;
+  }
+}
+
+/* Phone */
+@media (max-width: 640px) {
+  .app .main {
+    padding-bottom: 96px;
+  }
+  .app .tbar {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .app .tbar .tp {
+    justify-content: center;
+    gap: 6px;
+    min-width: 0;
+    padding: 0 6px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .app .tbar > .btn {
+    grid-column: 1 / -1;
+    width: 100%;
+    height: 44px !important;
+    margin-left: 0 !important;
+    padding: 0 16px !important;
+    justify-content: center;
+    font-size: 14px !important;
+  }
+  .app.page-settings .g7 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .app.page-settings .g7 > .col2 {
+    width: 100%;
+    min-width: 0;
+  }
+  .app.page-settings .emergency-actions .sv,
+  .app.page-settings .emergency-actions .cn {
+    padding-left: 18px;
+    padding-right: 18px;
+  }
+  .app.page-settings .dz button.db {
+    width: 100%;
+    max-width: 100%;
+  }
+  .app.page-settings .qb {
+    grid-template-columns: 1fr;
+  }
+  .app .top {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .app .ttl h1 {
+    font-size: 21px;
+  }
+  .app .ttl p {
+    font-size: 12.5px;
+  }
+  .app .user > div:not(.av),
+  .app .user > svg {
+    display: none;
+  }
+  .app .search {
+    display: flex;
+    order: 5;
+    flex: 1 0 100%;
+    width: 100%;
+  }
+  .app .user {
+    padding: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .app .hero,
+  .app .sh,
+  .app .sb2,
+  .app .hp,
+  .app .ai {
+    flex-wrap: wrap;
+    height: auto;
+    padding: 18px 16px;
+    gap: 14px;
+  }
+  .app .hero .pc,
+  .app .sh .btn,
+  .app .sb2 .eb {
+    margin-left: 0;
+  }
+  .app .stat {
+    height: auto;
+    min-height: 84px;
+    padding: 14px 12px;
+    gap: 10px;
+  }
+  .app .stat svg.sp {
+    display: none;
+  }
+  .app .dg,
+  .app .fb,
+  .app .ff,
+  .app .sg,
+  .app .qb,
+  .app .qg,
+  .app .tg2,
+  .app .t4 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .app .doctor-filters > :first-child {
+    grid-column: auto;
+  }
+  .app .fld.w {
+    grid-column: auto;
+  }
+  .app .row,
+  .app .tabs {
+    flex-wrap: wrap;
+  }
+  .app .rr {
+    grid-template-columns: 44px minmax(0, 1fr);
+    row-gap: 8px;
+  }
+  .app .rr > .pill,
+  .app .rr > .dt,
+  .app .rr > .record-actions {
+    grid-column: 2;
+    grid-row: auto;
+    justify-self: start;
+  }
+  .app .record-filters {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .app .record-filters label:first-child {
+    grid-column: 1 / -1;
+  }
+  .app .record-filters .text-button {
+    grid-column: 1 / -1;
+  }
+  .app .record-filters input[type='date'] {
+    max-width: 100%;
+  }
+  .app .ac {
+    grid-template-columns: 1fr;
+  }
+  .app .dtile {
+    height: auto;
+    flex-direction: row;
+    gap: 8px;
+    padding: 10px;
+  }
+  .app .shr {
+    grid-template-columns: 72px 1fr;
+  }
+  .app .shr > .stc,
+  .app .shr > .share-actions {
+    grid-column: 1 / -1;
+  }
+  .app .shr > .dots {
+    display: none;
+  }
+  .app .stc {
+    height: auto;
+    border-right: 0;
+  }
+  .app .shr .mt {
+    flex-wrap: wrap;
+  }
+  .app .shr .share-actions {
+    width: 100%;
+    min-width: 0;
+    flex-direction: column;
+  }
+  .app .shr .share-actions .action-button {
+    flex: 0 0 auto;
+    width: 100%;
+  }
+  .app .ac .rt .bs {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+  .app .ac .rt .bs .action-button {
+    flex: 1 0 auto;
+  }
+  .app .doctor-card-actions {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+  .app .doctor-card-actions .action-button {
+    flex: 1 0 auto;
+  }
+  .app .ap {
+    flex-wrap: wrap;
+  }
+  .app .ft {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .app .bm2 .bt,
+  .app .um span {
+    max-width: 100%;
+  }
+  .app .inp button {
+    width: 56px;
+  }
+  .app .chips2 {
+    flex-wrap: wrap;
+    padding: 12px 16px 18px;
+  }
+  .app .tabbar {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    padding: 10px 14px calc(14px + env(safe-area-inset-bottom));
+    background: #fff;
+    border-radius: 22px 22px 0 0;
+    box-shadow: 0 -4px 16px rgba(20, 90, 78, 0.08);
+  }
+  .app .tabbar a,
+  .app .tabbar button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    min-height: 56px;
+    padding: 8px 0;
+    border: 0;
+    border-radius: 16px;
+    background: none;
+    font-size: 12px;
+    color: #2d4540;
+    text-decoration: none;
+  }
+  .app .tabbar .on {
+    background: var(--mint2);
+    color: var(--pri);
+    font-weight: 600;
+  }
+  .app .tabbar .i {
+    width: 24px;
+    height: 24px;
+  }
+}
+
+/* ---- Layout corrections ---- */
+.app .g2 {
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 380px);
+}
+.app .qt .h {
+  flex-wrap: wrap;
+  row-gap: 10px;
+}
+.app .qt .sort {
+  margin-left: auto;
+}
+/* Record list: one line per record on desktop */
+.app .rr {
+  grid-template-columns: 44px minmax(0, 1fr) 120px 110px auto;
+}
+.app .rr > .pill,
+.app .rr > .dt,
+.app .rr > .record-actions {
+  grid-column: auto;
+  grid-row: auto;
+  justify-self: stretch;
+}
+.app .rr > .pill {
+  justify-self: start;
+}
+.app .record-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+/* Settings appearance card: keep the illustration clear of the controls */
+.app .ap2 .im {
+  width: min(262px, 36%);
+}
+.app .ap2 .in {
+  max-width: min(346px, 62%);
+}
+.app .tc {
+  flex-wrap: wrap;
+}
+.app .tc > div,
+.app .rr > div {
+  min-width: 0;
+}
+@media (max-width: 1100px) {
+  .app .g2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .app .dg {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 900px) {
+  .app .rr {
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+    row-gap: 10px;
+  }
+  .app .rr > .pill {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .app .rr > .dt {
+    grid-column: 3;
+    grid-row: 1;
+    justify-self: end;
+  }
+  .app .rr > .record-actions {
+    grid-column: 2 / -1;
+    grid-row: 3;
+    justify-content: flex-start;
+  }
+}
+@media (max-width: 640px) {
+  .app .ap2 .im {
+    display: none;
+  }
+  .app .ap2 .in {
+    max-width: 100%;
+  }
+  .app .dg {
+    grid-template-columns: 1fr;
+  }
+  .app .rr {
+    grid-template-columns: 44px minmax(0, 1fr);
+  }
+  .app .rr > .dt {
+    grid-column: 2;
+    grid-row: auto;
+    justify-self: start;
+  }
+  .app .rr > .record-actions {
+    grid-column: 1 / -1;
+  }
+  .app .tc .vb,
+  .app .tc .va,
+  .app .tc button {
+    margin-left: 0;
+  }
+}
+
+/* ---- Filters, header and tiles on small screens ---- */
+.app .record-filters label {
+  min-width: 0;
+}
+.app .record-filters input[type='date'] {
+  width: 100%;
+  min-width: 0;
+}
+@media (max-width: 1100px) {
+  .app .record-filters label {
+    flex: 1 1 150px;
+  }
+}
+@media (max-width: 640px) {
+  .app .top {
+    flex-wrap: wrap;
+    row-gap: 12px;
+  }
+  .app .menu-btn {
+    order: 0;
+  }
+  .app .ttl {
+    order: 1;
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .app .bell {
+    order: 2;
+  }
+  .app .user {
+    order: 3;
+  }
+  .app .search {
+    order: 4;
+    flex: 1 1 100%;
+  }
+  .app .tg2 {
+    grid-template-columns: 1fr 1fr;
+  }
+  .app .tile {
+    height: 76px;
+  }
+  .app .record-filters label:first-child {
+    flex-basis: 100%;
+  }
+  .app .tc {
+    padding: 12px;
+  }
+  .app .ti {
+    grid-template-columns: 28px 54px minmax(0, 1fr);
+    gap: 8px;
+  }
+  .app .tc {
+    min-width: 0;
+  }
+}
+
+/* ---- Overflow guards ---- */
+.app .g5 {
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 390px);
+}
+.app .as .t4 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.app .as .t4 > div,
+.app .tl .h {
+  min-width: 0;
+}
+.app .tl .h {
+  flex-wrap: wrap;
+}
+.app .va {
+  max-width: 100%;
+}
+@media (max-width: 1100px) {
+  .app .g5 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 640px) {
+  .app .ac {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .app .ac .dtile {
+    width: 100%;
+  }
+  .app .ac .pa {
+    justify-self: start;
+  }
+}
+.app .bs {
+  flex-wrap: wrap;
+}
+@media (max-width: 640px) {
+  .app .ac .rt {
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .app .ac .bs,
+  .app .ac .rt {
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+}

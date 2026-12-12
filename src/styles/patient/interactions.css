@@ -1,0 +1,355 @@
+/* Hover, focus and motion (element-level rules scoped to the patient shell; see global.css) */
+:where(body.mv-patient) :focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+:where(body.mv-patient) button,
+:where(body.mv-patient) a,
+.card,
+.tile,
+.sc,
+.stat,
+.chip,
+.tab,
+.tp {
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.18s ease,
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    color 0.18s ease;
+}
+:where(body.mv-patient) button:not(:disabled),
+[data-action] {
+  cursor: pointer;
+}
+:where(body.mv-patient) button:active:not(:disabled):not(.dropdown-trigger):not(.tab):not(.tp) {
+  transform: scale(0.97);
+}
+.dropdown-trigger:active,
+.tab:active,
+.tp:active {
+  transform: none;
+}
+.nav a:hover:not(.on) {
+  background: var(--mint);
+  transform: translateX(3px);
+}
+.card:hover,
+.stat:hover {
+  box-shadow: 0 10px 28px rgba(20, 90, 78, 0.13);
+}
+.stat:hover,
+.dc:hover,
+.ac:hover {
+  transform: translateY(-3px);
+}
+.vb:hover,
+.vd:hover,
+.vac:hover,
+.va:hover,
+.pb:hover,
+.tile:hover,
+.qg button:hover,
+.qa2 button:hover,
+.qb button:hover,
+.sq button:hover,
+.chips2 button:hover {
+  background: var(--mint);
+  border-color: var(--teal);
+}
+.btn:hover,
+.ba:hover,
+.sv:hover,
+.cf:hover,
+.cb:hover {
+  filter: brightness(1.12);
+  transform: translateY(-1px);
+}
+.tab:hover:not(.on),
+.tp:hover:not(.on) {
+  background: var(--mint);
+}
+.rr:hover,
+.shr:hover,
+.row:hover {
+  background: #f6fbfa;
+}
+.th button:hover {
+  border-color: var(--teal);
+}
+.page-assistant .msgs {
+  overflow-y: auto;
+}
+.bm2,
+.um {
+  animation: rise 0.3s ease both;
+}
+.dots3 i {
+  animation: blink 1s infinite ease-in-out;
+}
+.dots3 i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.dots3 i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+.main > :not(.top) {
+  animation: rise 0.4s ease both;
+}
+.main > :nth-child(3) {
+  animation-delay: 0.05s;
+}
+.main > :nth-child(4) {
+  animation-delay: 0.1s;
+}
+.main > :nth-child(5) {
+  animation-delay: 0.15s;
+}
+.app.collapsed {
+  grid-template-columns: 76px 1fr;
+}
+.app.collapsed .side {
+  padding-inline: 10px;
+}
+.app.collapsed .side :is(.logo b, .lbl, .promo, .nav a span) {
+  display: none;
+}
+.app.collapsed .nav a {
+  font-size: 0;
+  justify-content: center;
+}
+.app.collapsed .nav a .i {
+  width: 22px;
+  height: 22px;
+}
+.app.collapsed .collapse {
+  font-size: 0;
+  margin-left: 10px;
+}
+.app.collapsed .collapse .i {
+  transform: rotate(180deg);
+}
+/* Dialogs and toasts */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(10, 30, 26, 0.5);
+  animation: fade 0.18s ease both;
+}
+.modal {
+  width: min(480px, 100%);
+  max-height: 90vh;
+  overflow: auto;
+  background: #fff;
+  border-radius: 20px;
+  padding: 22px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.3);
+  animation: pop 0.22s ease both;
+}
+.modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+.modal-head h2 {
+  font-size: 19px;
+}
+.modal-x {
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--mint);
+  display: grid;
+  place-items: center;
+}
+.dropzone {
+  border: 2px dashed #b6d8d0;
+  border-radius: 16px;
+  padding: 26px 16px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  background: #f6fbfa;
+}
+.dropzone.drag {
+  border-color: var(--teal);
+  background: var(--mint);
+}
+.dropzone .i {
+  width: 34px;
+  height: 34px;
+  color: var(--pri2);
+}
+.dropzone small,
+.m-meta,
+.file-list small {
+  color: var(--mute);
+  font-size: 12.5px;
+}
+.file-list {
+  list-style: none;
+  margin: 12px 0 0;
+  display: grid;
+  gap: 8px;
+}
+.file-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--mint);
+}
+.file-list span {
+  flex: 1;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.file-list button {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  display: grid;
+  place-items: center;
+}
+.m-field {
+  display: grid;
+  gap: 6px;
+  margin-top: 14px;
+  font-size: 14px;
+  font-weight: 500;
+}
+.m-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 20px;
+}
+.m-btn {
+  height: 44px;
+  padding: 0 20px;
+  border-radius: 22px;
+  border: 1.5px solid #dfe8e6;
+  background: #fff;
+  font-weight: 600;
+}
+.m-btn.primary {
+  background: var(--pri);
+  border-color: var(--pri);
+  color: #fff;
+}
+.m-btn.danger {
+  background: #c93a3a;
+  border-color: #c93a3a;
+  color: #fff;
+}
+.m-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.m-text {
+  margin: 12px 0;
+  line-height: 1.5;
+}
+.m-list {
+  margin: 0 0 4px 18px;
+  display: grid;
+  gap: 4px;
+}
+.modal .pill {
+  display: inline-block;
+  margin-top: 8px;
+}
+.toasts {
+  position: fixed;
+  z-index: 120;
+  right: 20px;
+  bottom: 20px;
+  display: grid;
+  gap: 8px;
+}
+.toast {
+  background: var(--pri);
+  color: #fff;
+  padding: 12px 18px;
+  border-radius: 14px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+  animation: rise 0.25s ease both;
+  max-width: 340px;
+  font-size: 14px;
+}
+html[data-theme='dark'] {
+  filter: invert(1) hue-rotate(180deg);
+  background: #f5f8f8;
+}
+html[data-theme='dark'] img {
+  filter: invert(1) hue-rotate(180deg);
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes blink {
+  0%,
+  100% {
+    opacity: 0.3;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :where(body.mv-patient) *,
+  :where(body.mv-patient) *::before,
+  :where(body.mv-patient) *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+@media (max-width: 640px) {
+  .toasts {
+    left: 16px;
+    right: 16px;
+    bottom: 100px;
+  }
+}
+.empty {
+  padding: 28px;
+  text-align: center;
+  color: var(--mute);
+}
