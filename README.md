@@ -1,11 +1,11 @@
 # MediVault
 
 Healthcare coordination and medical-records app. This repository is the **merged** application: the
-Authentication screens and the Patient Dashboard now live in one React + Vite + TypeScript project with
+Authentication screens, the Patient Dashboard and the Doctor Dashboard live in one React + Vite + TypeScript project with
 one router.
 
 > **Status: front-end only.** There is no backend yet. Sign-in uses one hardcoded Patient account and
-> registration only validates forms. Supabase is planned (see [Moving to Supabase](#moving-to-supabase)).
+> one hardcoded Doctor account, and registration only validates forms. Supabase is planned (see [Moving to Supabase](#moving-to-supabase)).
 
 ## Quick start
 
@@ -20,10 +20,10 @@ Use a current Node LTS (Vite 8 needs Node 20.19+ / 22.12+).
 
 ## Temporary login (mock)
 
-| Field    | Value                  |
-| -------- | ---------------------- |
-| Email    | `patient@medivault.com` |
-| Password | `Patient@123`          |
+| Role    | Email                   | Password      | Opens      |
+| ------- | ----------------------- | ------------- | ---------- |
+| Patient | `patient@medivault.com` | `Patient@123` | `/patient` |
+| Doctor  | `doctor@medivault.com`  | `Doctor@123`  | `/doctor`  |
 
 Defined in one place: [`src/config/mockAuth.ts`](src/config/mockAuth.ts). The email is case-insensitive.
 
@@ -31,16 +31,16 @@ Defined in one place: [`src/config/mockAuth.ts`](src/config/mockAuth.ts). The em
 
 ```
 App starts ─► "/" ─► RootRedirect ─► not signed in ─► /login
-                                      signed in      ─► /patient
-/login ─► AuthContext.login() ─► authService.signIn() ─► user stored ─► /patient
-/patient/* ─► ProtectedRoute (no user ─► /login)
+                                      signed in      ─► /patient or /doctor (by role)
+/login ─► AuthContext.login() ─► authService.signIn() ─► user stored ─► /patient or /doctor
+/patient/*, /doctor/* ─► ProtectedRoute (no user ─► /login, other role ─► own dashboard)
 Logout (sidebar or Settings) ─► confirm dialog ─► AuthContext.logout() ─► user cleared ─► /login
 ```
 
 - **Guards** (`src/routes/guards.tsx`): `GuestOnlyRoute` sends signed-in users away from Login/Sign-up to
   their dashboard; `ProtectedRoute` sends visitors without a session to `/login`; unknown URLs go to `/`.
-- **Roles**: `patient`, `doctor`, `admin` exist as types, but only **Patient** has a dashboard
-  (`src/config/roles.ts`). Doctor/Admin cannot sign in yet and there are no placeholder dashboards.
+- **Roles**: `patient`, `doctor`, `admin` exist as types. **Patient** and **Doctor** have a dashboard
+  (`src/config/roles.ts`). Admin cannot sign in yet and there is no placeholder dashboard.
 - **Session**: kept in `sessionStorage` (ends with the tab), or `localStorage` when "Remember me" is ticked.
   The stored user is re-built from config on reload, so edited storage cannot change the role.
   This is a client-side mock: anyone can forge storage in DevTools. Real protection arrives with Supabase.
@@ -61,9 +61,11 @@ Logout (sidebar or Settings) ─► confirm dialog ─► AuthContext.logout() �
 | `/login`, `/signup`, `/signup/patient`, `/signup/doctor`, `/forgot-password`, `/doctor/pending` | Authentication | guests only |
 | `/patient` | Overview | Patient |
 | `/patient/records` `/history` `/doctors` `/appointments` `/shared` `/assistant` `/settings` | Dashboard pages | Patient |
+| `/doctor` | Overview | Doctor |
+| `/doctor/appointments` (`?tab=availability`, `?view=all`) `/patients` `/records` `/assistant` `/settings` | Dashboard pages | Doctor |
 
-All URLs are constants in `src/routes/paths.ts`. The dashboard sits under `/patient` so future
-`/doctor/...` and `/admin/...` dashboards can have pages with the same names without colliding.
+All URLs are constants in `src/routes/paths.ts`. Each dashboard has its own prefix, so pages with
+the same name (such as `appointments`) do not collide.
 
 ## Project structure
 
@@ -75,19 +77,22 @@ src/
   components/
     auth/              auth screen pieces; auth/ui/ = form primitives (TextField, Button, ...)
     patient/           dashboard components: icons, layout, modals, profile, ui
-  config/              mockAuth.ts (credentials), roles.ts, patientNavigation.ts, formOptions.ts
-  context/             AuthContext.tsx (session), AppStore.tsx (dashboard data store)
+    doctor/            doctor components: layout, modals, ui (reuses patient Icon, Modal and Dropdown)
+  config/              mockAuth.ts (credentials), roles.ts, patientNavigation.ts, doctorNavigation.ts, formOptions.ts
+  context/             AuthContext.tsx (session), AppStore.tsx (patient data), DoctorStore.tsx (doctor data)
   data/                dashboard sample data
   hooks/               useAuth, useForm, useDocumentTitle, useActionHandler, useLogoutRequest, ...
-  layouts/             AuthLayout.tsx, PatientLayout.tsx (wraps the dashboard store + shell)
+  layouts/             AuthLayout.tsx, PatientLayout.tsx, DoctorLayout.tsx (wrap the store + shell)
   pages/
     auth/              Login, RoleSelection, Patient/Doctor registration, ForgotPassword, DoctorPending
     patient/           Overview, MedicalRecords, MedicalHistory, FindDoctors, Appointments, ...
+    doctor/            Overview, Appointments (+ Availability), Patients, Records, AiAssistant, Settings
   routes/              AppRoutes.tsx, guards.tsx, paths.ts
   services/auth/       authService.ts (contract), mockAuthService.ts, mockSession.ts, index.ts (swap point)
   styles/
     auth/              tokens, base, layout, forms, status
-    patient/           global, interactions, responsive
+    patient/           global, interactions, responsive (shared by both dashboards)
+    doctor/            doctor, responsive (every class starts with `d-` or is under `.doc`)
   types/               auth.ts
   utils/               storage, classNames, passwordStrength, validation/
 ```
@@ -120,6 +125,15 @@ Everything the UI needs goes through the `AuthService` interface in `src/service
 5. Delete `src/config/mockAuth.ts`, `mockAuthService.ts` and `mockSession.ts`.
 6. Link the dashboard profile (`context/AppStore.tsx`, currently sample data "Arham Ali") to the signed-in user.
 
+## Doctor Dashboard
+
+- Sample data only (`src/data/doctorSeed.ts`): 247 patients, 342 records, and appointments that are placed around
+  today's date. Everything the doctor changes is kept in `localStorage`.
+- The two dashboards do **not** share data: a booking made by the demo patient does not appear on the doctor side.
+  That needs a backend.
+- The AI Assistant gives prepared answers (`src/data/doctorAssistant.ts`). An uploaded report is not read; the
+  summary shown is a labelled sample. Sharing records and changing the password are simulated as well.
+
 ## Changes made to the Patient Dashboard
 
 Only what integration required: routes moved under `/patient` (centralised in `routes/paths.ts`); the placeholder
@@ -132,4 +146,5 @@ rewritten by script, no other line changes). Pages, components, data and `respon
 - `npm run build` runs `tsc --noEmit` first, so type errors fail the build.
 - Three auth icons (`lock`, `medical-cross`, `pill`) are provided but not referenced by any screen yet.
 - The dashboard keeps its own data in `localStorage` (`medivault-state`, `medivault-theme`, `medivault-preferences`) and uploaded
-  files in IndexedDB (`medivault-files`, see `src/utils/fileStore.ts`); logging out does not clear them.
+  files in IndexedDB (`medivault-files`, see `src/utils/fileStore.ts`); the Doctor Dashboard uses
+  `medivault-doctor-state` and `medivault-doctor-theme`. Logging out does not clear them.

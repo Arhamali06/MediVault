@@ -106,14 +106,15 @@ const RENAMED_CATEGORIES: Record<string, string> = {
 
 type Entry = Record<string, unknown>;
 
-const isEntry = (value: unknown): value is Entry => typeof value === 'object' && value !== null;
-const hasText = (entry: Entry, keys: string[]): boolean =>
+export const isEntry = (value: unknown): value is Entry =>
+  typeof value === 'object' && value !== null;
+export const hasText = (entry: Entry, keys: string[]): boolean =>
   keys.every((key) => typeof entry[key] === 'string');
-const isTextList = (value: unknown): value is string[] =>
+export const isTextList = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every((item) => typeof item === 'string');
 
 /** Keeps only readable entries, so one damaged item cannot break the dashboard. */
-function readList<T extends { id: string }>(
+export function readList<T extends { id: string }>(
   value: unknown,
   prefix: string,
   isValid: (entry: Entry) => boolean,

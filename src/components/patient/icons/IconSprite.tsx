@@ -214,6 +214,44 @@ export function IconSprite() {
         <symbol id="close" viewBox="0 0 24 24">
           <path d="M6 6l12 12M18 6L6 18" />
         </symbol>
+        <symbol id="more" viewBox="0 0 24 24">
+          <path d="M12 5.5h.01M12 12h.01M12 18.5h.01" strokeWidth="3" />
+        </symbol>
+        <symbol id="send" viewBox="0 0 24 24">
+          <path d="M21 3L10 14M21 3l-7 18-4-7-7-4z" />
+        </symbol>
+        <symbol id="case" viewBox="0 0 24 24">
+          <rect x="3" y="7" width="18" height="13" rx="2.5" />
+          <path d="M9 7V4h6v3M3 12.5h18M12 11v3" />
+        </symbol>
+        <symbol id="bars" viewBox="0 0 24 24">
+          <path d="M4 20v-5M9.3 20v-9M14.6 20V8M20 20V4" strokeWidth="2.6" />
+        </symbol>
+        <symbol id="pulse" viewBox="0 0 24 24">
+          <path d="M2.5 12.5H7l2.5-7 4.5 14 3-9 1.2 2h3.3" />
+        </symbol>
+        <symbol id="bot" viewBox="0 0 24 24">
+          <rect x="4" y="8" width="16" height="12" rx="3.5" />
+          <path d="M12 8V4.5M12 4h.01M9 13.2h.01M15 13.2h.01M9.5 16.7h5M1.8 12.5v3M22.2 12.5v3" />
+        </symbol>
+        <symbol id="hist" viewBox="0 0 24 24">
+          <path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.4M3.5 4v4.4h4.4M12 7.5V12l3 2" />
+        </symbol>
+        <symbol id="flask" viewBox="0 0 24 24">
+          <path d="M9 3h6M10 3v6l-5.2 9a2 2 0 0 0 1.7 3h11a2 2 0 0 0 1.7-3L14 9V3M7.5 15h9" />
+        </symbol>
+        <symbol id="ban" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M5.7 5.7l12.6 12.6" />
+        </symbol>
+        <symbol id="seal" viewBox="0 0 24 24">
+          <path
+            d="M12 1.8l2.7 2 3.3-.1 1 3.2 2.7 2-1.1 3.1 1.1 3.1-2.7 2-1 3.2-3.3-.1-2.7 2-2.7-2-3.3.1-1-3.2-2.7-2L3.4 12 2.3 8.9l2.7-2 1-3.2 3.3.1z"
+            fill="currentColor"
+            stroke="none"
+          />
+          <path d="M8 12.2l2.7 2.7L16 9.5" stroke="#fff" strokeWidth="2.2" />
+        </symbol>
       </defs>
     </svg>
   );

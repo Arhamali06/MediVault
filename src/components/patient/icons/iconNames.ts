@@ -59,6 +59,16 @@ export const ICON_NAMES = [
   'menu',
   'home',
   'close',
+  'more',
+  'send',
+  'case',
+  'bars',
+  'pulse',
+  'bot',
+  'hist',
+  'flask',
+  'ban',
+  'seal',
 ] as const;
 
 export type IconName = (typeof ICON_NAMES)[number];

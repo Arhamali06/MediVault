@@ -6,6 +6,8 @@ import AppRoutes from './routes/AppRoutes';
 // preserved from the original project: its media queries win over page-scoped styles).
 import './styles/patient/interactions.css';
 import './styles/patient/responsive.css';
+import './styles/doctor/doctor.css';
+import './styles/doctor/responsive.css';
 
 export default function App() {
   return (

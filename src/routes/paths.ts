@@ -11,9 +11,8 @@ export const AUTH_ROUTES = {
 } as const;
 
 /**
- * Patient Dashboard. Everything lives under one prefix so the future Doctor / Admin dashboards can
- * own their own namespaces (`/doctor/...`, `/admin/...`) without colliding on names like
- * `/appointments`.
+ * Patient Dashboard. Everything lives under one prefix so every dashboard owns its own namespace
+ * (`/patient/...`, `/doctor/...`) without colliding on names like `/appointments`.
  */
 export const PATIENT_BASE = '/patient';
 export const PATIENT_ROUTES = {
@@ -27,12 +26,24 @@ export const PATIENT_ROUTES = {
   settings: `${PATIENT_BASE}/settings`,
 } as const;
 
+/** Doctor Dashboard. (`/doctor/pending` is a public sign-up screen, see AUTH_ROUTES.) */
+export const DOCTOR_BASE = '/doctor';
+export const DOCTOR_ROUTES = {
+  home: DOCTOR_BASE,
+  appointments: `${DOCTOR_BASE}/appointments`,
+  patients: `${DOCTOR_BASE}/patients`,
+  records: `${DOCTOR_BASE}/records`,
+  assistant: `${DOCTOR_BASE}/assistant`,
+  settings: `${DOCTOR_BASE}/settings`,
+} as const;
+
 /**
  * Where each role lands after signing in. Roles without an entry have no dashboard yet.
- * Add `doctor` / `admin` here (and in config/roles.ts) when those dashboards are built.
+ * Add `admin` here (and in config/roles.ts) when that dashboard is built.
  */
 export const ROLE_HOME: Partial<Record<Role, string>> = {
   patient: PATIENT_ROUTES.home,
+  doctor: DOCTOR_ROUTES.home,
 };
 
 /** Router state the guard hands to Login: the page the visitor originally asked for. */

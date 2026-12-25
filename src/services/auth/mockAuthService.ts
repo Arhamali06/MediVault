@@ -1,4 +1,4 @@
-import { MOCK_AUTH_DELAYS_MS, MOCK_PATIENT_ACCOUNT } from '../../config/mockAuth';
+import { MOCK_ACCOUNTS, MOCK_AUTH_DELAYS_MS } from '../../config/mockAuth';
 import type { AccountStatus, User } from '../../types/auth';
 import { AuthError } from './authError';
 import type { AuthService } from './authService';
@@ -12,7 +12,7 @@ const NOT_ENABLED =
   'Account creation will be enabled once backend authentication (Supabase) is integrated. Nothing was saved or sent.';
 
 function assertEmailFree(email: string): void {
-  if (sameEmail(email, MOCK_PATIENT_ACCOUNT.email)) {
+  if (MOCK_ACCOUNTS.some((account) => sameEmail(email, account.email))) {
     throw new AuthError('EMAIL_TAKEN', 'An account with this email already exists.', {
       email: 'An account with this email already exists',
     });
@@ -20,24 +20,24 @@ function assertEmailFree(email: string): void {
 }
 
 /**
- * TEMPORARY implementation: one hardcoded Patient account (config/mockAuth.ts).
+ * TEMPORARY implementation: hardcoded Patient and Doctor accounts (config/mockAuth.ts).
  * Registration only validates; it never creates or stores anything.
  */
 export const mockAuthService: AuthService = {
   getCurrentUser() {
     const stored = loadSession();
     // Only trust the stored id and rebuild the user from config, so edited storage cannot change the role.
-    if (!stored || stored.id !== MOCK_PATIENT_ACCOUNT.user.id) return null;
-    const user: User = { ...MOCK_PATIENT_ACCOUNT.user };
-    return user;
+    const account = MOCK_ACCOUNTS.find((item) => item.user.id === stored?.id);
+    return account ? { ...account.user } : null;
   },
 
   async signIn({ email, password, rememberMe }) {
     await wait(MOCK_AUTH_DELAYS_MS.signIn);
-    if (!sameEmail(email, MOCK_PATIENT_ACCOUNT.email) || password !== MOCK_PATIENT_ACCOUNT.password) {
+    const account = MOCK_ACCOUNTS.find((item) => sameEmail(email, item.email));
+    if (!account || password !== account.password) {
       throw new AuthError('INVALID_CREDENTIALS', 'Incorrect email or password. Please try again.');
     }
-    const user: User = { ...MOCK_PATIENT_ACCOUNT.user };
+    const user: User = { ...account.user };
     saveSession(user, rememberMe);
     setRememberedEmail(rememberMe ? user.email : null);
     return user;

@@ -1,0 +1,410 @@
+/* Doctor Dashboard on smaller screens. The shell (drawer, tab bar, header) is shared. */
+@media (max-width: 1560px) {
+  .d-hero.hero::before {
+    right: 260px;
+  }
+  .doc-overview .stat svg.sp {
+    width: 56px;
+  }
+  .d-over-main {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 250px;
+  }
+  .d-schedule li {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 4px 10px;
+  }
+  .d-schedule time {
+    grid-column: 1 / -1;
+    color: var(--mute);
+  }
+  .d-side-grid.wide-side {
+    grid-template-columns: minmax(0, 1fr) 350px;
+  }
+  .d-records-grid {
+    grid-template-columns: 260px minmax(0, 1fr);
+  }
+  .d-summary-card {
+    grid-column: 1 / -1;
+  }
+  .d-set-top,
+  .d-over-foot {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .d-set-top > :first-child {
+    grid-column: 1 / -1;
+  }
+  .d-set-foot {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .d-set-foot > :last-child,
+  .d-over-foot > :first-child {
+    grid-column: 1 / -1;
+  }
+  .d-set-foot .d-tiles {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .doc-patients .d-plain {
+    padding: 0 12px;
+  }
+}
+
+/* Appointment rows: the buttons move below the date. */
+@media (max-width: 1560px) {
+  .d-visit {
+    grid-template-columns: 56px minmax(0, 1fr) minmax(0, 1.2fr) auto;
+    gap: 10px 14px;
+  }
+  .d-visit-actions {
+    grid-column: 3 / -1;
+    justify-content: flex-start;
+    padding-left: 18px;
+  }
+  .d-visit.compact {
+    grid-template-columns: 44px minmax(0, 1fr) minmax(0, 1.3fr) auto auto;
+    gap: 12px;
+  }
+  .d-visit.compact .d-visit-actions {
+    grid-column: auto;
+    padding: 0;
+  }
+}
+
+@media (max-width: 1340px) {
+  .d-over-main {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .d-profile {
+    grid-column: 1 / -1;
+  }
+  .d-profile ul {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px 28px;
+  }
+  .d-side-grid.wide-side {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .doc-overview .stat svg.sp {
+    display: none;
+  }
+  .d-chat {
+    height: 640px;
+  }
+}
+
+@media (max-width: 1240px) {
+  .app.doc .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .doc-overview .stat svg.sp {
+    display: block;
+    width: 90px;
+  }
+  .d-side-grid,
+  .d-over-foot,
+  .d-set-top,
+  .d-set-foot {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 1100px) {
+  .d-over-main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .d-records-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .d-hero.hero::before {
+    display: none;
+  }
+  .d-record-bar {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 900px) {
+  .d-week-row {
+    grid-template-columns: 96px minmax(0, 1fr) auto;
+  }
+  .d-week-head {
+    display: none;
+  }
+  .d-week-slots {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .d-week-row.off .d-week-slots {
+    display: none;
+  }
+
+  /* The table becomes a list of cards. */
+  .d-table thead {
+    display: none;
+  }
+  .d-table,
+  .d-table tbody {
+    display: block;
+  }
+  .d-table tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 14px;
+    padding: 14px 18px;
+    border-top: 1px solid var(--line);
+  }
+  .d-table tr:first-child {
+    border-top: 0;
+  }
+  .d-table td,
+  .d-table :is(th, td):first-child,
+  .d-table :is(th, td):last-child {
+    padding: 0;
+    border: 0;
+  }
+  .d-table td:first-child,
+  .d-table td:last-child {
+    grid-column: 1 / -1;
+  }
+  .d-table td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--mute);
+    font-size: 12px;
+  }
+  .d-cell-actions {
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 640px) {
+  .app.doc .ttl {
+    order: 0;
+  }
+  .app .d-top-wide .menu-btn {
+    margin-right: auto;
+  }
+  .app .d-top-wide .search {
+    width: 100%;
+  }
+  .d-pad {
+    padding: 16px;
+  }
+  .d-set-foot .d-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .d-hero h1,
+  .d-hero h2 {
+    font-size: 20px;
+  }
+  .d-hero .d-hero-text {
+    flex: 1 1 150px;
+  }
+  .d-hero .d-hero-side {
+    width: 100%;
+    margin: 0;
+    padding: 12px 0 0;
+    border-top: 1px solid #a9cfc6;
+    border-left: 0;
+  }
+  .d-hero-bot {
+    height: 90px;
+  }
+  .d-hero-photo .d-ava {
+    width: 84px !important;
+    height: 84px !important;
+  }
+  .d-edit {
+    justify-content: center;
+    width: 100%;
+    margin: 0;
+  }
+  .doc-overview .stat {
+    height: auto;
+  }
+  .d-visit,
+  .d-visit.compact {
+    grid-template-columns: 48px minmax(0, 1fr) auto;
+  }
+  .d-visit > .d-ava {
+    width: 48px !important;
+    height: 48px !important;
+  }
+  .d-visit-when {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    padding: 0;
+    border: 0;
+  }
+  .d-visit-actions,
+  .d-visit.compact .d-visit-actions {
+    grid-column: 1 / -1;
+    padding: 0;
+  }
+  .d-visit-actions > button:not(.d-more) {
+    flex: 1 1 0;
+    gap: 6px;
+    padding: 0 8px;
+  }
+  .d-tabs {
+    width: 100%;
+  }
+  .d-tabs:not(.small) button {
+    flex: 1;
+    padding: 0 10px;
+    font-size: 14px;
+  }
+  .d-filters label,
+  .d-filter-row label {
+    flex-basis: 100%;
+  }
+  .d-filters .d-select,
+  .d-filter-row .d-select {
+    flex: 1 1 130px;
+    width: auto;
+    padding: 0 14px;
+  }
+  .d-filters .btn {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+  .d-record-bar .d-select {
+    width: 100%;
+    margin-bottom: 16px;
+  }
+  .d-record-bar .d-tabs {
+    margin-bottom: 0;
+  }
+  .d-record {
+    grid-template-columns: 46px minmax(0, 1fr) auto;
+  }
+  .d-record-meta {
+    grid-column: 2 / -1;
+    grid-row: 2;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+  }
+  .d-record .d-view {
+    grid-column: 2 / -1;
+    grid-row: 3;
+  }
+  .d-week {
+    margin: 0 -16px -16px;
+  }
+  .d-week-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 12px 16px;
+  }
+  .d-week-actions {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+    width: auto;
+  }
+  .d-week-slots {
+    grid-row: auto;
+  }
+  .d-week-row.off .d-week-actions {
+    display: none;
+  }
+  .d-info {
+    flex-direction: column;
+  }
+  .d-chat {
+    height: 600px;
+    padding: 14px;
+  }
+  .d-chat-head {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .d-chat-head .d-bot {
+    display: none;
+  }
+  .d-chat-head h2 {
+    font-size: 17px;
+  }
+  .d-msg {
+    max-width: 100%;
+  }
+  .d-msg > .d-ava,
+  .d-msg > .d-bot {
+    width: 36px !important;
+    height: 36px !important;
+  }
+  .d-followups {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .d-followups button {
+    flex: none;
+  }
+  .modal .d-slots {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .modal .d-wrap > button {
+    flex: 1 1 auto;
+  }
+}
+
+@media (max-width: 480px) {
+  .d-schedule li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .d-schedule time {
+    grid-column: 1;
+  }
+  .d-schedule .d-tag {
+    grid-column: 1;
+    justify-self: start;
+  }
+  .d-schedule .d-more {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+  }
+  .d-pager nav {
+    gap: 4px;
+  }
+  .d-pager button {
+    min-width: 32px;
+    padding: 0 4px;
+  }
+  .doc-overview .stat {
+    flex-direction: column;
+  }
+  .d-set-foot .d-two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 420px) {
+  .d-set-foot .d-tiles,
+  .d-questions,
+  .d-info-facts,
+  .d-panel-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .d-panel-person {
+    align-items: flex-start;
+    gap: 14px;
+  }
+  .d-panel-person .d-ava {
+    width: 72px !important;
+    height: 72px !important;
+  }
+  .d-donut-row {
+    gap: 18px;
+  }
+  .d-security > div {
+    grid-template-columns: 18px minmax(0, 1fr) auto;
+  }
+  .d-security i {
+    display: none;
+  }
+  .d-secure > svg:last-child {
+    display: none;
+  }
+}
