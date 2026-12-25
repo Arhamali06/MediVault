@@ -2,45 +2,62 @@ import { useState, type FormEvent } from 'react';
 import { useApp, type PatientProfile } from '../../../context/AppStore';
 import { Dropdown, type DropdownOption } from '../ui/Dropdown';
 import { Icon } from '../icons/Icon';
+import { todayKey } from '../../../utils/dates';
+import * as rule from '../../../utils/validation/rules';
 
 interface ProfileFormProps {
+  /** Focus the first field on open. Only for dialogs: on a page it would steal focus. */
+  autoFocus?: boolean;
   onDone?: () => void;
   onCancel?: () => void;
 }
 
-export function ProfileForm({ onDone, onCancel }: ProfileFormProps) {
+/** Takes over newly saved values, but keeps every field the person has edited and not saved yet. */
+function mergeSaved(form: PatientProfile, before: PatientProfile, saved: PatientProfile) {
+  const merged = { ...form };
+  (Object.keys(saved) as (keyof PatientProfile)[]).forEach((key) => {
+    if (form[key] === before[key]) merged[key] = saved[key];
+  });
+  return merged;
+}
+
+export function ProfileForm({ autoFocus, onDone, onCancel }: ProfileFormProps) {
   const { profile, saveProfile, notify } = useApp();
   const [form, setForm] = useState<PatientProfile>(profile);
-  const today = new Date();
-  const maxBirthDate = new Date(today.getTime() - today.getTimezoneOffset() * 60000)
-    .toISOString()
-    .slice(0, 10);
-  const update = (key: keyof PatientProfile, value: string) =>
+  const [base, setBase] = useState(profile);
+  const [error, setError] = useState('');
+  if (base !== profile) {
+    setBase(profile);
+    setForm(mergeSaved(form, base, profile));
+  }
+  const update = (key: keyof PatientProfile, value: string) => {
+    setError('');
     setForm((current) => ({ ...current, [key]: value }));
+  };
   const save = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const fullName = form.fullName.trim();
     const email = form.email.trim();
-    const today = new Date();
-    const todayValue = new Date(today.getTime() - today.getTimezoneOffset() * 60000)
-      .toISOString()
-      .slice(0, 10);
-    if (!fullName || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      notify('Enter a full name and a valid email address.');
+    // Same rules as sign-up, except that phone and date of birth may be left empty here.
+    const problem =
+      rule.fullName(fullName) ??
+      rule.email(email) ??
+      (form.phone.trim() ? rule.phone(form.phone) : undefined) ??
+      (form.dateOfBirth ? rule.dateOfBirth(form.dateOfBirth) : undefined);
+    if (problem) {
+      setError(problem);
       return;
     }
-    if (form.dateOfBirth && form.dateOfBirth > todayValue) {
-      notify('Date of birth cannot be in the future.');
-      return;
-    }
-    saveProfile({
+    const saved: PatientProfile = {
       ...form,
       fullName,
       email,
       displayName: form.displayName.trim() === profile.fullName ? '' : form.displayName.trim(),
       phone: form.phone.trim(),
       address: form.address.trim(),
-    });
+    };
+    setForm(saved);
+    saveProfile(saved);
     notify('Profile saved.');
     onDone?.();
   };
@@ -66,7 +83,7 @@ export function ProfileForm({ onDone, onCancel }: ProfileFormProps) {
           <span>
             <small>Full Name</small>
             <input
-              autoFocus
+              autoFocus={autoFocus}
               required
               value={form.fullName}
               onChange={(event) => update('fullName', event.target.value)}
@@ -102,7 +119,7 @@ export function ProfileForm({ onDone, onCancel }: ProfileFormProps) {
             <small>Date of Birth</small>
             <input
               type="date"
-              max={maxBirthDate}
+              max={todayKey()}
               value={form.dateOfBirth}
               onChange={(event) => update('dateOfBirth', event.target.value)}
             />
@@ -143,12 +160,18 @@ export function ProfileForm({ onDone, onCancel }: ProfileFormProps) {
           </span>
         </label>
       </div>
+      {error && (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      )}
       <div className="m-actions">
         <button
           type="button"
           className="m-btn"
           onClick={() => {
             setForm(profile);
+            setError('');
             onCancel?.();
           }}
         >

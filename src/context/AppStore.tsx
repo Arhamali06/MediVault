@@ -4,77 +4,33 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
 import {
   DOCTORS,
   INITIAL_CHAT,
-  INITIAL_RECORDS,
   getBotReply,
   type ChatMessage,
   type Doctor,
   type FileType,
   type MedicalRecord,
 } from '../data/mockData';
+import type { Appointment, Notification, PatientProfile, SharedAccess } from '../types/patient';
+import { earliestBookingDate, isPastSlot, isShareActive } from '../utils/careStatus';
+import { formatRecordDate, todayKey } from '../utils/dates';
+import { clearFiles, deleteFile, saveFile } from '../utils/fileStore';
+import { createId } from '../utils/id';
+import { STORAGE_KEY, THEME_KEY, loadState, loadTheme, parseState } from './persistence';
 
-export type AppointmentStatus = 'Confirmed' | 'Cancelled';
-
-export interface Appointment {
-  id: string;
-  doctorId: string;
-  doctorName: string;
-  specialty: string;
-  hospital: string;
-  date: string;
-  time: string;
-  fee: number | null;
-  status: AppointmentStatus;
-}
-
-export interface SharedAccess {
-  id: string;
-  doctorId: string;
-  doctorName: string;
-  specialty: string;
-  hospital: string;
-  recordIds: string[];
-  permission: 'View Only' | 'View and Download';
-  expiresAt: string;
-  createdAt: string;
-  status: 'Active' | 'Revoked';
-}
-
-export interface Notification {
-  id: string;
-  text: string;
-  createdAt: string;
-  read: boolean;
-}
-
-export interface PatientProfile {
-  fullName: string;
-  displayName: string;
-  email: string;
-  phone: string;
-  dateOfBirth: string;
-  gender: string;
-  bloodGroup: string;
-  address: string;
-}
-
-interface PersistedState {
-  records: Omit<MedicalRecord, 'file'>[];
-  appointments: Appointment[];
-  shares: SharedAccess[];
-  profile: PatientProfile;
-  notifications: Notification[];
-}
+export type { PatientProfile } from '../types/patient';
 
 export type ModalState =
   | { kind: 'upload'; files?: File[] }
   | { kind: 'edit-profile' }
   | { kind: 'record'; id: string }
+  | { kind: 'edit-record'; id: string }
   | { kind: 'share'; recordId?: string }
   | { kind: 'doctor'; id: string }
   | {
@@ -82,6 +38,8 @@ export type ModalState =
       title: string;
       message: string;
       confirmLabel: string;
+      /** Label of the button that closes the dialog without acting. Defaults to "Cancel". */
+      cancelLabel?: string;
       danger?: boolean;
       onConfirm: () => void;
     };
@@ -94,25 +52,38 @@ interface Toast {
 interface UploadResult {
   added: number;
   errors: string[];
+  /** Files that could not be stored permanently and will be gone after a refresh. */
+  temporary: number;
 }
+
+/** `error` is set when nothing was shared; `updated` when an identical active share was changed. */
+interface ShareResult {
+  error: string | null;
+  updated: boolean;
+}
+
+export type RecordChanges = Pick<MedicalRecord, 'title' | 'provider' | 'date' | 'category'>;
 
 interface AppStore {
   records: MedicalRecord[];
   removeRecord: (id: string) => void;
+  updateRecord: (id: string, changes: RecordChanges) => void;
   filter: string;
   setFilter: (category: string) => void;
-  addRecords: (files: File[], category: string) => UploadResult;
+  addRecords: (files: File[], category: string) => Promise<UploadResult>;
   appointments: Appointment[];
   bookAppointment: (doctorId: string, date: string, time: string) => string | null;
   cancelAppointment: (id: string) => void;
   doctors: Doctor[];
+  savedDoctorIds: string[];
+  toggleSavedDoctor: (id: string) => void;
   shares: SharedAccess[];
   addShare: (
     doctorId: string,
     recordIds: string[],
     permission: SharedAccess['permission'],
     expiresAt: string,
-  ) => string | null;
+  ) => ShareResult;
   revokeShare: (id: string) => void;
   profile: PatientProfile;
   saveProfile: (profile: PatientProfile) => void;
@@ -126,7 +97,8 @@ interface AppStore {
   notify: (text: string) => void;
   messages: ChatMessage[];
   typing: boolean;
-  sendMessage: (text: string) => void;
+  /** Returns false (and sends nothing) while a reply is pending or the text is blank. */
+  sendMessage: (text: string) => boolean;
   collapsed: boolean;
   toggleCollapsed: () => void;
   theme: 'light' | 'dark';
@@ -135,48 +107,7 @@ interface AppStore {
 }
 
 const AppContext = createContext<AppStore | null>(null);
-const STORAGE_KEY = 'medivault-state';
-const LEGACY_STORAGE_KEY = 'medivault-demo-state';
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
-const DEFAULT_PROFILE: PatientProfile = {
-  fullName: 'Arham Ali',
-  displayName: '',
-  email: 'arham@example.com',
-  phone: '+92 300 0000000',
-  dateOfBirth: '2000-03-14',
-  gender: 'Male',
-  bloodGroup: 'B+',
-  address: 'Gujrat, Punjab, Pakistan',
-};
-
-const dateOnly = (date: Date) => {
-  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
-  return local.toISOString().slice(0, 10);
-};
-
-function readPersistedState(): Partial<PersistedState> {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY) ?? localStorage.getItem(LEGACY_STORAGE_KEY);
-    if (!raw) return {};
-    const parsed: unknown = JSON.parse(raw);
-    if (!parsed || typeof parsed !== 'object') return {};
-    const state = parsed as Partial<PersistedState>;
-    return {
-      records: Array.isArray(state.records)
-        ? state.records.map((record) =>
-            record.category === 'Radiology' ? { ...record, category: 'Reports' } : record,
-          )
-        : undefined,
-      appointments: Array.isArray(state.appointments) ? state.appointments : undefined,
-      shares: Array.isArray(state.shares) ? state.shares : undefined,
-      profile: state.profile && typeof state.profile === 'object' ? state.profile : undefined,
-      notifications: Array.isArray(state.notifications) ? state.notifications : undefined,
-    };
-  } catch (error) {
-    console.error('Unable to load saved MediVault data from local storage.', error);
-    return {};
-  }
-}
 
 function fileTypeOf(file: File): FileType {
   const ext = file.name.split('.').pop()?.toLowerCase() ?? '';
@@ -185,111 +116,27 @@ function fileTypeOf(file: File): FileType {
   return 'PDF';
 }
 
-const DOCTOR_SEED = (id: string) => {
-  const doctor = DOCTORS.find((item) => item.id === id)!;
-  return {
-    doctorId: doctor.id,
-    doctorName: doctor.name,
-    specialty: doctor.specialty,
-    hospital: doctor.hospital,
-  };
-};
-
-const INITIAL_APPOINTMENTS: Appointment[] = [
-  {
-    id: 'apt-1',
-    ...DOCTOR_SEED('doc-2'),
-    date: '2026-12-18',
-    time: '11:30 AM',
-    fee: 3000,
-    status: 'Confirmed',
-  },
-  {
-    id: 'apt-2',
-    ...DOCTOR_SEED('doc-1'),
-    date: '2026-12-22',
-    time: '04:00 PM',
-    fee: 2000,
-    status: 'Confirmed',
-  },
-  {
-    id: 'apt-3',
-    ...DOCTOR_SEED('doc-2'),
-    date: '2026-11-12',
-    time: '10:00 AM',
-    fee: 3000,
-    status: 'Confirmed',
-  },
-  {
-    id: 'apt-4',
-    ...DOCTOR_SEED('doc-4'),
-    date: '2026-12-13',
-    time: '10:00 AM',
-    fee: 2500,
-    status: 'Cancelled',
-  },
-];
-
-const INITIAL_SHARES: SharedAccess[] = [
-  {
-    id: 'share-1',
-    ...DOCTOR_SEED('doc-1'),
-    recordIds: ['rec-1', 'rec-2'],
-    permission: 'View Only',
-    expiresAt: '2027-01-10',
-    createdAt: '2026-12-10',
-    status: 'Active',
-  },
-  {
-    id: 'share-2',
-    ...DOCTOR_SEED('doc-2'),
-    recordIds: ['rec-1'],
-    permission: 'View and Download',
-    expiresAt: '2027-02-05',
-    createdAt: '2026-12-05',
-    status: 'Active',
-  },
-  {
-    id: 'share-3',
-    ...DOCTOR_SEED('doc-4'),
-    recordIds: ['rec-3'],
-    permission: 'View Only',
-    expiresAt: '2027-01-01',
-    createdAt: '2026-12-01',
-    status: 'Active',
-  },
-];
-
+/** Ids for toasts and chat messages, which are never saved. Saved items use createId(). */
 let nextId = 100;
 
 export function AppProvider({ children }: { children: ReactNode }) {
-  const [persisted] = useState(readPersistedState);
-  const [records, setRecords] = useState<MedicalRecord[]>(() =>
-    persisted.records
-      ? persisted.records.map((record) => ({
-          ...record,
-          category: record.category === 'Discharge' ? 'Discharge Summaries' : record.category,
-        }))
-      : INITIAL_RECORDS,
-  );
-  const [appointments, setAppointments] = useState<Appointment[]>(
-    persisted.appointments ?? INITIAL_APPOINTMENTS,
-  );
-  const [shares, setShares] = useState<SharedAccess[]>(persisted.shares ?? INITIAL_SHARES);
-  const [profile, setProfile] = useState<PatientProfile>(() => ({
-    ...DEFAULT_PROFILE,
-    ...persisted.profile,
-  }));
-  const [notifications, setNotifications] = useState<Notification[]>(persisted.notifications ?? []);
+  const [initial] = useState(loadState);
+  const [records, setRecords] = useState(initial.records);
+  const [appointments, setAppointments] = useState(initial.appointments);
+  const [shares, setShares] = useState(initial.shares);
+  const [profile, setProfile] = useState(initial.profile);
+  const [notifications, setNotifications] = useState(initial.notifications);
+  const [savedDoctorIds, setSavedDoctorIds] = useState(initial.savedDoctorIds);
   const [filter, setFilter] = useState('All Records');
   const [modal, setModal] = useState<ModalState | null>(null);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [messages, setMessages] = useState(INITIAL_CHAT);
   const [typing, setTyping] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
-  const [theme, setThemeState] = useState<'light' | 'dark'>(() =>
-    localStorage.getItem('medivault-theme') === 'dark' ? 'dark' : 'light',
-  );
+  const [theme, setThemeState] = useState(loadTheme);
+  /** Last JSON written to (or received from) storage, so tabs do not echo changes back and forth. */
+  const lastSaved = useRef<string | null>(null);
+  const replyTimer = useRef<number | null>(null);
 
   const notify = useCallback((text: string) => {
     const id = nextId++;
@@ -299,39 +146,79 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const addNotification = useCallback((text: string) => {
     setNotifications((list) => [
-      { id: `notification-${nextId++}`, text, createdAt: new Date().toISOString(), read: false },
+      { id: createId('notification'), text, createdAt: new Date().toISOString(), read: false },
       ...list,
     ]);
   }, []);
 
   useEffect(() => {
-    const saved: PersistedState = {
-      records: records.map(({ file: _file, ...record }) => record),
+    const json = JSON.stringify({
+      records,
       appointments,
       shares,
       profile,
       notifications,
-    };
+      savedDoctorIds,
+    });
+    if (json === lastSaved.current) return;
+    lastSaved.current = json;
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
+      localStorage.setItem(STORAGE_KEY, json);
     } catch (error) {
       console.error('Unable to save MediVault data to local storage.', error);
       notify('Changes are active for this session but could not be saved in this browser.');
     }
-  }, [records, appointments, shares, profile, notifications, notify]);
+  }, [records, appointments, shares, profile, notifications, savedDoctorIds, notify]);
+
+  // Another tab saved something: show it here too, instead of overwriting it with older data.
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === THEME_KEY) setThemeState(event.newValue === 'dark' ? 'dark' : 'light');
+      if (event.key !== STORAGE_KEY || !event.newValue) return;
+      const next = parseState(event.newValue);
+      lastSaved.current = JSON.stringify(next);
+      setRecords(next.records);
+      setAppointments(next.appointments);
+      setShares(next.shares);
+      setProfile(next.profile);
+      setNotifications(next.notifications);
+      setSavedDoctorIds(next.savedDoctorIds);
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
-    localStorage.setItem('medivault-theme', theme);
+    try {
+      localStorage.setItem(THEME_KEY, theme);
+    } catch {
+      /* storage blocked: the theme still applies until the page is closed */
+    }
   }, [theme]);
 
+  const cancelReply = useCallback(() => {
+    if (replyTimer.current !== null) window.clearTimeout(replyTimer.current);
+    replyTimer.current = null;
+    setTyping(false);
+  }, []);
+
+  useEffect(() => cancelReply, [cancelReply]);
+
+  // Must keep the same identity between renders: Modal re-runs its focus handling when it changes.
+  const closeModal = useCallback(() => setModal(null), []);
+
   const addRecords = useCallback(
-    (files: File[], category: string): UploadResult => {
+    async (files: File[], category: string): Promise<UploadResult> => {
       const errors: string[] = [];
       const valid = files.filter((file) => {
         const ext = file.name.split('.').pop()?.toLowerCase() ?? '';
         if (!['pdf', 'jpg', 'jpeg', 'png'].includes(ext)) {
           errors.push(`${file.name}: use PDF, JPG, or PNG files.`);
+          return false;
+        }
+        if (file.size === 0) {
+          errors.push(`${file.name}: this file is empty.`);
           return false;
         }
         if (file.size > MAX_FILE_SIZE) {
@@ -342,27 +229,30 @@ export function AppProvider({ children }: { children: ReactNode }) {
       });
 
       const added = valid.map<MedicalRecord>((file) => ({
-        id: `rec-${nextId++}`,
+        id: createId('rec'),
         title: file.name.replace(/\.[^.]+$/, ''),
         provider: 'Uploaded by you',
-        date: new Date().toLocaleDateString('en-GB', {
-          day: '2-digit',
-          month: 'short',
-          year: 'numeric',
-        }),
+        date: formatRecordDate(new Date()),
         category,
         fileType: fileTypeOf(file),
         status: 'Not Processed',
         summary:
           'Uploaded to this browser. No clinical text extraction service is configured, so document contents are not processed.',
         findings: [],
-        file,
+        uploaded: true,
       }));
+      const stored = await Promise.all(
+        added.map((record, index) => saveFile(record.id, valid[index])),
+      );
       if (added.length) {
         setRecords((list) => [...added, ...list]);
         addNotification(`${added.length} medical record${added.length === 1 ? '' : 's'} uploaded.`);
       }
-      return { added: added.length, errors };
+      return {
+        added: added.length,
+        errors,
+        temporary: stored.filter((permanent) => !permanent).length,
+      };
     },
     [addNotification],
   );
@@ -379,28 +269,42 @@ export function AppProvider({ children }: { children: ReactNode }) {
           }))
           .filter((share) => share.recordIds.length > 0),
       );
+      if (record?.uploaded) void deleteFile(id);
       if (record) addNotification(`Medical record "${record.title}" was deleted.`);
     },
     [records, addNotification],
   );
 
+  const updateRecord = useCallback((id: string, changes: RecordChanges) => {
+    setRecords((list) => list.map((item) => (item.id === id ? { ...item, ...changes } : item)));
+  }, []);
+
+  const toggleSavedDoctor = useCallback((id: string) => {
+    setSavedDoctorIds((list) =>
+      list.includes(id) ? list.filter((item) => item !== id) : [...list, id],
+    );
+  }, []);
+
   const bookAppointment = useCallback(
     (doctorId: string, date: string, time: string): string | null => {
       const doctor = DOCTORS.find((item) => item.id === doctorId);
-      if (!doctor || !date || !time || date < dateOnly(new Date())) {
+      if (!doctor || !date || !time || date < todayKey()) {
         return 'Choose a doctor, a future date, and an available time.';
       }
-      const slotTaken = appointments.some(
-        (item) =>
-          item.status === 'Confirmed' &&
-          item.doctorId === doctorId &&
-          item.date === date &&
-          item.time === time,
+      if (isPastSlot(date, time)) return 'That time has already passed. Choose a later slot.';
+      if (date < earliestBookingDate(doctor.availability)) {
+        return `${doctor.name} is not available on that date. Choose a later date.`;
+      }
+      const conflict = appointments.find(
+        (item) => item.status === 'Confirmed' && item.date === date && item.time === time,
       );
-      if (slotTaken)
-        return 'That doctor already has an appointment at this time. Choose another slot.';
+      if (conflict) {
+        return conflict.doctorId === doctorId
+          ? 'That doctor already has an appointment at this time. Choose another slot.'
+          : `You already have an appointment with ${conflict.doctorName} at this time. Choose another slot.`;
+      }
       const appointment: Appointment = {
-        id: `appointment-${nextId++}`,
+        id: createId('appointment'),
         doctorId,
         doctorName: doctor.name,
         specialty: doctor.specialty,
@@ -435,29 +339,45 @@ export function AppProvider({ children }: { children: ReactNode }) {
       recordIds: string[],
       permission: SharedAccess['permission'],
       expiresAt: string,
-    ): string | null => {
+    ): ShareResult => {
       const doctor = DOCTORS.find((item) => item.id === doctorId);
-      if (!doctor || !recordIds.length || !expiresAt || expiresAt <= dateOnly(new Date())) {
-        return 'Choose a doctor, at least one record, and a future expiry date.';
+      const available = recordIds.filter((id) => records.some((record) => record.id === id));
+      if (!doctor) return { error: 'Choose a doctor.', updated: false };
+      if (!available.length) return { error: 'Select at least one record.', updated: false };
+      if (!expiresAt || expiresAt <= todayKey()) {
+        return { error: 'Choose an expiry date after today.', updated: false };
+      }
+      const existing = shares.find(
+        (item) =>
+          isShareActive(item) &&
+          item.doctorId === doctorId &&
+          item.recordIds.length === available.length &&
+          available.every((id) => item.recordIds.includes(id)),
+      );
+      if (existing) {
+        setShares((list) =>
+          list.map((item) => (item.id === existing.id ? { ...item, permission, expiresAt } : item)),
+        );
+        addNotification(`Sharing settings for ${doctor.name} were updated.`);
+        return { error: null, updated: true };
       }
       const share: SharedAccess = {
-        id: `share-${nextId++}`,
+        id: createId('share'),
         doctorId,
         doctorName: doctor.name,
         specialty: doctor.specialty,
         hospital: doctor.hospital,
-        recordIds: recordIds.filter((id) => records.some((record) => record.id === id)),
+        recordIds: available,
         permission,
         expiresAt,
-        createdAt: dateOnly(new Date()),
+        createdAt: todayKey(),
         status: 'Active',
       };
-      if (!share.recordIds.length) return 'Select at least one available record.';
       setShares((list) => [share, ...list]);
       addNotification(`Medical records shared with ${doctor.name}.`);
-      return null;
+      return { error: null, updated: false };
     },
-    [records, addNotification],
+    [records, shares, addNotification],
   );
 
   const revokeShare = useCallback(
@@ -471,33 +391,35 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [shares, addNotification],
   );
 
-  const sendMessage = useCallback(
-    (text: string) => {
-      const clean = text.trim();
-      if (!clean || typing) return;
-      setMessages((list) => [...list, { id: nextId++, from: 'user', text: clean }]);
-      setTyping(true);
-      window.setTimeout(() => {
-        setMessages((list) => [...list, { id: nextId++, from: 'bot', text: getBotReply(clean) }]);
-        setTyping(false);
-      }, 500);
-    },
-    [typing],
-  );
+  const sendMessage = useCallback((text: string): boolean => {
+    const clean = text.trim();
+    if (!clean || replyTimer.current !== null) return false;
+    setMessages((list) => [...list, { id: nextId++, from: 'user', text: clean }]);
+    setTyping(true);
+    replyTimer.current = window.setTimeout(() => {
+      replyTimer.current = null;
+      setMessages((list) => [...list, { id: nextId++, from: 'bot', text: getBotReply(clean) }]);
+      setTyping(false);
+    }, 500);
+    return true;
+  }, []);
 
   const clearAllData = useCallback(() => {
+    cancelReply();
+    void clearFiles();
     setRecords([]);
     setAppointments([]);
     setShares([]);
     setNotifications([]);
     setMessages(INITIAL_CHAT);
     setFilter('All Records');
-  }, []);
+  }, [cancelReply]);
 
   const value = useMemo<AppStore>(
     () => ({
       records,
       removeRecord,
+      updateRecord,
       filter,
       setFilter,
       addRecords,
@@ -505,6 +427,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       bookAppointment,
       cancelAppointment,
       doctors: DOCTORS,
+      savedDoctorIds,
+      toggleSavedDoctor,
       shares,
       addShare,
       revokeShare,
@@ -519,7 +443,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setNotifications((list) => list.map((item) => ({ ...item, read: true }))),
       modal,
       openModal: setModal,
-      closeModal: () => setModal(null),
+      closeModal,
       toasts,
       notify,
       messages,
@@ -534,6 +458,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [
       records,
       removeRecord,
+      updateRecord,
+      savedDoctorIds,
+      toggleSavedDoctor,
       filter,
       addRecords,
       appointments,
@@ -545,6 +472,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       profile,
       notifications,
       modal,
+      closeModal,
       toasts,
       notify,
       messages,

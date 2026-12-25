@@ -18,6 +18,7 @@ import { useAuth } from '../../hooks/useAuth';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { useForm } from '../../hooks/useForm';
 import { AUTH_ROUTES } from '../../routes/paths';
+import { todayKey } from '../../utils/dates';
 import type { PatientValues, RegistrationResult } from '../../types/auth';
 import { validatePatient } from '../../utils/validation/authValidation';
 
@@ -31,7 +32,7 @@ export default function PatientRegistrationPage() {
   const { registerPatient } = useAuth();
   const navigate = useNavigate();
   const [result, setResult] = useState<RegistrationResult | null>(null);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayKey();
 
   const form = useForm<PatientValues>({
     initialValues: INITIAL,

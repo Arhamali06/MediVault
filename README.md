@@ -131,4 +131,5 @@ rewritten by script, no other line changes). Pages, components, data and `respon
 
 - `npm run build` runs `tsc --noEmit` first, so type errors fail the build.
 - Three auth icons (`lock`, `medical-cross`, `pill`) are provided but not referenced by any screen yet.
-- The dashboard keeps its own data in `localStorage` (`medivault-state`, `medivault-theme`); logging out does not clear it.
+- The dashboard keeps its own data in `localStorage` (`medivault-state`, `medivault-theme`, `medivault-preferences`) and uploaded
+  files in IndexedDB (`medivault-files`, see `src/utils/fileStore.ts`); logging out does not clear them.

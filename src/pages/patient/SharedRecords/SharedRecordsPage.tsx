@@ -1,31 +1,39 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Icon } from '../../../components/patient/icons/Icon';
 import { images } from '../../../assets';
 import { useApp } from '../../../context/AppStore';
+import type { SharedAccess } from '../../../types/patient';
+import { isShareActive, isShareExpired } from '../../../utils/careStatus';
 
 type ShareTab = 'Active' | 'Revoked' | 'Expired';
+
+const tabOf = (share: SharedAccess): ShareTab =>
+  share.status === 'Revoked' ? 'Revoked' : isShareExpired(share) ? 'Expired' : 'Active';
 
 export default function SharedRecordsPage() {
   const { shares, records, doctors, openModal, revokeShare } = useApp();
   const [tab, setTab] = useState<ShareTab>('Active');
   const [detailsId, setDetailsId] = useState<string | null>(null);
-  const today = new Date().toISOString().slice(0, 10);
-  const current = shares.filter((share) => {
-    if (tab === 'Active') return share.status === 'Active' && share.expiresAt >= today;
-    if (tab === 'Expired') return share.status === 'Active' && share.expiresAt < today;
-    return share.status === 'Revoked';
-  });
-  const activeCount = shares.filter(
-    (share) => share.status === 'Active' && share.expiresAt >= today,
-  ).length;
-  const expiredCount = shares.filter(
-    (share) => share.status === 'Active' && share.expiresAt < today,
-  ).length;
-  const totalRecordsShared = new Set(
-    shares
-      .filter((share) => share.status === 'Active' && share.expiresAt >= today)
-      .flatMap((share) => share.recordIds),
-  ).size;
+  const [params, setParams] = useSearchParams();
+  const requestedId = params.get('share');
+
+  // A header search result links here with ?share=<id>: open that share, then tidy the address.
+  useEffect(() => {
+    if (!requestedId) return;
+    const share = shares.find((item) => item.id === requestedId);
+    if (share) {
+      setTab(tabOf(share));
+      setDetailsId(share.id);
+    }
+    setParams({}, { replace: true });
+  }, [requestedId, shares, setParams]);
+
+  const current = shares.filter((share) => tabOf(share) === tab);
+  const activeShares = shares.filter(isShareActive);
+  const activeCount = activeShares.length;
+  const expiredCount = shares.filter(isShareExpired).length;
+  const totalRecordsShared = new Set(activeShares.flatMap((share) => share.recordIds)).size;
 
   return (
     <>
@@ -72,7 +80,7 @@ export default function SharedRecordsPage() {
           <div className="card shared-list">
             {current.map((share) => {
               const doctor = doctors.find((item) => item.id === share.doctorId);
-              const isExpired = share.status === 'Active' && share.expiresAt < today;
+              const isExpired = isShareExpired(share);
               return (
                 <article className="shr" key={share.id}>
                   <div className="pa">

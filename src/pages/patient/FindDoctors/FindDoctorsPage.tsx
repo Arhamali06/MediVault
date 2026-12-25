@@ -8,7 +8,7 @@ import './FindDoctorsPage.css';
 import { PATIENT_ROUTES } from '../../../routes/paths';
 
 export default function FindDoctorsPage() {
-  const { doctors, openModal, notify } = useApp();
+  const { doctors, savedDoctorIds: saved, toggleSavedDoctor, openModal, notify } = useApp();
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const [query, setQuery] = useState(params.get('q') ?? '');
@@ -16,7 +16,7 @@ export default function FindDoctorsPage() {
   const [hospital, setHospital] = useState('Any Hospital');
   const [availability, setAvailability] = useState('Any Availability');
   const [sort, setSort] = useState('rating');
-  const [saved, setSaved] = useState<string[]>([]);
+
   useEffect(() => {
     setQuery(params.get('q') ?? '');
   }, [params]);
@@ -52,6 +52,7 @@ export default function FindDoctorsPage() {
     setSpecialty('All Specializations');
     setHospital('Any Hospital');
     setAvailability('Any Availability');
+    setSort('rating');
     setParams({}, { replace: true });
   };
 
@@ -143,15 +144,9 @@ export default function FindDoctorsPage() {
               className={saved.includes(doctor.id) ? 'bm saved' : 'bm'}
               aria-label={saved.includes(doctor.id) ? 'Remove saved doctor' : 'Save doctor'}
               onClick={() => {
-                setSaved((current) =>
-                  current.includes(doctor.id)
-                    ? current.filter((id) => id !== doctor.id)
-                    : [...current, doctor.id],
-                );
+                toggleSavedDoctor(doctor.id);
                 notify(
-                  saved.includes(doctor.id)
-                    ? 'Doctor removed from saved list.'
-                    : 'Doctor saved in this session.',
+                  saved.includes(doctor.id) ? 'Doctor removed from saved list.' : 'Doctor saved.',
                 );
               }}
             >
@@ -197,7 +192,9 @@ export default function FindDoctorsPage() {
                 <button
                   className="ba action-button"
                   onClick={() =>
-                    navigate(`${PATIENT_ROUTES.appointments}?doctor=${encodeURIComponent(doctor.id)}&booking=1`)
+                    navigate(
+                      `${PATIENT_ROUTES.appointments}?doctor=${encodeURIComponent(doctor.id)}&booking=1`,
+                    )
                   }
                 >
                   Book Appointment <Icon name="arr" style={{ width: '16px', height: '16px' }} />

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
+import { useRef, useState, type DragEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../../../context/AppStore';
 import { CATEGORIES } from '../../../data/mockData';
@@ -8,13 +8,17 @@ import { Icon } from '../icons/Icon';
 import { Modal } from '../ui/Modal';
 import { ProfileForm } from '../profile/ProfileForm';
 import { PATIENT_ROUTES } from '../../../routes/paths';
+import { useStoredFile } from '../../../hooks/useStoredFile';
+import { dateKeyFromToday } from '../../../utils/dates';
+import { downloadRecord } from '../../../utils/downloadRecord';
+import { EditRecordModal } from './EditRecordModal';
 
 function EditProfileModal() {
   const { closeModal } = useApp();
   return (
     <Modal title="Edit personal information" onClose={closeModal}>
       <p className="m-text">Update the profile details used across your MediVault dashboard.</p>
-      <ProfileForm onDone={closeModal} onCancel={closeModal} />
+      <ProfileForm autoFocus onDone={closeModal} onCancel={closeModal} />
     </Modal>
   );
 }
@@ -38,14 +42,19 @@ function UploadModal({ initialFiles = [] }: { initialFiles?: File[] }) {
     setDragging(false);
     add(event.dataTransfer.files);
   };
-  const submit = () => {
+  const submit = async () => {
     if (busy || !files.length) return;
     setBusy(true);
-    const result = addRecords(files, category);
+    const result = await addRecords(files, category);
     setBusy(false);
     setErrors(result.errors);
     if (result.added) {
       notify(`${result.added} file${result.added === 1 ? '' : 's'} added to your records.`);
+      if (result.temporary) {
+        notify(
+          'This browser could not store the file permanently. It will be gone after a refresh.',
+        );
+      }
       if (!result.errors.length) closeModal();
       else
         setFiles((current) =>
@@ -137,36 +146,10 @@ function UploadModal({ initialFiles = [] }: { initialFiles?: File[] }) {
   );
 }
 
-function downloadRecord(record: ReturnType<typeof useApp>['records'][number]) {
-  const blob = record.file
-    ? record.file
-    : new Blob(
-        [
-          `${record.title}\n${record.provider} - ${record.date}\n\n${record.summary}\n\n${record.findings.join('\n')}`,
-        ],
-        { type: 'text/plain' },
-      );
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = record.file?.name ?? `${record.title}.txt`;
-  link.click();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
 function RecordModal({ id }: { id: string }) {
   const { records, closeModal, notify, openModal, removeRecord } = useApp();
   const record = records.find((item) => item.id === id);
-  const previewUrl = useMemo(
-    () => (record?.file ? URL.createObjectURL(record.file) : null),
-    [record],
-  );
-  useEffect(
-    () => () => {
-      if (previewUrl) URL.revokeObjectURL(previewUrl);
-    },
-    [previewUrl],
-  );
+  const { status: fileStatus, url: previewUrl } = useStoredFile(record);
   if (!record) return null;
 
   const requestDelete = () =>
@@ -197,7 +180,13 @@ function RecordModal({ id }: { id: string }) {
       ) : previewUrl && (record.fileType === 'JPG' || record.fileType === 'PNG') ? (
         <img className="record-image-preview" src={previewUrl} alt={`Preview of ${record.title}`} />
       ) : (
-        <p className="preview-unavailable">No preview is available. You can download the record.</p>
+        <p className="preview-unavailable">
+          {fileStatus === 'loading'
+            ? 'Loading preview...'
+            : fileStatus === 'missing'
+              ? 'The uploaded file is no longer available in this browser. Upload it again to view or download it.'
+              : 'No preview is available. You can download the record.'}
+        </p>
       )}
       <p className="m-text">{record.summary}</p>
       {record.findings.length > 0 && (
@@ -214,11 +203,23 @@ function RecordModal({ id }: { id: string }) {
         <button
           type="button"
           className="m-btn"
+          onClick={() => openModal({ kind: 'edit-record', id: record.id })}
+        >
+          Edit
+        </button>
+        <button
+          type="button"
+          className="m-btn"
           onClick={() => openModal({ kind: 'share', recordId: record.id })}
         >
           Share
         </button>
-        <button type="button" className="m-btn primary" onClick={() => downloadRecord(record)}>
+        <button
+          type="button"
+          className="m-btn primary"
+          disabled={fileStatus === 'loading' || fileStatus === 'missing'}
+          onClick={() => void downloadRecord(record)}
+        >
           Download
         </button>
       </div>
@@ -228,20 +229,23 @@ function RecordModal({ id }: { id: string }) {
 
 function ShareModal({ recordId }: { recordId?: string }) {
   const { records, doctors, addShare, closeModal, notify } = useApp();
-  const defaultExpiry = new Date();
-  defaultExpiry.setDate(defaultExpiry.getDate() + 30);
+
   const [doctorId, setDoctorId] = useState(doctors[0]?.id ?? '');
   const [selectedIds, setSelectedIds] = useState<string[]>(recordId ? [recordId] : []);
   const [permission, setPermission] = useState<'View Only' | 'View and Download'>('View Only');
-  const [expiresAt, setExpiresAt] = useState(defaultExpiry.toISOString().slice(0, 10));
+  const [expiresAt, setExpiresAt] = useState(() => dateKeyFromToday(30));
   const [error, setError] = useState('');
   const submit = () => {
     const result = addShare(doctorId, selectedIds, permission, expiresAt);
-    if (result) {
-      setError(result);
+    if (result.error) {
+      setError(result.error);
       return;
     }
-    notify('Record access shared.');
+    notify(
+      result.updated
+        ? 'These records were already shared with this doctor. The sharing settings were updated.'
+        : 'Record access shared.',
+    );
     closeModal();
   };
 
@@ -268,13 +272,13 @@ function ShareModal({ recordId }: { recordId?: string }) {
               <input
                 type="checkbox"
                 checked={selectedIds.includes(record.id)}
-                onChange={(event) =>
+                onChange={(event) => {
+                  const { checked } = event.target;
+                  setError('');
                   setSelectedIds((current) =>
-                    event.target.checked
-                      ? [...current, record.id]
-                      : current.filter((id) => id !== record.id),
-                  )
-                }
+                    checked ? [...current, record.id] : current.filter((id) => id !== record.id),
+                  );
+                }}
               />
               {record.title}
             </label>
@@ -302,9 +306,12 @@ function ShareModal({ recordId }: { recordId?: string }) {
         Expiration date
         <input
           type="date"
-          min={new Date().toISOString().slice(0, 10)}
+          min={dateKeyFromToday(1)}
           value={expiresAt}
-          onChange={(event) => setExpiresAt(event.target.value)}
+          onChange={(event) => {
+            setExpiresAt(event.target.value);
+            setError('');
+          }}
         />
       </label>
       {error && (
@@ -333,17 +340,11 @@ function DoctorModal({ id }: { id: string }) {
   const navigate = useNavigate();
   const doctor = doctors.find((item) => item.id === id);
   if (!doctor) return null;
-  const avatar = doctor.avatar.endsWith('doctor-1.jpg')
-    ? images.doctor1
-    : doctor.avatar.endsWith('doctor-2.jpg')
-      ? images.doctor2
-      : doctor.avatar.endsWith('doctor-3.jpg')
-        ? images.doctor3
-        : images.doctor4;
+
   return (
     <Modal title={`${doctor.name} profile`} onClose={closeModal}>
       <div className="doctor-modal-profile">
-        <img src={avatar} alt="" />
+        <img src={images[doctor.avatar]} alt="" />
         <div>
           <h3>{doctor.name}</h3>
           <p>
@@ -366,7 +367,9 @@ function DoctorModal({ id }: { id: string }) {
           className="m-btn primary"
           onClick={() => {
             closeModal();
-            navigate(`${PATIENT_ROUTES.appointments}?doctor=${encodeURIComponent(doctor.id)}&booking=1`);
+            navigate(
+              `${PATIENT_ROUTES.appointments}?doctor=${encodeURIComponent(doctor.id)}&booking=1`,
+            );
           }}
         >
           Book appointment
@@ -386,6 +389,8 @@ export function ModalHost() {
       return <EditProfileModal />;
     case 'record':
       return <RecordModal id={modal.id} />;
+    case 'edit-record':
+      return <EditRecordModal id={modal.id} />;
     case 'share':
       return <ShareModal recordId={modal.recordId} />;
     case 'doctor':
@@ -396,7 +401,7 @@ export function ModalHost() {
           <p className="m-text">{modal.message}</p>
           <div className="m-actions">
             <button type="button" className="m-btn" onClick={closeModal}>
-              Keep
+              {modal.cancelLabel ?? 'Cancel'}
             </button>
             <button
               type="button"

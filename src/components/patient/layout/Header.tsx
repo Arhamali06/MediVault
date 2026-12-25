@@ -1,37 +1,87 @@
-import { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import type { AppRoute } from '../../../config/patientNavigation';
 import { useApp } from '../../../context/AppStore';
+import { useLogoutRequest } from '../../../hooks/useLogoutRequest';
 import { Icon } from '../icons/Icon';
 import { PATIENT_ROUTES } from '../../../routes/paths';
+import { getInitials } from '../../../utils/initials';
 
 interface HeaderProps {
   route: AppRoute;
   onMenuClick: () => void;
 }
 
+type Panel = 'search' | 'notifications' | 'user';
+
 export function Header({ route, onMenuClick }: HeaderProps) {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const {
     records,
     doctors,
+    shares,
     profile,
     notifications,
     markNotificationRead,
     markAllNotificationsRead,
     openModal,
   } = useApp();
+  const requestLogout = useLogoutRequest();
   const [query, setQuery] = useState('');
-  const [searchOpen, setSearchOpen] = useState(false);
-  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [panel, setPanel] = useState<Panel | null>(null);
   const { label, lead, subtitle, searchPlaceholder } = route;
+  const onSharedPage = route.path === PATIENT_ROUTES.shared;
+
+  useEffect(() => {
+    setPanel(null);
+    setQuery('');
+  }, [pathname]);
+
+  // Close the open panel on Escape or on a press anywhere outside it.
+  useEffect(() => {
+    if (!panel) return;
+    const onPointerDown = (event: PointerEvent) => {
+      const inside =
+        event.target instanceof Element && event.target.closest(`[data-panel="${panel}"]`);
+      if (!inside) setPanel(null);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setPanel(null);
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [panel]);
+
+  const toggle = (name: Panel) => setPanel((current) => (current === name ? null : name));
+
   const matches = useMemo(() => {
     const term = query.trim().toLowerCase();
     if (!term) return [];
+    const titleOf = (id: string) => records.find((record) => record.id === id)?.title ?? '';
     return [
+      ...(onSharedPage ? shares : [])
+        .filter((share) =>
+          `${share.doctorName} ${share.specialty} ${share.hospital} ${share.permission} ${share.recordIds.map(titleOf).join(' ')}`
+            .toLowerCase()
+            .includes(term),
+        )
+        .slice(0, 4)
+        .map((share) => ({
+          type: 'share' as const,
+          id: share.id,
+          label: `Shared with ${share.doctorName}`,
+          meta: share.recordIds.map(titleOf).filter(Boolean).join(', ') || share.permission,
+        })),
       ...records
         .filter((record) =>
-          `${record.title} ${record.provider} ${record.category}`.toLowerCase().includes(term),
+          `${record.title} ${record.provider} ${record.category} ${record.date}`
+            .toLowerCase()
+            .includes(term),
         )
         .slice(0, 4)
         .map((record) => ({
@@ -52,17 +102,13 @@ export function Header({ route, onMenuClick }: HeaderProps) {
           meta: doctor.specialty,
         })),
     ].slice(0, 6);
-  }, [query, records, doctors]);
-  const initials = profile.fullName
-    .split(/\s+/)
-    .map((part) => part[0])
-    .join('')
-    .slice(0, 2)
-    .toUpperCase();
+  }, [query, records, doctors, shares, onSharedPage]);
 
   const selectSearchResult = (result: (typeof matches)[number]) => {
-    setSearchOpen(false);
-    if (result.type === 'record') {
+    setPanel(null);
+    if (result.type === 'share') {
+      navigate(`${PATIENT_ROUTES.shared}?share=${encodeURIComponent(result.id)}`);
+    } else if (result.type === 'record') {
       navigate(PATIENT_ROUTES.records);
       openModal({ kind: 'record', id: result.id });
     } else {
@@ -88,27 +134,27 @@ export function Header({ route, onMenuClick }: HeaderProps) {
         )}
       </div>
 
-      <label className="search">
+      <label className="search" data-panel="search">
         <Icon name="search" />
         <input
           aria-label={searchPlaceholder}
           placeholder={searchPlaceholder}
           value={query}
-          onFocus={() => setSearchOpen(true)}
+          onFocus={() => setPanel('search')}
           onChange={(event) => {
             setQuery(event.target.value);
-            setSearchOpen(true);
+            setPanel('search');
           }}
           onKeyDown={(event) => {
             if (event.key === 'Enter') {
               const first = matches[0];
               if (first) selectSearchResult(first);
-              else if (query.trim()) navigate(`${PATIENT_ROUTES.doctors}?q=${encodeURIComponent(query)}`);
+              else if (query.trim())
+                navigate(`${PATIENT_ROUTES.doctors}?q=${encodeURIComponent(query)}`);
             }
-            if (event.key === 'Escape') setSearchOpen(false);
           }}
         />
-        {searchOpen && query.trim() && (
+        {panel === 'search' && query.trim() && (
           <div className="search-popover">
             {matches.length ? (
               matches.map((result) => (
@@ -118,7 +164,11 @@ export function Header({ route, onMenuClick }: HeaderProps) {
                   onMouseDown={(event) => event.preventDefault()}
                   onClick={() => selectSearchResult(result)}
                 >
-                  <Icon name={result.type === 'record' ? 'file' : 'user'} />
+                  <Icon
+                    name={
+                      result.type === 'record' ? 'file' : result.type === 'share' ? 'share' : 'user'
+                    }
+                  />
                   <span>
                     <b>{result.label}</b>
                     <small>{result.meta}</small>
@@ -126,24 +176,28 @@ export function Header({ route, onMenuClick }: HeaderProps) {
                 </button>
               ))
             ) : (
-              <p>No matching doctors or records.</p>
+              <p>
+                {onSharedPage
+                  ? 'No matching shares, doctors or records.'
+                  : 'No matching doctors or records.'}
+              </p>
             )}
           </div>
         )}
       </label>
 
-      <div className="notification-wrap">
+      <div className="notification-wrap" data-panel="notifications">
         <button
           className="bell"
           type="button"
           aria-label="Notifications"
-          aria-expanded={notificationsOpen}
-          onClick={() => setNotificationsOpen((open) => !open)}
+          aria-expanded={panel === 'notifications'}
+          onClick={() => toggle('notifications')}
         >
           <Icon name="bellp" />
           {notifications.some((item) => !item.read) && <i className="notification-dot" />}
         </button>
-        {notificationsOpen && (
+        {panel === 'notifications' && (
           <div className="notifications-panel">
             <div className="notifications-head">
               <b>Notifications</b>
@@ -170,13 +224,43 @@ export function Header({ route, onMenuClick }: HeaderProps) {
         )}
       </div>
 
-      <div className="user">
-        <div className="av">{initials}</div>
-        <div>
-          <b>{profile.displayName || profile.fullName}</b>
-          <small>Patient</small>
-        </div>
-        <Icon name="left" style={{ width: 14, marginLeft: 12, transform: 'rotate(-90deg)' }} />
+      <div className="user-wrap" data-panel="user">
+        <button
+          className="user"
+          type="button"
+          aria-label="Account menu"
+          aria-expanded={panel === 'user'}
+          onClick={() => toggle('user')}
+        >
+          <span className="av">{getInitials(profile.fullName)}</span>
+          <span className="user-name">
+            <b>{profile.displayName || profile.fullName}</b>
+            <small>Patient</small>
+          </span>
+          <Icon name="left" style={{ width: 14, marginLeft: 12, transform: 'rotate(-90deg)' }} />
+        </button>
+        {panel === 'user' && (
+          <div className="user-menu">
+            <button
+              type="button"
+              onClick={() => {
+                setPanel(null);
+                navigate(PATIENT_ROUTES.settings);
+              }}
+            >
+              <Icon name="gear" /> Settings
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setPanel(null);
+                requestLogout();
+              }}
+            >
+              <Icon name="out" /> Log out
+            </button>
+          </div>
+        )}
       </div>
     </header>
   );

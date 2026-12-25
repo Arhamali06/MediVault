@@ -1,21 +1,32 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Icon } from '../../../components/patient/icons/Icon';
 import { Dropdown } from '../../../components/patient/ui/Dropdown';
 import { images } from '../../../assets';
 import { useApp } from '../../../context/AppStore';
+import type { Appointment } from '../../../types/patient';
+import {
+  bySoonest,
+  earliestBookingDate,
+  isPastAppointment,
+  isPastSlot,
+  isUpcoming,
+} from '../../../utils/careStatus';
+import { dateKeyFromToday } from '../../../utils/dates';
 
 type AppointmentTab = 'Upcoming' | 'Past' | 'Cancelled';
 const TIMES = ['09:00 AM', '09:30 AM', '10:00 AM', '10:30 AM', '02:00 PM', '04:00 PM'];
-const localDate = (date: Date) => {
-  const adjusted = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
-  return adjusted.toISOString().slice(0, 10);
+const TAB_FILTERS: Record<AppointmentTab, (item: Appointment) => boolean> = {
+  Upcoming: isUpcoming,
+  Past: isPastAppointment,
+  Cancelled: (item) => item.status === 'Cancelled',
 };
+/** The later of two date keys. */
+const laterDate = (a: string, b: string): string => (a > b ? a : b);
 
 export default function AppointmentsPage() {
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const { appointments, doctors, bookAppointment, cancelAppointment, openModal, notify } = useApp();
-  const today = localDate(new Date());
   const [tab, setTab] = useState<AppointmentTab>('Upcoming');
   const [doctorId, setDoctorId] = useState(() => {
     const requested = params.get('doctor');
@@ -25,31 +36,22 @@ export default function AppointmentsPage() {
       ''
     );
   });
-  const [date, setDate] = useState(() => {
-    const tomorrow = new Date();
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    return localDate(tomorrow);
-  });
+  const doctor = doctors.find((item) => item.id === doctorId);
+  const earliestDate = earliestBookingDate(doctor?.availability ?? '');
+  const [date, setDate] = useState(() => laterDate(dateKeyFromToday(1), earliestDate));
   const [time, setTime] = useState('');
   const [error, setError] = useState('');
   const [detailsId, setDetailsId] = useState<string | null>(() => params.get('appointment'));
-  const doctor = doctors.find((item) => item.id === doctorId);
-  const visible = useMemo(() => {
-    return appointments
-      .filter((appointment) => {
-        if (tab === 'Cancelled') return appointment.status === 'Cancelled';
-        if (tab === 'Past') return appointment.status === 'Confirmed' && appointment.date < today;
-        return appointment.status === 'Confirmed' && appointment.date >= today;
-      })
-      .sort((a, b) =>
-        tab === 'Past' ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date),
-      );
-  }, [appointments, tab, today]);
-  const counts = {
-    Upcoming: appointments.filter((item) => item.status === 'Confirmed' && item.date >= today)
-      .length,
-    Past: appointments.filter((item) => item.status === 'Confirmed' && item.date < today).length,
-    Cancelled: appointments.filter((item) => item.status === 'Cancelled').length,
+  const visible = appointments
+    .filter(TAB_FILTERS[tab])
+    .sort((a, b) => (tab === 'Past' ? bySoonest(b, a) : bySoonest(a, b)));
+  const countOf = (name: AppointmentTab) => appointments.filter(TAB_FILTERS[name]).length;
+  const slotPassed = (slot: string) => Boolean(date) && isPastSlot(date, slot);
+  const changeDoctor = (id: string) => {
+    const next = doctors.find((item) => item.id === id);
+    setDoctorId(id);
+    setDate((current) => laterDate(current, earliestBookingDate(next?.availability ?? '')));
+    setError('');
   };
   const submitBooking = () => {
     const result = bookAppointment(doctorId, date, time);
@@ -59,6 +61,11 @@ export default function AppointmentsPage() {
     }
     setError('');
     setTime('');
+    if (params.has('booking')) {
+      const next = new URLSearchParams(params);
+      next.delete('booking');
+      setParams(next, { replace: true, preventScrollReset: true });
+    }
     notify(`Appointment booked with ${doctor?.name}.`);
   };
 
@@ -68,7 +75,7 @@ export default function AppointmentsPage() {
         {(['Upcoming', 'Past', 'Cancelled'] as AppointmentTab[]).map((name) => (
           <button key={name} className={tab === name ? 'tp on' : 'tp'} onClick={() => setTab(name)}>
             <Icon name={name === 'Upcoming' ? 'cal' : name === 'Past' ? 'clock' : 'x'} />
-            {name} {counts[name]}
+            {name} {countOf(name)}
           </button>
         ))}
         <button
@@ -143,7 +150,7 @@ export default function AppointmentsPage() {
                       <Icon name="eye" />
                       {detailsId === appointment.id ? 'Hide Details' : 'View Details'}
                     </button>
-                    {appointment.status === 'Confirmed' && appointment.date >= today && (
+                    {isUpcoming(appointment) && (
                       <button
                         className="pb action-button"
                         onClick={() =>
@@ -152,6 +159,7 @@ export default function AppointmentsPage() {
                             title: 'Cancel appointment?',
                             message: `Cancel your appointment with ${appointment.doctorName} on ${appointment.date}?`,
                             confirmLabel: 'Cancel appointment',
+                            cancelLabel: 'Keep appointment',
                             danger: true,
                             onConfirm: () => cancelAppointment(appointment.id),
                           })
@@ -204,7 +212,7 @@ export default function AppointmentsPage() {
                   label: `${item.name} · ${item.specialty}`,
                   value: item.id,
                 }))}
-                onChange={setDoctorId}
+                onChange={changeDoctor}
               />
             </span>
           </div>
@@ -214,9 +222,12 @@ export default function AppointmentsPage() {
               <Icon name="cal" />
               <input
                 type="date"
-                min={today}
+                min={earliestDate}
                 value={date}
-                onChange={(event) => setDate(event.target.value)}
+                onChange={(event) => {
+                  setDate(event.target.value);
+                  setError('');
+                }}
               />
             </span>
           </label>
@@ -228,13 +239,21 @@ export default function AppointmentsPage() {
               <button
                 type="button"
                 key={slot}
-                className={time === slot ? 'on' : ''}
-                onClick={() => setTime(slot)}
+                className={time === slot && !slotPassed(slot) ? 'on' : ''}
+                disabled={slotPassed(slot)}
+                title={slotPassed(slot) ? 'This time has already passed' : undefined}
+                onClick={() => {
+                  setTime(slot);
+                  setError('');
+                }}
               >
                 {slot}
               </button>
             ))}
           </div>
+          {TIMES.every(slotPassed) && (
+            <p className="booking-hint">No times are left on this date. Choose a later date.</p>
+          )}
           {doctor && (
             <p className="booking-fee">
               Consultation fee:{' '}
@@ -249,7 +268,7 @@ export default function AppointmentsPage() {
           <button
             className="cf"
             type="button"
-            disabled={!doctorId || !date || !time}
+            disabled={!doctorId || !date || !time || slotPassed(time)}
             onClick={submitBooking}
           >
             <Icon name="cal" /> Confirm Appointment <Icon name="arr" />

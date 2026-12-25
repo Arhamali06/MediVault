@@ -11,7 +11,8 @@ export interface MedicalRecord {
   status: RecordStatus;
   summary: string;
   findings: string[];
-  file?: File;
+  /** True when the patient uploaded a file for this record (see utils/fileStore.ts). */
+  uploaded?: boolean;
 }
 
 export const CATEGORIES = [

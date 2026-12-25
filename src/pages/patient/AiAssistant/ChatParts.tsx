@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { images } from '../../../assets';
 import { Icon } from '../../../components/patient/icons/Icon';
 import { useApp } from '../../../context/AppStore';
+import { getInitials } from '../../../utils/initials';
 
 function PdfBadge() {
   return (
@@ -21,7 +22,7 @@ function PdfBadge() {
 }
 
 export function ChatMessages() {
-  const { messages, typing, records } = useApp();
+  const { messages, typing, records, profile } = useApp();
   const end = useRef<HTMLDivElement>(null);
   useEffect(() => {
     end.current?.scrollIntoView({ block: 'end' });
@@ -38,7 +39,7 @@ export function ChatMessages() {
         m.from === 'user' ? (
           <div className="um" key={m.id}>
             <span>{m.text}</span>
-            <div className="av">AA</div>
+            <div className="av">{getInitials(profile.fullName)}</div>
           </div>
         ) : (
           <div className="bm2" key={m.id}>
@@ -100,7 +101,7 @@ export function ChatMessages() {
 }
 
 export function ChatInput() {
-  const { sendMessage } = useApp();
+  const { sendMessage, typing } = useApp();
   const [value, setValue] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -108,13 +109,12 @@ export function ChatInput() {
   }, []);
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    sendMessage(value);
-    setValue('');
+    // Keeps the text when nothing was sent (for example while a reply is on its way).
+    if (sendMessage(value)) setValue('');
   };
   return (
     <form className="inp" onSubmit={submit}>
       <label>
-        <Icon name="clip" />
         <input
           ref={inputRef}
           aria-label="Ask the assistant"
@@ -123,7 +123,7 @@ export function ChatInput() {
           placeholder="Ask a question about your records..."
         />
       </label>
-      <button type="submit" aria-label="Send">
+      <button type="submit" aria-label="Send" disabled={typing}>
         <Icon name="arr" />
       </button>
     </form>

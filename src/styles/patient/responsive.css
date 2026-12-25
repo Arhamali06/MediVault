@@ -178,7 +178,7 @@
   .app .ttl p {
     font-size: 12.5px;
   }
-  .app .user > div:not(.av),
+  .app .user > .user-name,
   .app .user > svg {
     display: none;
   }
@@ -571,5 +571,140 @@
   .app .ac .rt {
     flex-wrap: wrap;
     min-width: 0;
+  }
+}
+
+/* ---- Long text and narrow layouts ---- */
+.app .rr b,
+.app .rr small,
+.app .row .t,
+.app .tc b,
+.app .um span,
+.app .bt,
+.app .share-detail,
+.modal {
+  overflow-wrap: anywhere;
+}
+.app .row .t,
+.app .um span,
+.app .bt,
+.app .inp label,
+.app .inp input,
+.app .shr > div {
+  min-width: 0;
+}
+.app .inp button,
+.app .um .av {
+  flex: none;
+}
+.app .record-filters .form-error {
+  flex-basis: 100%;
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+/* Records and Shared Records: one line per entry needs a wide list, so stack the details below that. */
+@media (min-width: 641px) and (max-width: 1560px) {
+  .app .rr {
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+    row-gap: 10px;
+  }
+  .app .rr > .dt {
+    grid-column: 3;
+    grid-row: 1;
+    justify-self: end;
+  }
+  .app .rr > .pill {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .app .rr > .record-actions {
+    grid-column: 3;
+    grid-row: 2;
+  }
+  .app .shr {
+    grid-template-columns: 96px minmax(0, 1fr) auto;
+  }
+  .app .shr > .pa {
+    grid-row: 1 / span 2;
+  }
+  .app .shr > .stc {
+    height: auto;
+    padding-right: 0;
+    border-right: 0;
+  }
+  .app .shr > .share-actions {
+    grid-column: 2 / -1;
+    justify-self: start;
+  }
+  .app .shr > .share-detail {
+    grid-column: 1 / -1;
+  }
+}
+
+/* AI Assistant greeting: grow with the text instead of cutting it off. */
+@media (max-width: 640px) {
+  .app .cb {
+    height: auto;
+    min-height: 158px;
+    padding: 16px 16px 16px 0;
+  }
+  .app .cb img {
+    height: 110px;
+    margin: 0 10px;
+  }
+  .app .bub {
+    flex: 1;
+    min-width: 0;
+    margin-right: 0;
+    padding: 14px 16px;
+  }
+  .app .shr {
+    column-gap: 14px;
+  }
+  .app .inp {
+    padding: 0 14px;
+  }
+  .app .inp label {
+    padding: 0 18px;
+  }
+  .app .ds {
+    height: auto;
+  }
+}
+
+/* Doctor cards: let the two buttons wrap when the card is too narrow for both. */
+.app .doctor-card-actions {
+  flex-wrap: wrap;
+}
+.app .doctor-card-actions .action-button {
+  flex: 1 0 auto;
+}
+
+/* Very small phones */
+@media (max-width: 360px) {
+  .app .ttl h1 {
+    font-size: 18px;
+  }
+  .app .tc {
+    flex-wrap: wrap;
+  }
+  .app .stat {
+    flex-direction: column;
+  }
+  .app .tc > div {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+  .app .tc small {
+    flex-wrap: wrap;
+  }
+  .app .tc .history-view {
+    width: 100%;
+    min-width: 0;
+    padding: 0 6px;
+  }
+  .app .card .h {
+    flex-wrap: wrap;
   }
 }

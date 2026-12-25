@@ -4,6 +4,7 @@ import { useApp } from '../../../context/AppStore';
 import { useLogoutRequest } from '../../../hooks/useLogoutRequest';
 import { Icon } from '../../../components/patient/icons/Icon';
 import { images } from '../../../assets';
+import * as rule from '../../../utils/validation/rules';
 import './SettingsPage.css';
 
 interface Preferences {
@@ -44,6 +45,30 @@ export default function SettingsPage() {
     useApp();
   const [displayName, setDisplayName] = useState(profile.displayName);
   const [preferences, setPreferences] = useState(readPreferences);
+  // Edited as a draft; only "Save Emergency Contact" stores it.
+  const [emergency, setEmergency] = useState({
+    name: preferences.emergencyName,
+    phone: preferences.emergencyPhone,
+  });
+  const [emergencyError, setEmergencyError] = useState('');
+  const editEmergency = (change: Partial<typeof emergency>) => {
+    setEmergency((current) => ({ ...current, ...change }));
+    setEmergencyError('');
+  };
+  const storeEmergency = (name: string, phone: string) => {
+    setEmergency({ name, phone });
+    setEmergencyError('');
+    setPreferences((current) => ({ ...current, emergencyName: name, emergencyPhone: phone }));
+  };
+  const saveEmergency = () => {
+    const problem = rule.fullName(emergency.name) ?? rule.phone(emergency.phone);
+    if (problem) {
+      setEmergencyError(problem);
+      return;
+    }
+    storeEmergency(emergency.name.trim(), emergency.phone.trim());
+    notify('Emergency contact saved in this browser.');
+  };
   const [password, setPassword] = useState({ current: '', next: '', confirm: '' });
   const [passwordError, setPasswordError] = useState('');
   const updatePreference = (key: keyof Preferences, value: string | boolean) =>
@@ -61,6 +86,18 @@ export default function SettingsPage() {
       notify('Preferences could not be saved in this browser.');
     }
   }, [preferences, notify]);
+
+  // Changed in another tab: use the newer values instead of overwriting them later.
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== PREF_KEY || !event.newValue) return;
+      const next = readPreferences();
+      setPreferences(next);
+      setEmergency({ name: next.emergencyName, phone: next.emergencyPhone });
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
 
   const submitPassword = (event: FormEvent) => {
     event.preventDefault();
@@ -104,7 +141,7 @@ export default function SettingsPage() {
       kind: 'confirm',
       title: 'Clear all data?',
       message:
-        'This clears medical record metadata, appointments, sharing entries, notifications, and chat from this browser. Your profile and display preferences remain. Uploaded files stored only in this session are not server data.',
+        'This clears your medical records and uploaded files, appointments, sharing entries, notifications, and chat from this browser. Your profile, emergency contact, saved doctors, and preferences stay.',
       confirmLabel: 'Clear data',
       danger: true,
       onConfirm: () => {
@@ -156,7 +193,7 @@ export default function SettingsPage() {
                 <small>Update your personal details and contact information.</small>
               </div>
             </div>
-            <ProfileForm key={JSON.stringify(profile)} />
+            <ProfileForm />
           </div>
           <div className="card pc2">
             <div className="ph">
@@ -174,8 +211,8 @@ export default function SettingsPage() {
                 <span>
                   <small>Contact Name</small>
                   <input
-                    value={preferences.emergencyName}
-                    onChange={(event) => updatePreference('emergencyName', event.target.value)}
+                    value={emergency.name}
+                    onChange={(event) => editEmergency({ name: event.target.value })}
                   />
                 </span>
               </label>
@@ -185,32 +222,26 @@ export default function SettingsPage() {
                   <small>Contact Phone</small>
                   <input
                     type="tel"
-                    value={preferences.emergencyPhone}
-                    onChange={(event) => updatePreference('emergencyPhone', event.target.value)}
+                    value={emergency.phone}
+                    onChange={(event) => editEmergency({ phone: event.target.value })}
                   />
                 </span>
               </label>
             </div>
+            {emergencyError && (
+              <p className="form-error" role="alert">
+                {emergencyError}
+              </p>
+            )}
             <div className="emergency-actions">
-              <button
-                type="button"
-                className="sv"
-                onClick={() => {
-                  if (!preferences.emergencyName.trim() || !preferences.emergencyPhone.trim()) {
-                    notify('Enter both an emergency contact name and phone number.');
-                    return;
-                  }
-                  notify('Emergency contact saved in this browser.');
-                }}
-              >
+              <button type="button" className="sv" onClick={saveEmergency}>
                 Save Emergency Contact
               </button>
               <button
                 type="button"
                 className="cn"
                 onClick={() => {
-                  updatePreference('emergencyName', '');
-                  updatePreference('emergencyPhone', '');
+                  storeEmergency('', '');
                   notify('Emergency contact removed.');
                 }}
               >

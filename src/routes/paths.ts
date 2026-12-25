@@ -34,3 +34,15 @@ export const PATIENT_ROUTES = {
 export const ROLE_HOME: Partial<Record<Role, string>> = {
   patient: PATIENT_ROUTES.home,
 };
+
+/** Router state the guard hands to Login: the page the visitor originally asked for. */
+export interface LoginRedirectState {
+  from?: string;
+}
+
+/** The page to open after signing in: the one asked for if it belongs to this role, else home. */
+export function pathAfterLogin(role: Role, state: unknown): string | undefined {
+  const home = ROLE_HOME[role];
+  const from = (state as LoginRedirectState | null)?.from;
+  return home && typeof from === 'string' && from.startsWith(`${home}/`) ? from : home;
+}

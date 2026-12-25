@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Outlet, useLocation } from 'react-router-dom';
+import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useActionHandler } from '../hooks/useActionHandler';
 import { usePatientDocumentScope } from '../hooks/usePatientDocumentScope';
 import { AppProvider, useApp } from '../context/AppStore';
@@ -13,6 +13,11 @@ import { Sidebar } from '../components/patient/layout/Sidebar';
 
 /** Patient Dashboard shell. Owns the dashboard store, so its state is reset on logout. */
 export default function PatientLayout() {
+  const { pathname, search, hash } = useLocation();
+  // "/patient/records/" and "/Patient/Records" open the same page, but titles and the active menu
+  // item need the exact address, so send them to the standard form.
+  const standard = pathname.replace(/\/+$/, '').toLowerCase();
+  if (standard !== pathname) return <Navigate to={standard + search + hash} replace />;
   return (
     <AppProvider>
       <PatientShell />

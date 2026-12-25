@@ -4,20 +4,14 @@ import { STATUS_CLASS } from '../../../data/mockData';
 import { Icon } from '../../../components/patient/icons/Icon';
 import { images } from '../../../assets';
 import { PATIENT_ROUTES } from '../../../routes/paths';
+import { bySoonest, isPastAppointment, isShareActive, isUpcoming } from '../../../utils/careStatus';
 
 export default function OverviewPage() {
   const { records, appointments, shares, profile, doctors, openModal } = useApp();
   const navigate = useNavigate();
-  const today = new Date().toISOString().slice(0, 10);
-  const upcoming = appointments.filter(
-    (appointment) => appointment.status === 'Confirmed' && appointment.date >= today,
-  );
-  const previous = appointments.filter(
-    (appointment) => appointment.status === 'Confirmed' && appointment.date < today,
-  );
-  const activeShares = shares.filter(
-    (share) => share.status === 'Active' && share.expiresAt >= today,
-  );
+  const upcoming = appointments.filter(isUpcoming).sort(bySoonest);
+  const previous = appointments.filter(isPastAppointment);
+  const activeShares = shares.filter(isShareActive);
   const completedProfileFields = [
     profile.fullName,
     profile.email,
@@ -142,16 +136,11 @@ export default function OverviewPage() {
               >
                 View
               </button>
-              <button
-                className="dots"
-                type="button"
-                aria-label={`More actions for ${record.title}`}
-                onClick={() => openModal({ kind: 'record', id: record.id })}
-              >
-                ⋮
-              </button>
             </div>
           ))}
+          {!records.length && (
+            <p className="empty">No medical records yet. Upload your first one to see it here.</p>
+          )}
         </div>
         <div className="col">
           <div className="card appt">
@@ -169,7 +158,9 @@ export default function OverviewPage() {
                   className="ap appointment-overview"
                   key={appointment.id}
                   onClick={() =>
-                    navigate(`${PATIENT_ROUTES.appointments}?appointment=${encodeURIComponent(appointment.id)}`)
+                    navigate(
+                      `${PATIENT_ROUTES.appointments}?appointment=${encodeURIComponent(appointment.id)}`,
+                    )
                   }
                 >
                   <img src={doctor ? images[doctor.avatar] : images.doctor1} alt="" />

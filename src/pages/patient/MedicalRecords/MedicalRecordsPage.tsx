@@ -1,13 +1,20 @@
 import { useMemo, useState, type DragEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { FileBadge } from '../../../components/patient/ui/FileBadge';
 import { Dropdown } from '../../../components/patient/ui/Dropdown';
 import type { IconName } from '../../../components/patient/icons/iconNames';
 import { Icon } from '../../../components/patient/icons/Icon';
 import { useApp } from '../../../context/AppStore';
-import { CATEGORIES, STATUS_CLASS, type RecordStatus } from '../../../data/mockData';
+import {
+  CATEGORIES,
+  STATUS_CLASS,
+  type MedicalRecord,
+  type RecordStatus,
+} from '../../../data/mockData';
 import { images } from '../../../assets';
 import { PATIENT_ROUTES } from '../../../routes/paths';
+import { recordDateKey } from '../../../utils/dates';
+import { downloadRecord } from '../../../utils/downloadRecord';
 
 const STATUS_ICON: Record<RecordStatus, IconName> = {
   Processed: 'okc',
@@ -15,23 +22,6 @@ const STATUS_ICON: Record<RecordStatus, IconName> = {
   Failed: 'x',
   'Not Processed': 'info',
 };
-
-function downloadRecord(record: ReturnType<typeof useApp>['records'][number]) {
-  const blob = record.file
-    ? record.file
-    : new Blob(
-        [
-          `${record.title}\n${record.provider} - ${record.date}\n\n${record.summary}\n\n${record.findings.join('\n')}`,
-        ],
-        { type: 'text/plain' },
-      );
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = record.file?.name ?? `${record.title}.txt`;
-  link.click();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
 
 export default function MedicalRecordsPage() {
   const { records, filter, setFilter, openModal, removeRecord, notify } = useApp();
@@ -41,15 +31,15 @@ export default function MedicalRecordsPage() {
   const [toDate, setToDate] = useState('');
   const [sort, setSort] = useState('newest');
   const [dragging, setDragging] = useState(false);
+  const reversedDates = Boolean(fromDate && toDate && fromDate > toDate);
   const searched = useMemo(() => {
     const term = query.trim().toLowerCase();
     return records
       .filter((record) => filter === 'All Records' || record.category === filter)
       .filter((record) => {
         const searchable =
-          `${record.title} ${record.provider} ${record.category} ${record.summary}`.toLowerCase();
-        const date = new Date(record.date);
-        const dateKey = Number.isNaN(date.getTime()) ? '' : date.toISOString().slice(0, 10);
+          `${record.title} ${record.provider} ${record.category} ${record.date} ${record.summary}`.toLowerCase();
+        const dateKey = recordDateKey(record.date);
         return (
           (!term || searchable.includes(term)) &&
           (!fromDate || (dateKey && dateKey >= fromDate)) &&
@@ -57,10 +47,16 @@ export default function MedicalRecordsPage() {
         );
       })
       .sort((a, b) => {
-        const diff = new Date(b.date).getTime() - new Date(a.date).getTime();
+        const diff = recordDateKey(b.date).localeCompare(recordDateKey(a.date));
         return sort === 'oldest' ? -diff : diff;
       });
   }, [records, filter, query, fromDate, toDate, sort]);
+
+  const download = async (record: MedicalRecord) => {
+    if (!(await downloadRecord(record))) {
+      notify('The uploaded file is no longer available in this browser. Please upload it again.');
+    }
+  };
 
   const requestDelete = (id: string, title: string) =>
     openModal({
@@ -105,9 +101,8 @@ export default function MedicalRecordsPage() {
         {[
           { title: 'Total Records', count: records.length, icon: 'file' as const },
           {
-            title: 'Lab Reports',
-            count: records.filter((record) => ['Blood Tests', 'Reports'].includes(record.category))
-              .length,
+            title: 'Blood Tests',
+            count: records.filter((record) => record.category === 'Blood Tests').length,
             icon: 'drop' as const,
           },
           {
@@ -143,7 +138,7 @@ export default function MedicalRecordsPage() {
                 type="search"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="Search title, hospital, or details"
+                placeholder="Search title, hospital, or date"
                 aria-label="Search medical records"
               />
             </label>
@@ -170,11 +165,17 @@ export default function MedicalRecordsPage() {
                 setQuery('');
                 setFromDate('');
                 setToDate('');
+                setSort('newest');
                 setFilter('All Records');
               }}
             >
               Clear filters
             </button>
+            {reversedDates && (
+              <p className="form-error" role="alert">
+                The "From" date is after the "To" date.
+              </p>
+            )}
           </div>
           <div className="tabs">
             {['All Records', ...CATEGORIES].map((category) => (
@@ -227,7 +228,7 @@ export default function MedicalRecordsPage() {
                   className="icon-action"
                   type="button"
                   aria-label={`Download ${record.title}`}
-                  onClick={() => downloadRecord(record)}
+                  onClick={() => void download(record)}
                 >
                   <Icon name="dl" />
                 </button>
@@ -250,7 +251,13 @@ export default function MedicalRecordsPage() {
               </div>
             </div>
           ))}
-          {searched.length === 0 && <p className="empty">No records match these filters.</p>}
+          {searched.length === 0 && !reversedDates && (
+            <p className="empty">
+              {records.length
+                ? 'No records match these filters.'
+                : 'You have no medical records yet. Upload one to get started.'}
+            </p>
+          )}
         </div>
         <div>
           <div className="card qt">
@@ -280,7 +287,10 @@ export default function MedicalRecordsPage() {
                 <Icon name="user" />
                 Find a Doctor
               </button>
-              <button className="tile" onClick={() => navigate(`${PATIENT_ROUTES.appointments}?booking=1`)}>
+              <button
+                className="tile"
+                onClick={() => navigate(`${PATIENT_ROUTES.appointments}?booking=1`)}
+              >
                 <Icon name="cal" />
                 Book Appointment
               </button>
@@ -311,9 +321,9 @@ export default function MedicalRecordsPage() {
           <b>Your records are stored in this browser</b>
           <small>Local browser storage is not secure medical-record storage.</small>
         </div>
-        <a href={PATIENT_ROUTES.settings}>
+        <Link to={PATIENT_ROUTES.settings}>
           Data settings <Icon name="arr" style={{ width: '15px', height: '15px' }} />
-        </a>
+        </Link>
       </section>
     </>
   );

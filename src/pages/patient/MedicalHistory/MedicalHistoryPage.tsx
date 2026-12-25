@@ -6,25 +6,25 @@ import { MEDICAL_HISTORY as history } from '../../../data/mockData';
 import { useApp } from '../../../context/AppStore';
 import { images } from '../../../assets';
 import { PATIENT_ROUTES } from '../../../routes/paths';
+import { isPastAppointment } from '../../../utils/careStatus';
+import { fromDateKey, recordDateKey } from '../../../utils/dates';
 
 export default function MedicalHistoryPage() {
   const { records, appointments, openModal } = useApp();
   const navigate = useNavigate();
-  const [type, setType] = useState('All records');
+  const [selectedType, setType] = useState('All records');
+  const categories = [...new Set(records.map((record) => record.category))];
+  // Falls back to everything when the last record of the chosen category is deleted.
+  const type = categories.includes(selectedType) ? selectedType : 'All records';
   const timeline = useMemo(
     () =>
       records
         .filter((record) => type === 'All records' || record.category === type)
-        .slice()
-        .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()),
+        .map((record) => ({ record, dateKey: recordDateKey(record.date) }))
+        .sort((a, b) => b.dateKey.localeCompare(a.dateKey)),
     [records, type],
   );
-  const pastConsultations = appointments.filter(
-    (appointment) =>
-      appointment.status === 'Confirmed' &&
-      appointment.date < new Date().toISOString().slice(0, 10),
-  );
-  const categories = [...new Set(records.map((record) => record.category))];
+  const pastConsultations = appointments.filter(isPastAppointment);
 
   return (
     <>
@@ -72,15 +72,19 @@ export default function MedicalHistoryPage() {
             </div>
           </div>
           <div className="tlw">
-            {timeline.map((record) => (
+            {timeline.map(({ record, dateKey }) => (
               <div className="ti" key={record.id}>
                 <i />
-                <div className="dd">
-                  <b>{new Date(record.date).getDate()}</b>
-                  {new Date(record.date).toLocaleDateString(undefined, { month: 'short' })}
-                  <br />
-                  {new Date(record.date).getFullYear()}
-                </div>
+                {dateKey ? (
+                  <div className="dd">
+                    <b>{fromDateKey(dateKey).getDate()}</b>
+                    {fromDateKey(dateKey).toLocaleDateString(undefined, { month: 'short' })}
+                    <br />
+                    {fromDateKey(dateKey).getFullYear()}
+                  </div>
+                ) : (
+                  <div className="dd">{record.date}</div>
+                )}
                 <div className="tc">
                   <div>
                     <span className="tgx">{record.category}</span>

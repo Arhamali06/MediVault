@@ -1,19 +1,28 @@
-import { Navigate, Outlet } from 'react-router-dom';
+import { useState } from 'react';
+import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import type { Role } from '../types/auth';
-import { AUTH_ROUTES, ROLE_HOME } from './paths';
+import { AUTH_ROUTES, ROLE_HOME, pathAfterLogin, type LoginRedirectState } from './paths';
 
 /** Auth screens (login, sign-up...): signed-in users are sent to their dashboard instead. */
 export function GuestOnlyRoute() {
   const { user } = useAuth();
-  const home = user ? ROLE_HOME[user.role] : undefined;
+  const { state } = useLocation();
+  const home = user ? pathAfterLogin(user.role, state) : undefined;
   return home ? <Navigate to={home} replace /> : <Outlet />;
 }
 
 /** Dashboard area: unauthenticated visitors go to Login; other roles go to their own home. */
 export function ProtectedRoute({ role }: { role: Role }) {
   const { user } = useAuth();
-  if (!user) return <Navigate to={AUTH_ROUTES.login} replace />;
+  const { pathname, search } = useLocation();
+  // Someone who was signed in here and now is not has logged out: their next sign-in starts at home.
+  // Only a visitor who arrived signed out is brought back to the page they asked for.
+  const [arrivedSignedIn] = useState(Boolean(user));
+  if (!user) {
+    const state: LoginRedirectState = arrivedSignedIn ? {} : { from: pathname + search };
+    return <Navigate to={AUTH_ROUTES.login} replace state={state} />;
+  }
   if (user.role !== role) return <Navigate to={ROLE_HOME[user.role] ?? AUTH_ROUTES.login} replace />;
   return <Outlet />;
 }

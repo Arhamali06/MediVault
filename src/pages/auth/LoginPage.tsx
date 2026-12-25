@@ -1,4 +1,4 @@
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import AuthLayout from '../../layouts/AuthLayout';
 import CardHeader from '../../components/auth/CardHeader';
 import FeatureTrio from '../../components/auth/FeatureTrio';
@@ -13,7 +13,7 @@ import { icons, illustrations } from '../../assets/auth';
 import { useAuth } from '../../hooks/useAuth';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { useForm } from '../../hooks/useForm';
-import { AUTH_ROUTES, ROLE_HOME } from '../../routes/paths';
+import { AUTH_ROUTES, pathAfterLogin } from '../../routes/paths';
 import type { LoginValues } from '../../types/auth';
 import { validateLogin } from '../../utils/validation/authValidation';
 
@@ -27,6 +27,7 @@ export default function LoginPage() {
   useDocumentTitle('Sign In');
   const { login, getRememberedEmail } = useAuth();
   const navigate = useNavigate();
+  const { state } = useLocation();
   const remembered = getRememberedEmail();
 
   const form = useForm<LoginValues>({
@@ -34,7 +35,7 @@ export default function LoginPage() {
     validate: validateLogin,
     onSubmit: async (values) => {
       const user = await login(values);
-      navigate(ROLE_HOME[user.role] ?? AUTH_ROUTES.login, { replace: true });
+      navigate(pathAfterLogin(user.role, state) ?? AUTH_ROUTES.login, { replace: true });
     },
   });
 
