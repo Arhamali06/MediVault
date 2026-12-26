@@ -141,9 +141,7 @@ function DoctorModal({ id }: { id: string }) {
         </div>
       </div>
       {doctor.about && <p className="m-text">{doctor.about}</p>}
-      {doctor.verification !== 'Verified' && (
-        <p className="m-text">Appointments open once an administrator has verified this doctor.</p>
-      )}
+      {!doctor.listed && <p className="m-text">This doctor cannot be booked at the moment.</p>}
       <div className="m-actions">
         <button type="button" className="m-btn" onClick={closeModal}>
           Close
@@ -151,7 +149,7 @@ function DoctorModal({ id }: { id: string }) {
         <button
           type="button"
           className="m-btn primary"
-          disabled={doctor.verification !== 'Verified'}
+          disabled={!doctor.listed}
           onClick={() => {
             closeModal();
             navigate(

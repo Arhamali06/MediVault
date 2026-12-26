@@ -145,7 +145,8 @@ export interface ClinicDoctor extends DoctorDetails {
   fee: number | null;
   rating: number;
   reviews: number;
-  avatar: 'doctor1' | 'doctor2' | 'doctor3' | 'doctor4' | 'ahmed';
+  /** Sample portrait; 'none' shows the initials. */
+  avatar: 'doctor1' | 'doctor2' | 'doctor3' | 'doctor4' | 'ahmed' | 'none';
   /** Decided by an Admin. No doctor or patient action changes it. */
   verification: Verification;
   schedule: Availability;
@@ -202,6 +203,80 @@ export interface Activity {
   at: string;
 }
 
+/** What an Admin may do with an account. Separate from a doctor's verification. */
+export type AccountState = 'Active' | 'Suspended';
+
+/** The account of a patient or doctor. Its id is the id of that person. */
+export interface Account {
+  id: string;
+  status: AccountState;
+  registeredAt: string;
+  /** '' = never signed in. */
+  lastLoginAt: string;
+}
+
+export type DocumentKind = 'Medical license' | 'Degree certificate' | 'Identity card';
+
+/** What a doctor handed in to be verified. Its id is the doctor's id. The result is ClinicDoctor.verification. */
+export interface DoctorApplication {
+  id: string;
+  submittedAt: string;
+  /** Opening a new application moves it to "Under Review". */
+  stage: 'New' | 'Under Review';
+  /** When it was approved or rejected; '' = not decided. */
+  reviewedAt: string;
+  /** Why it was rejected; '' otherwise. */
+  reason: string;
+  documents: { kind: DocumentKind; fileName: string }[];
+}
+
+export type AuditKind =
+  | 'patient-registered'
+  | 'doctor-registered'
+  | 'review-started'
+  | 'doctor-approved'
+  | 'doctor-rejected'
+  | 'review-reopened'
+  | 'account-suspended'
+  | 'account-reactivated'
+  | 'account-edited'
+  | 'sign-in-blocked'
+  | 'appointment-requested'
+  | 'appointment-accepted'
+  | 'appointment-moved'
+  | 'appointment-rejected'
+  | 'appointment-cancelled'
+  | 'appointment-completed'
+  | 'access-requested'
+  | 'access-granted'
+  | 'access-declined'
+  | 'access-ended';
+
+/** One line of the audit log. Never holds the title or content of a medical record. */
+export interface AuditEntry {
+  id: string;
+  kind: AuditKind;
+  detail: string;
+  /** Who did it: the id of a patient, a doctor or the Admin. */
+  actorId: string;
+  /** The other person it is about ('' = nobody else). */
+  userId: string;
+  at: string;
+}
+
+export type AdminTopic = 'verification' | 'user' | 'security' | 'platform';
+
+export interface AdminNotice {
+  id: string;
+  topic: AdminTopic;
+  title: string;
+  text: string;
+  /** The person it is about ('' = nobody). */
+  userId: string;
+  createdAt: string;
+  read: boolean;
+}
+
 export interface ClinicState {
   /** Day the sample appointments were last topped up (see refreshSampleVisits). */
   sampleDay: string;
@@ -215,4 +290,8 @@ export interface ClinicState {
   careNotes: CareNote[];
   notices: Notice[];
   activity: Activity[];
+  accounts: Account[];
+  applications: DoctorApplication[];
+  audit: AuditEntry[];
+  adminNotices: AdminNotice[];
 }

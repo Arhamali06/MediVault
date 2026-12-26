@@ -92,8 +92,10 @@ export function Header({ route, onMenuClick }: HeaderProps) {
           meta: record.provider,
         })),
       ...doctors
-        .filter((doctor) =>
-          `${doctor.name} ${doctor.specialty} ${doctor.hospital}`.toLowerCase().includes(term),
+        .filter(
+          (doctor) =>
+            doctor.listed &&
+            `${doctor.name} ${doctor.specialty} ${doctor.hospital}`.toLowerCase().includes(term),
         )
         .slice(0, 4)
         .map((doctor) => ({

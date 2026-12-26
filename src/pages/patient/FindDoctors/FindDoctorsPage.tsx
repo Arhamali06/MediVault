@@ -9,7 +9,14 @@ import { PATIENT_ROUTES } from '../../../routes/paths';
 import { doctorPhoto } from '../../../utils/doctorPhoto';
 
 export default function FindDoctorsPage() {
-  const { doctors, savedDoctorIds: saved, toggleSavedDoctor, openModal, notify } = useApp();
+  const {
+    doctors: everyone,
+    savedDoctorIds: saved,
+    toggleSavedDoctor,
+    openModal,
+    notify,
+  } = useApp();
+  const doctors = useMemo(() => everyone.filter((doctor) => doctor.listed), [everyone]);
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const [query, setQuery] = useState(params.get('q') ?? '');
@@ -168,7 +175,9 @@ export default function FindDoctorsPage() {
                   {doctor.hospital}
                 </div>
                 <div className="mi">
-                  <span className="doctor-rating">★ {doctor.rating}</span>
+                  <span className="doctor-rating">
+                    {doctor.reviews ? `★ ${doctor.rating}` : 'New doctor'}
+                  </span>
                   <span>
                     <Icon name="clock" /> {doctor.experience} years
                   </span>
@@ -196,7 +205,6 @@ export default function FindDoctorsPage() {
                 </button>
                 <button
                   className="ba action-button"
-                  disabled={doctor.verification !== 'Verified'}
                   onClick={() =>
                     navigate(
                       `${PATIENT_ROUTES.appointments}?doctor=${encodeURIComponent(doctor.id)}&booking=1`,

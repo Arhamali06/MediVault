@@ -45,7 +45,8 @@ export const isUpcoming = (item: Appointment): boolean => statusOf(item) === 'Co
 export const isOpenRequest = (item: Appointment): boolean => statusOf(item) === 'Requested';
 export const isPastAppointment = (item: Appointment): boolean => statusOf(item) === 'Completed';
 
-export const bySoonest = (a: Appointment, b: Appointment): number =>
+type Slot = Pick<Appointment, 'date' | 'time'>;
+export const bySoonest = (a: Slot, b: Slot): number =>
   startsAt(a.date, a.time) - startsAt(b.date, b.time);
 
 /** An unanswered record request expires when its appointment is over or cancelled. */

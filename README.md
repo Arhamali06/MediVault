@@ -26,8 +26,10 @@ Use a current Node LTS (Vite 8 needs Node 20.19+ / 22.12+).
 | Patient | `patient2@medivault.com` | `Patient@123` | `/patient` |
 | Doctor  | `doctor@medivault.com`  | `Doctor@123`  | `/doctor`  |
 | Doctor  | `doctor2@medivault.com` | `Doctor@123`  | `/doctor`  |
+| Admin   | `admin@medivault.com`   | `Admin@123`   | `/admin`   |
 
-The second accounts exist to try the rules between several patients and doctors.
+The second accounts exist to try the rules between several patients and doctors. There is one administrator, who uses
+the same Login screen as everyone else. An administrator cannot register.
 
 Defined in one place: [`src/config/mockAuth.ts`](src/config/mockAuth.ts). The email is case-insensitive.
 
@@ -35,16 +37,17 @@ Defined in one place: [`src/config/mockAuth.ts`](src/config/mockAuth.ts). The em
 
 ```
 App starts ─► "/" ─► RootRedirect ─► not signed in ─► /login
-                                      signed in      ─► /patient or /doctor (by role)
-/login ─► AuthContext.login() ─► authService.signIn() ─► user stored ─► /patient or /doctor
-/patient/*, /doctor/* ─► ProtectedRoute (no user ─► /login, other role ─► own dashboard)
+                                      signed in      ─► /patient, /doctor or /admin (by role)
+/login ─► AuthContext.login() ─► authService.signIn() ─► user stored ─► /patient, /doctor or /admin
+/patient/*, /doctor/*, /admin/* ─► ProtectedRoute (no user ─► /login, other role ─► own dashboard)
 Logout (sidebar or Settings) ─► confirm dialog ─► AuthContext.logout() ─► user cleared ─► /login
 ```
 
 - **Guards** (`src/routes/guards.tsx`): `GuestOnlyRoute` sends signed-in users away from Login/Sign-up to
   their dashboard; `ProtectedRoute` sends visitors without a session to `/login`; unknown URLs go to `/`.
-- **Roles**: `patient`, `doctor`, `admin` exist as types. **Patient** and **Doctor** have a dashboard
-  (`src/config/roles.ts`). Admin cannot sign in yet and there is no placeholder dashboard.
+- **Roles**: `patient`, `doctor` and `admin` each have a dashboard (`src/config/roles.ts`).
+- **Account status**: suspended accounts, and doctors who are not verified, cannot sign in. Suspending someone who is
+  signed in ends that session (`src/services/clinic/accounts.ts`).
 - **Session**: kept in `sessionStorage` (ends with the tab), or `localStorage` when "Remember me" is ticked.
   The stored user is re-built from config on reload, so edited storage cannot change the role.
   This is a client-side mock: anyone can forge storage in DevTools. Real protection arrives with Supabase.
@@ -67,6 +70,8 @@ Logout (sidebar or Settings) ─► confirm dialog ─► AuthContext.logout() �
 | `/patient/records` `/history` `/doctors` `/appointments` `/shared` `/assistant` `/settings` | Dashboard pages | Patient |
 | `/doctor` | Overview | Doctor |
 | `/doctor/appointments` (`?tab=availability`, `?view=all`) `/patients` `/records` `/assistant` `/settings` | Dashboard pages | Doctor |
+| `/admin` | Overview | Admin |
+| `/admin/users` (`?status=Suspended`) `/doctors` (`?tab=pending`) `/patients` `/appointments` `/activity` `/notifications` `/analytics` `/settings` | Dashboard pages | Admin |
 
 All URLs are constants in `src/routes/paths.ts`. Each dashboard has its own prefix, so pages with
 the same name (such as `appointments`) do not collide.
@@ -82,23 +87,29 @@ src/
     auth/              auth screen pieces; auth/ui/ = form primitives (TextField, Button, ...)
     patient/           dashboard components: icons, layout, modals, profile, ui
     doctor/            doctor components: layout, modals, ui (reuses patient Icon, Modal and Dropdown)
-  config/              mockAuth.ts (credentials), roles.ts, patientNavigation.ts, doctorNavigation.ts, formOptions.ts
-  context/             AuthContext.tsx (session), AppStore.tsx (patient view), DoctorStore.tsx (doctor view)
-  data/                sample data; clinicSeed.ts builds the shared clinic data
+    admin/             admin components: layout, modals, ui (tables, charts; reuses doctor and patient parts)
+  config/              mockAuth.ts (credentials), roles.ts, patientNavigation.ts, doctorNavigation.ts,
+                       adminNavigation.ts, formOptions.ts
+  context/             AuthContext.tsx (session), AppStore.tsx (patient view), DoctorStore.tsx (doctor view),
+                       AdminStore.tsx (admin view)
+  data/                sample data; clinicSeed.ts builds the shared clinic data, adminSeed.ts its accounts and log
   hooks/               useAuth, useForm, useDocumentTitle, useActionHandler, useLogoutRequest, ...
-  layouts/             AuthLayout.tsx, PatientLayout.tsx, DoctorLayout.tsx (wrap the store + shell)
+  layouts/             AuthLayout.tsx, PatientLayout.tsx, DoctorLayout.tsx, AdminLayout.tsx (wrap the store + shell)
   pages/
     auth/              Login, RoleSelection, Patient/Doctor registration, ForgotPassword, DoctorPending
     patient/           Overview, MedicalRecords, MedicalHistory, FindDoctors, Appointments, ...
     doctor/            Overview, Appointments (+ Availability), Patients, Records, AiAssistant, Settings
+    admin/             Overview, Users, Doctors, Patients, Appointments, Activity, Notifications, Analytics, Settings
   routes/              AppRoutes.tsx, guards.tsx, paths.ts
   services/auth/       authService.ts (contract), mockAuthService.ts, mockSession.ts, index.ts (swap point)
-  services/clinic/     shared data and rules: clinicStore, access, appointments, records, requests, people, summarizer
+  services/clinic/     shared data and rules: clinicStore, access, appointments, records, requests, people, summarizer,
+                       accounts (who may sign in), admin (admin actions), adminView (what an admin may see), events
   styles/
     auth/              tokens, base, layout, forms, status
     patient/           global, interactions, responsive (shared by both dashboards)
     doctor/            doctor, responsive (every class starts with `d-` or is under `.doc`)
-  types/               auth.ts, clinic.ts (shared data), patient.ts, doctor.ts
+    admin/             admin (every class starts with `a-` or is under `.adm`)
+  types/               auth.ts, clinic.ts (shared data), patient.ts, doctor.ts, admin.ts
   utils/               storage, classNames, passwordStrength, validation/
 ```
 
@@ -133,7 +144,7 @@ Everything the UI needs goes through the `AuthService` interface in `src/service
 
 ## Shared clinic data and rules
 
-Both dashboards read and change one data set (`src/services/clinic/clinicStore.ts`, saved in `localStorage`), so a
+All dashboards read and change one data set (`src/services/clinic/clinicStore.ts`, saved in `localStorage`), so a
 request made by a patient appears on the doctor side with the same status.
 
 - **Appointments:** a reason is required and a new appointment is *Requested*. Only the assigned doctor can accept
@@ -147,7 +158,13 @@ request made by a patient appears on the doctor side with the same status.
   One request can be open per doctor and patient; it expires when its appointment is over or cancelled (`requests.ts`).
 - **AI Report Summarizer:** checks access again right before it summarizes. The output is a labelled sample; files are not read.
 - **Medical history:** entries made by the patient are never marked as verified.
-- **Doctor verification** can only be changed by an administrator. The Admin portal does not exist yet.
+- **Doctor verification** can only be changed by an administrator, and a rejection needs a reason. Verification and
+  account status are separate. Patients only find and book doctors who are verified and not suspended.
+- **Suspending** an account blocks signing in and deletes nothing. Existing appointments stay.
+- **What an administrator sees:** accounts, applications, and the time and status of appointments. Pages read
+  `adminView.ts`, which leaves out records, diagnoses, prescriptions, allergies and the reason and notes of a visit.
+- **Audit log:** sign-ups, verification, account changes, appointments and sharing are logged with who, what and when,
+  never with the title or content of a medical record.
 
 > **These checks run in the browser.** Anyone can open DevTools and read or change `localStorage`. They show the intended
 > behaviour but do not protect real medical data. That needs a server.
@@ -168,5 +185,6 @@ rewritten by script, no other line changes). Pages, components, data and `respon
 - Three auth icons (`lock`, `medical-cross`, `pill`) are provided but not referenced by any screen yet.
 - The clinic data is in `localStorage` (`medivault-clinic`) and uploaded
   files in IndexedDB (`medivault-files`, see `src/utils/fileStore.ts`); settings and chat use
-  `medivault-preferences`, `medivault-theme`, `medivault-doctor-state` and `medivault-doctor-theme`. Older saved data
+  `medivault-preferences`, `medivault-theme`, `medivault-doctor-state`, `medivault-doctor-theme`, `medivault-admin-state`
+  and `medivault-admin-theme`. Older saved data
   (`medivault-state`) is moved over once. Logging out does not clear them.

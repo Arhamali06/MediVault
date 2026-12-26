@@ -12,6 +12,8 @@ export type RecordRequestView = RecordRequest & DoctorLabel;
 export interface DoctorListing extends ClinicDoctor {
   /** First day with a free slot: "Today", "Tomorrow", "In 3 Days" or "Fully booked". */
   availability: string;
+  /** Verified by an Admin and not suspended: shown in Find Doctors and bookable. */
+  listed: boolean;
 }
 
 export interface PatientProfile {

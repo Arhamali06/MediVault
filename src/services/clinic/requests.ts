@@ -5,7 +5,7 @@ import { createId } from '../../utils/id';
 import { formatDay } from '../../utils/schedule';
 import { isAssociated } from './access';
 import { getClinic, updateClinic } from './clinicStore';
-import { nameOfDoctor, nameOfPatient, withActivity, withNotice } from './events';
+import { nameOfDoctor, nameOfPatient, withActivity, withAudit, withNotice } from './events';
 
 /**
  * A doctor can ask a patient for records. A request never gives access and never tells the doctor
@@ -86,7 +86,13 @@ export function askForRecords(doctorId: string, draft: RequestDraft): string | n
   updateClinic((current) =>
     withActivity(
       withNotice(
-        { ...current, requests: [request, ...current.requests] },
+        withAudit(
+          { ...current, requests: [request, ...current.requests] },
+          'access-requested',
+          `${nameOfDoctor(current, doctorId)} asked ${nameOfPatient(current, patientId)} for medical records.`,
+          doctorId,
+          patientId,
+        ),
         patientId,
         'record',
         `${nameOfDoctor(current, doctorId)} asks you to share medical records${
@@ -135,7 +141,13 @@ export function declineRecordRequest(
     const name = nameOfPatient(state, patientId);
     return withActivity(
       withNotice(
-        change(state, id, { status: 'Declined', reply }),
+        withAudit(
+          change(state, id, { status: 'Declined', reply }),
+          'access-declined',
+          `${name} declined a request from ${nameOfDoctor(state, request.doctorId)}.`,
+          patientId,
+          request.doctorId,
+        ),
         request.doctorId,
         'record',
         `${name} declined your request for medical records.`,

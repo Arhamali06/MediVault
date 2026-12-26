@@ -5,7 +5,7 @@ import { deleteFile } from '../../utils/fileStore';
 import { createId } from '../../utils/id';
 import { isAssociated } from './access';
 import { getClinic, updateClinic } from './clinicStore';
-import { nameOfDoctor, nameOfPatient, withActivity, withNotice } from './events';
+import { nameOfDoctor, nameOfPatient, withActivity, withAudit, withNotice } from './events';
 import { REQUEST_CLOSED, findOpenRequest, withRequestShared } from './requests';
 
 /** A patient's own records and the permissions they give. Every function checks the owner. */
@@ -151,7 +151,13 @@ export function shareRecords(
   const name = nameOfPatient(state, patientId);
   const answer = `${name} answered your request and shared medical records with you.`;
   updateClinic((data) => {
-    const latest = requestId ? withRequestShared(data, requestId) : data;
+    const latest = withAudit(
+      requestId ? withRequestShared(data, requestId) : data,
+      'access-granted',
+      `${name} gave ${doctorName} access to ${recordIds.length} medical record${recordIds.length === 1 ? '' : 's'}.`,
+      patientId,
+      doctorId,
+    );
     if (same) {
       const updated = withNotice(
         {
@@ -224,6 +230,13 @@ export function revokeShare(patientId: string, shareId: string, recordId?: strin
         : `Access for ${nameOfDoctor(state, doctorId)} was revoked.`,
     );
     next = withNotice(next, doctorId, 'record', `${name} ended your access to medical records.`);
+    next = withAudit(
+      next,
+      'access-ended',
+      `${name} ended access of ${nameOfDoctor(state, doctorId)} to medical records.`,
+      patientId,
+      doctorId,
+    );
     return withActivity(next, doctorId, 'access', 'Record access ended', `by ${name}`);
   });
 }

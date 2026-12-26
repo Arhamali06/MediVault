@@ -109,7 +109,7 @@ export default function AppointmentsPage() {
     const linked = appointments.find((item) => item.id === params.get('appointment'));
     return linked ? tabOf(linked) : 'Upcoming';
   });
-  const bookable = doctors.filter((item) => item.verification === 'Verified');
+  const bookable = doctors.filter((item) => item.listed);
   const [doctorId, setDoctorId] = useState(() => {
     const requested = params.get('doctor');
     return (

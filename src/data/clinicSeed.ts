@@ -19,6 +19,7 @@ import type { DoctorPreferences } from '../types/doctor';
 import { dateKeyFromToday, fromDateKey, todayKey } from '../utils/dates';
 import { createId } from '../utils/id';
 import { formatTime, slotTaken } from '../utils/schedule';
+import { SAMPLE_APPLICANTS, withAdminData } from './adminSeed';
 import { SAMPLE_DOCTORS, SAMPLE_HISTORY, SAMPLE_RECORDS } from './mockData';
 
 /**
@@ -79,7 +80,7 @@ const createDefaultAvailability = (): Availability => {
 };
 
 export const createDoctors = (): ClinicDoctor[] =>
-  SAMPLE_DOCTORS.map((doctor) => ({
+  [...SAMPLE_DOCTORS, ...SAMPLE_APPLICANTS].map((doctor) => ({
     ...doctor,
     schedule: doctor.id === DOCTOR_AHMED ? createAvailability() : createDefaultAvailability(),
   }));
@@ -349,6 +350,26 @@ const OTHER_PEOPLE: ClinicPatient[] = [
     address: 'Gujrat, Pakistan',
     savedDoctorIds: [],
   },
+  // Just registered: no appointment yet.
+  ...(
+    [
+      ['pat-250', 'Hania Sheikh', 'Female', '1999-02-11', '+92 312 4410250'],
+      ['pat-251', 'Rehan Aslam', 'Male', '1988-10-03', '+92 333 4410251'],
+      ['pat-252', 'Nimra Javed', 'Female', '2001-06-27', '+92 345 4410252'],
+    ] as const
+  ).map<ClinicPatient>(([id, name, gender, dateOfBirth, phone]) => ({
+    id,
+    pid: `MV-00${id.slice(4)}`,
+    name,
+    displayName: '',
+    gender,
+    dateOfBirth,
+    bloodGroup: '',
+    phone,
+    email: emailFor(name),
+    address: 'Lahore, Pakistan',
+    savedDoctorIds: [],
+  })),
 ];
 
 const createCareNotes = (seeds: PatientSeed[]): CareNote[] =>
@@ -617,6 +638,21 @@ const newPatientRequest = (): Appointment =>
     reason: 'Palpitations at night for two weeks',
   });
 
+/** Past appointments with the doctors nobody can sign in as, so the platform totals are not only one doctor's. */
+function otherDoctors(ids: string[]): Appointment[] {
+  const doctors = ['doc-1', 'doc-3', 'doc-4', 'doc-5', 'doc-6'];
+  return Array.from({ length: 45 }, (_, i) =>
+    makeVisit({
+      patientId: ids[60 + i * 3],
+      doctorId: doctors[i % doctors.length],
+      day: -2 - i * 2,
+      time: formatTime(10 * 60 + (i % 6) * 30),
+      type: TYPES[i % TYPES.length],
+      status: i % 7 === 3 ? 'Rejected' : i % 9 === 5 ? 'Cancelled' : 'Completed',
+    }),
+  );
+}
+
 function createAppointments(seeds: PatientSeed[]): Appointment[] {
   const ids = seeds.map((seed) => seed.id);
   /** Gives every past visit of a day its own time. */
@@ -672,6 +708,7 @@ function createAppointments(seeds: PatientSeed[]): Appointment[] {
     sana(ids[20], -19, '10:00 AM', 'Completed'),
     sana(ids[21], 5, '10:30 AM', 'Confirmed'),
     sana(ids[4], 6, '02:00 PM', 'Requested'),
+    ...otherDoctors(ids),
   ];
 }
 
@@ -727,7 +764,7 @@ const notice = (id: string, topic: Notice['topic'], text: string, hours: number)
 export function createSampleClinic(): ClinicState {
   const seeds = createPatientSeeds();
   const records = createRecords(seeds);
-  return {
+  return withAdminData({
     sampleDay: todayKey(),
     doctors: createDoctors(),
     patients: [...OTHER_PEOPLE, ...seeds.map(toPatient)],
@@ -747,7 +784,7 @@ export function createSampleClinic(): ClinicState {
       activity('act-3', 'appointment', 'Appointment requested', 'by Ali Haider', 4),
       activity('act-4', 'patient', 'New patient', 'Fatima Noor', 5),
     ],
-  };
+  });
 }
 
 /** Month name and year for calendar headings. */

@@ -1,7 +1,4 @@
-/**
- * `patient` and `doctor` have dashboards. `admin` exists in the type so the app is ready for it
- * (see config/roles.ts).
- */
+/** Every role has its own dashboard (see config/roles.ts). */
 export type Role = 'patient' | 'doctor' | 'admin';
 /** Roles a person can pick on the sign-up screen. Admins are never self-registered. */
 export type SignupRole = Extract<Role, 'patient' | 'doctor'>;

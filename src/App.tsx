@@ -8,6 +8,7 @@ import './styles/patient/interactions.css';
 import './styles/patient/responsive.css';
 import './styles/doctor/doctor.css';
 import './styles/doctor/responsive.css';
+import './styles/admin/admin.css';
 
 export default function App() {
   return (

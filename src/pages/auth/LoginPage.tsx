@@ -13,7 +13,7 @@ import { icons, illustrations } from '../../assets/auth';
 import { useAuth } from '../../hooks/useAuth';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { useForm } from '../../hooks/useForm';
-import { AUTH_ROUTES, pathAfterLogin } from '../../routes/paths';
+import { AUTH_ROUTES, pathAfterLogin, type LoginRedirectState } from '../../routes/paths';
 import type { LoginValues } from '../../types/auth';
 import { validateLogin } from '../../utils/validation/authValidation';
 
@@ -29,6 +29,7 @@ export default function LoginPage() {
   const navigate = useNavigate();
   const { state } = useLocation();
   const remembered = getRememberedEmail();
+  const notice = (state as LoginRedirectState | null)?.notice;
 
   const form = useForm<LoginValues>({
     initialValues: { email: remembered, password: '', rememberMe: Boolean(remembered) },
@@ -48,7 +49,7 @@ export default function LoginPage() {
       <FeatureTrio items={FEATURES} />
 
       <form className="form form--stack" onSubmit={form.handleSubmit} noValidate ref={form.formRef}>
-        {form.formError && <Alert tone="error">{form.formError}</Alert>}
+        {form.formError ? <Alert tone="error">{form.formError}</Alert> : notice && <Alert tone="error">{notice}</Alert>}
 
         <TextField
           {...form.field('email')} type="email" label={<MailLabel>Email Address</MailLabel>} aria-required="true"

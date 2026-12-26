@@ -11,6 +11,7 @@ import {
 import { INITIAL_CHAT, getBotReply, type ChatMessage } from '../data/mockData';
 import * as appointmentService from '../services/clinic/appointments';
 import { patientsOf } from '../services/clinic/access';
+import { isDoctorListed } from '../services/clinic/accounts';
 import { isClinicSaved, useClinic } from '../services/clinic/clinicStore';
 import * as people from '../services/clinic/people';
 import * as recordService from '../services/clinic/records';
@@ -213,6 +214,7 @@ export function AppProvider({ patientId, children }: { patientId: string; childr
     };
     const doctors = clinic.doctors.map<DoctorListing>((doctor) => ({
       ...doctor,
+      listed: isDoctorListed(clinic, doctor),
       availability: availabilityLabel(
         doctor.schedule,
         clinic.appointments.filter((item) => item.doctorId === doctor.id),

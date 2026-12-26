@@ -1,10 +1,11 @@
 import type { User } from '../types/auth';
+import { ADMIN_ID } from './roles';
 
 /**
  * TEMPORARY mock authentication settings.
  *
  * MediVault does not have a backend yet, so sign-in is checked against the hardcoded demo
- * accounts below (two Patients, two Doctors). This file is the ONLY place the credentials live, and only
+ * accounts below (two Patients, two Doctors, one Admin). This file is the ONLY place the credentials live, and only
  * services/auth/mockAuthService.ts imports it, so removing it is part of the Supabase swap.
  *
  * Never put real credentials here; anything in this file ships to the browser.
@@ -70,12 +71,29 @@ export const MOCK_SECOND_DOCTOR_ACCOUNT = {
   } satisfies User,
 } as const;
 
+/** The only administrator. It is created here: there is no sign-up for this role. */
+export const MOCK_ADMIN_ACCOUNT = {
+  email: 'admin@medivault.com',
+  password: 'Admin@123',
+  user: {
+    id: 'mock-admin-001',
+    profileId: ADMIN_ID,
+    role: 'admin',
+    status: 'active',
+    fullName: 'Super Admin',
+    email: 'admin@medivault.com',
+    phone: '+92 300 0000009',
+    createdAt: '2026-01-01T00:00:00.000Z',
+  } satisfies User,
+} as const;
+
 /** Every account that can sign in. */
 export const MOCK_ACCOUNTS = [
   MOCK_PATIENT_ACCOUNT,
   MOCK_DOCTOR_ACCOUNT,
   MOCK_SECOND_PATIENT_ACCOUNT,
   MOCK_SECOND_DOCTOR_ACCOUNT,
+  MOCK_ADMIN_ACCOUNT,
 ] as const;
 
 /** Simulated network latency (ms) so loading states are visible. Set to 0 to disable. */

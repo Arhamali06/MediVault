@@ -37,18 +37,32 @@ export const DOCTOR_ROUTES = {
   settings: `${DOCTOR_BASE}/settings`,
 } as const;
 
-/**
- * Where each role lands after signing in. Roles without an entry have no dashboard yet.
- * Add `admin` here (and in config/roles.ts) when that dashboard is built.
- */
+/** Admin Dashboard. */
+export const ADMIN_BASE = '/admin';
+export const ADMIN_ROUTES = {
+  home: ADMIN_BASE,
+  users: `${ADMIN_BASE}/users`,
+  doctors: `${ADMIN_BASE}/doctors`,
+  patients: `${ADMIN_BASE}/patients`,
+  appointments: `${ADMIN_BASE}/appointments`,
+  activity: `${ADMIN_BASE}/activity`,
+  notifications: `${ADMIN_BASE}/notifications`,
+  analytics: `${ADMIN_BASE}/analytics`,
+  settings: `${ADMIN_BASE}/settings`,
+} as const;
+
+/** Where each role lands after signing in. */
 export const ROLE_HOME: Partial<Record<Role, string>> = {
   patient: PATIENT_ROUTES.home,
   doctor: DOCTOR_ROUTES.home,
+  admin: ADMIN_ROUTES.home,
 };
 
 /** Router state the guard hands to Login: the page the visitor originally asked for. */
 export interface LoginRedirectState {
   from?: string;
+  /** Why the visitor was signed out, when an Admin suspended the account. */
+  notice?: string;
 }
 
 /** The page to open after signing in: the one asked for if it belongs to this role, else home. */

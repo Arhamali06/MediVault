@@ -1,11 +1,24 @@
+import {
+  createAccounts,
+  createAdminNotices,
+  createApplications,
+  createAudit,
+  withAdminData,
+} from '../data/adminSeed';
+import { AUDIT_KINDS } from '../data/adminOptions';
 import { PATIENT_ARHAM, createSampleClinic, refreshSampleVisits } from '../data/clinicSeed';
+import type { ClinicBase } from '../data/adminSeed';
 import type {
+  Account,
+  AdminNotice,
   Appointment,
+  AuditEntry,
   Availability,
   CareState,
   ClinicDoctor,
   ClinicPatient,
   ClinicState,
+  DoctorApplication,
   DaySchedule,
   FileType,
   HistoryKind,
@@ -19,7 +32,7 @@ import type {
 import { recordDateKey } from '../utils/dates';
 import { createId } from '../utils/id';
 
-/** The data both dashboards share. */
+/** The data all dashboards share. */
 export const CLINIC_KEY = 'medivault-clinic';
 export const THEME_KEY = 'medivault-theme';
 /** Where earlier versions kept the patient's and the doctor's separate copies. */
@@ -143,6 +156,75 @@ function readDoctors(value: unknown, sample: ClinicDoctor[]): ClinicDoctor[] {
   });
 }
 
+const isMoment = (value: unknown): boolean =>
+  typeof value === 'string' && !Number.isNaN(new Date(value).getTime());
+
+/** Every person has exactly one account. A status that cannot be read never counts as active. */
+function readAccounts(value: unknown, people: ClinicBase): Account[] {
+  const saved = new Map(
+    (Array.isArray(value) ? value : []).filter(isEntry).map((entry) => [entry.id, entry]),
+  );
+  return createAccounts(people).map((account) => {
+    const entry = saved.get(account.id);
+    if (!entry) return account;
+    return {
+      id: account.id,
+      status: entry.status === 'Active' ? 'Active' : 'Suspended',
+      registeredAt: isMoment(entry.registeredAt) ? text(entry.registeredAt) : account.registeredAt,
+      lastLoginAt: isMoment(entry.lastLoginAt) ? text(entry.lastLoginAt) : '',
+    };
+  });
+}
+
+function readApplications(value: unknown, people: ClinicBase): DoctorApplication[] {
+  const saved: unknown[] = Array.isArray(value) ? value : [];
+  return createApplications(people).map((application) => {
+    const entry = saved.find((item) => isEntry(item) && item.id === application.id);
+    if (!isEntry(entry) || !isMoment(entry.submittedAt)) return application;
+    return {
+      ...readFields(entry, application),
+      stage: entry.stage === 'New' ? 'New' : 'Under Review',
+      documents: application.documents, // cannot be changed yet, so nothing to read
+    };
+  });
+}
+
+const ADMIN_TOPICS = ['verification', 'user', 'security', 'platform'];
+
+/** The Admin part. Data saved before the Admin Dashboard existed gets a log made from what is there. */
+function withSavedAdminData(people: ClinicBase, saved: Entry): ClinicState {
+  const accounts = readAccounts(saved.accounts, people);
+  const applications = readApplications(saved.applications, people);
+  return {
+    ...people,
+    accounts,
+    applications,
+    audit: Array.isArray(saved.audit)
+      ? readList<AuditEntry>(
+          saved.audit,
+          'log',
+          (entry) =>
+            hasText(entry, ['id', 'detail', 'actorId', 'userId']) &&
+            isMoment(entry.at) &&
+            Object.keys(AUDIT_KINDS).includes(String(entry.kind)),
+          [],
+        )
+      : createAudit(people, accounts, applications),
+    adminNotices: Array.isArray(saved.adminNotices)
+      ? readList<AdminNotice>(
+          saved.adminNotices,
+          'anote',
+          (entry) =>
+            hasText(entry, ['id', 'title', 'text', 'userId']) &&
+            isMoment(entry.createdAt) &&
+            typeof entry.read === 'boolean' &&
+            ADMIN_TOPICS.includes(String(entry.topic)),
+          [],
+        )
+      : createAdminNotices(people, accounts, applications),
+  };
+}
+
 /** Reads saved data; anything missing or damaged falls back to the sample data. */
 export function parseClinic(raw: string | null): ClinicState {
   const sample = createSampleClinic();
@@ -167,7 +249,7 @@ export function parseClinic(raw: string | null): ClinicState {
   const knownPeople = (item: { patientId: string; doctorId: string }) =>
     knownPatient(item) && doctorIds.has(item.doctorId);
 
-  return {
+  const people: ClinicBase = {
     sampleDay: typeof saved.sampleDay === 'string' ? saved.sampleDay : '',
     doctors,
     patients,
@@ -249,6 +331,7 @@ export function parseClinic(raw: string | null): ClinicState {
       sample.activity,
     ),
   };
+  return withSavedAdminData(people, saved);
 }
 
 /* ---- Data saved by earlier versions ---- */
@@ -397,7 +480,7 @@ export function loadClinic(): ClinicState {
   if (oldPatient) clinic = withOldPatientData(clinic, oldPatient);
   const oldDoctor = readEntry(readRaw(DOCTOR_STORAGE_KEY));
   if (oldDoctor?.profile) clinic = withOldDoctorData(clinic, oldDoctor);
-  return clinic;
+  return withAdminData(clinic);
 }
 
 /** Call once the shared data is stored, so a later reset does not bring the old copies back. */

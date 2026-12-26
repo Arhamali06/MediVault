@@ -1,9 +1,9 @@
 import type { Role } from '../types/auth';
 
-/**
- * Roles whose dashboards exist today. The Admin dashboard has not been built yet, so that role
- * cannot sign in. Add a role here (and a `ROLE_HOME` entry in routes/paths.ts) when it ships.
- */
-export const IMPLEMENTED_ROLES: readonly Role[] = ['patient', 'doctor'];
+/** Id of the one administrator in the shared data and the audit log. */
+export const ADMIN_ID = 'admin';
+
+/** Roles whose dashboards exist (see also `ROLE_HOME` in routes/paths.ts). */
+export const IMPLEMENTED_ROLES: readonly Role[] = ['patient', 'doctor', 'admin'];
 
 export const isRoleImplemented = (role: Role): boolean => IMPLEMENTED_ROLES.includes(role);

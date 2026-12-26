@@ -1,11 +1,18 @@
-import type { Appointment, AppointmentStatus, ClinicState, VisitType } from '../../types/clinic';
+import type {
+  Appointment,
+  AppointmentStatus,
+  AuditKind,
+  ClinicState,
+  VisitType,
+} from '../../types/clinic';
 import { isPastSlot, statusOf } from '../../utils/careStatus';
 import { dateKeyFromToday } from '../../utils/dates';
 import { createId } from '../../utils/id';
 import { closedReason, formatDay, slotTaken, slotsOn } from '../../utils/schedule';
 import { isAssociated } from './access';
+import { isDoctorListed } from './accounts';
 import { getClinic, updateClinic } from './clinicStore';
-import { nameOfDoctor, nameOfPatient, withActivity, withNotice } from './events';
+import { nameOfDoctor, nameOfPatient, withActivity, withAudit, withNotice } from './events';
 
 /**
  * Everything that can happen to an appointment. Each function takes the signed-in person's id, checks
@@ -26,7 +33,7 @@ const change = (state: ClinicState, id: string, changes: Partial<Appointment>): 
   appointments: state.appointments.map((item) => (item.id === id ? { ...item, ...changes } : item)),
 });
 
-/** Doctors must have been verified by an Admin before patients can book them. */
+/** Patients can book a doctor who was verified by an Admin and whose account is not suspended. */
 export function requestAppointment(
   patientId: string,
   request: { doctorId: string; date: string; time: string; reason: string },
@@ -36,7 +43,7 @@ export function requestAppointment(
   const state = getClinic();
   const doctor = state.doctors.find((item) => item.id === doctorId);
   if (!state.patients.some((item) => item.id === patientId)) return 'Sign in as a patient first.';
-  if (!doctor || doctor.verification !== 'Verified') return 'This doctor cannot be booked.';
+  if (!doctor || !isDoctorListed(state, doctor)) return 'This doctor cannot be booked.';
   if (!date || !time) return 'Choose a date and an available time.';
   if (!reason) return 'Enter the reason for your appointment.';
   if (reason.length > MAX_REASON) return `Keep the reason under ${MAX_REASON} characters.`;
@@ -93,6 +100,13 @@ export function requestAppointment(
       'appointment',
       `${name} requested an appointment for ${when(appointment)}.`,
     );
+    next = withAudit(
+      next,
+      'appointment-requested',
+      `${name} requested an appointment with ${doctor.name}.`,
+      patientId,
+      doctorId,
+    );
     return withActivity(next, doctorId, 'appointment', 'Appointment requested', `by ${name}`);
   });
   return null;
@@ -113,7 +127,7 @@ export function acceptAppointment(doctorId: string, id: string): string | null {
     return 'You already have an appointment at this time. Reschedule or reject the request.';
   }
   updateClinic((state) =>
-    confirmed(change(state, id, accepted(visit)), visit, 'Appointment accepted', 'was accepted'),
+    confirmed(change(state, id, accepted(visit)), visit, 'accepted', 'was accepted'),
   );
   return null;
 }
@@ -127,12 +141,19 @@ const accepted = (visit: Appointment): Partial<Appointment> => ({
 function confirmed(
   state: ClinicState,
   visit: Appointment,
-  title: string,
+  verb: 'accepted' | 'booked' | 'rescheduled',
   text: string,
 ): ClinicState {
   const { doctorId, patientId } = visit;
   const name = nameOfPatient(state, patientId);
-  let next = withActivity(state, doctorId, 'appointment', title, `for ${name}`);
+  let next = withActivity(state, doctorId, 'appointment', `Appointment ${verb}`, `for ${name}`);
+  next = withAudit(
+    next,
+    verb === 'rescheduled' ? 'appointment-moved' : 'appointment-accepted',
+    `${nameOfDoctor(state, doctorId)} ${verb} an appointment with ${name}.`,
+    doctorId,
+    patientId,
+  );
   if (!isAssociated(getClinic(), doctorId, patientId)) {
     next = withActivity(next, doctorId, 'patient', 'New patient', name);
   }
@@ -159,6 +180,13 @@ const ALLOWED_FROM: Record<DoctorChange, string[]> = {
   'No-show': ['Completed'],
 };
 
+const AUDIT_KIND: Record<DoctorChange, AuditKind> = {
+  Rejected: 'appointment-rejected',
+  Cancelled: 'appointment-cancelled',
+  Completed: 'appointment-completed',
+  'No-show': 'appointment-completed',
+};
+
 export function setAppointmentStatus(
   doctorId: string,
   id: string,
@@ -173,7 +201,13 @@ export function setAppointmentStatus(
   updateClinic((state) =>
     withNotice(
       withActivity(
-        change(state, id, { status }), // acceptedAt stays: the patient remains their patient
+        withAudit(
+          change(state, id, { status }), // acceptedAt stays: the patient remains their patient
+          AUDIT_KIND[status],
+          `${nameOfDoctor(state, doctorId)}: appointment with ${nameOfPatient(state, visit.patientId)} ${label}.`,
+          doctorId,
+          visit.patientId,
+        ),
         doctorId,
         'appointment',
         `Appointment ${label}`,
@@ -237,7 +271,7 @@ export function bookForPatient(
     confirmed(
       { ...current, appointments: [visit, ...current.appointments] },
       visit,
-      'Appointment booked',
+      'booked',
       'was booked by the doctor',
     ),
   );
@@ -263,7 +297,7 @@ export function rescheduleAppointment(
     confirmed(
       change(state, id, { ...accepted(visit), date, time }),
       moved,
-      'Appointment rescheduled',
+      'rescheduled',
       'was given this new time by the doctor',
     ),
   );
@@ -293,6 +327,13 @@ export function cancelByPatient(patientId: string, id: string): string | null {
       visit.doctorId,
       'appointment',
       `${name} cancelled the appointment for ${when(visit)}.`,
+    );
+    next = withAudit(
+      next,
+      'appointment-cancelled',
+      `${name} cancelled an appointment with ${nameOfDoctor(state, visit.doctorId)}.`,
+      patientId,
+      visit.doctorId,
     );
     return withActivity(next, visit.doctorId, 'appointment', 'Appointment cancelled', `by ${name}`);
   });

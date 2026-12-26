@@ -1,5 +1,7 @@
 import { MOCK_ACCOUNTS, MOCK_AUTH_DELAYS_MS } from '../../config/mockAuth';
 import type { AccountStatus, User } from '../../types/auth';
+import { noteBlockedSignIn, noteSignIn, signInProblem } from '../clinic/accounts';
+import { getClinic } from '../clinic/clinicStore';
 import { AuthError } from './authError';
 import type { AuthService } from './authService';
 import { clearSession, getRememberedEmail, loadSession, saveSession, setRememberedEmail } from './mockSession';
@@ -20,7 +22,7 @@ function assertEmailFree(email: string): void {
 }
 
 /**
- * TEMPORARY implementation: hardcoded Patient and Doctor accounts (config/mockAuth.ts).
+ * TEMPORARY implementation: hardcoded accounts for every role (config/mockAuth.ts).
  * Registration only validates; it never creates or stores anything.
  */
 export const mockAuthService: AuthService = {
@@ -38,6 +40,12 @@ export const mockAuthService: AuthService = {
       throw new AuthError('INVALID_CREDENTIALS', 'Incorrect email or password. Please try again.');
     }
     const user: User = { ...account.user };
+    const problem = signInProblem(getClinic(), user);
+    if (problem) {
+      noteBlockedSignIn(user.profileId);
+      throw new AuthError('ACCOUNT_BLOCKED', problem);
+    }
+    noteSignIn(user.profileId);
     saveSession(user, rememberMe);
     setRememberedEmail(rememberMe ? user.email : null);
     return user;
