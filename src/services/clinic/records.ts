@@ -6,6 +6,7 @@ import { createId } from '../../utils/id';
 import { isAssociated } from './access';
 import { getClinic, updateClinic } from './clinicStore';
 import { nameOfDoctor, nameOfPatient, withActivity, withNotice } from './events';
+import { REQUEST_CLOSED, findOpenRequest, withRequestShared } from './requests';
 
 /** A patient's own records and the permissions they give. Every function checks the owner. */
 
@@ -112,11 +113,23 @@ export function shareRecords(
     recordIds: string[];
     permission: SharePermission;
     expiresAt: string;
+    /** Set when this answers a doctor's record request. */
+    requestId?: string;
   },
 ): ShareResult {
-  const { doctorId, permission, expiresAt } = request;
+  const { doctorId, permission, expiresAt, requestId } = request;
   const fail = (error: string): ShareResult => ({ error, updated: false });
   const state = getClinic();
+  if (
+    requestId &&
+    !findOpenRequest(
+      state,
+      requestId,
+      (item) => item.patientId === patientId && item.doctorId === doctorId,
+    )
+  ) {
+    return fail(REQUEST_CLOSED);
+  }
   const recordIds = [...new Set(request.recordIds)].filter((id) =>
     state.records.some((record) => record.id === id && record.patientId === patientId),
   );
@@ -136,9 +149,11 @@ export function shareRecords(
   );
   const doctorName = nameOfDoctor(state, doctorId);
   const name = nameOfPatient(state, patientId);
-  updateClinic((latest) => {
+  const answer = `${name} answered your request and shared medical records with you.`;
+  updateClinic((data) => {
+    const latest = requestId ? withRequestShared(data, requestId) : data;
     if (same) {
-      return withNotice(
+      const updated = withNotice(
         {
           ...latest,
           shares: latest.shares.map((share) =>
@@ -149,6 +164,7 @@ export function shareRecords(
         'record',
         `Sharing settings for ${doctorName} were updated.`,
       );
+      return requestId ? withNotice(updated, doctorId, 'record', answer, requestId) : updated;
     }
     const share: RecordShare = {
       id: createId('share'),
@@ -166,7 +182,13 @@ export function shareRecords(
       shares: [share, ...withoutRecords(latest.shares, recordIds, current)],
     };
     next = withNotice(next, patientId, 'record', `Medical records shared with ${doctorName}.`);
-    next = withNotice(next, doctorId, 'record', `${name} shared medical records with you.`);
+    next = withNotice(
+      next,
+      doctorId,
+      'record',
+      requestId ? answer : `${name} shared medical records with you.`,
+      requestId,
+    );
     return withActivity(next, doctorId, 'access', 'Medical records shared', `by ${name}`);
   });
   return { error: null, updated: Boolean(same) };
@@ -217,6 +239,7 @@ export function clearPatientData(patientId: string): void {
     ...state,
     records: state.records.filter((item) => !mine(item)),
     shares: state.shares.filter((item) => !mine(item)),
+    requests: state.requests.filter((item) => !mine(item)),
     notices: state.notices.filter((item) => item.userId !== patientId),
     appointments: state.appointments
       .filter((item) => !mine(item) || item.acceptedAt)

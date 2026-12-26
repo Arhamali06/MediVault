@@ -429,3 +429,66 @@ html[data-theme='dark'] img {
   width: 14px;
   height: 14px;
 }
+
+/* ---- Record requests ---- */
+.app .record-request {
+  grid-template-columns: 96px minmax(0, 1fr) 190px;
+  align-items: start;
+}
+.record-request p {
+  margin-top: 6px;
+  font-size: 14.5px;
+  overflow-wrap: anywhere;
+}
+.record-request small {
+  display: block;
+  margin-top: 8px;
+  color: var(--mute);
+}
+.request-side {
+  display: grid;
+  gap: 10px;
+}
+.request-side .btn,
+.request-side .vac {
+  width: 100%;
+  margin: 0;
+  justify-content: center;
+}
+.request-summary {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--mint);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.share-prompt .text-button,
+.request-upload {
+  min-height: 34px;
+}
+.request-upload {
+  margin-top: 10px;
+}
+.share-record-options small {
+  color: var(--mute);
+}
+.share-prompt {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--mint);
+  font-size: 14px;
+}
+@media (max-width: 760px) {
+  .app .record-request {
+    grid-template-columns: 72px minmax(0, 1fr);
+  }
+  .record-request .request-side {
+    grid-column: 1 / -1;
+  }
+}

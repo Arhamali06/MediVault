@@ -10,6 +10,7 @@ import type {
   FileType,
   HistoryKind,
   MedicalRecord,
+  RecordRequest,
   RecordShare,
   RecordStatus,
   TimeRange,
@@ -41,6 +42,7 @@ const HISTORY_KINDS: readonly HistoryKind[] = [
   'current-medication',
   'past-medication',
 ];
+const REQUEST_STATUSES = ['Pending', 'Shared', 'Declined', 'Cancelled'];
 const CARE_STATES: readonly CareState[] = ['Active', 'Follow-up', 'Inactive'];
 const VERIFICATIONS: readonly Verification[] = ['Pending', 'Verified', 'Rejected'];
 
@@ -205,6 +207,16 @@ export function parseClinic(raw: string | null): ClinicState {
         DATE_KEY.test(String(entry.expiresAt)) &&
         isTextList(entry.recordIds) &&
         (entry.status === 'Active' || entry.status === 'Revoked'),
+      [],
+    ).filter(knownPeople),
+    requests: readList<RecordRequest>(
+      saved.requests, // not there in data saved before record requests existed
+      'request',
+      (entry) =>
+        hasText(entry, ['id', 'patientId', 'doctorId', 'detail', 'reason', 'appointmentId']) &&
+        hasText(entry, ['reply', 'createdAt']) &&
+        isTextList(entry.categories) &&
+        REQUEST_STATUSES.includes(String(entry.status)),
       [],
     ).filter(knownPeople),
     history: readList(

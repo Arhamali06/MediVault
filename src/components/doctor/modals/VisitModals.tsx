@@ -4,6 +4,7 @@ import { useDoctor } from '../../../context/DoctorStore';
 import { useVisitActions } from '../../../hooks/useVisitActions';
 import { DOCTOR_ROUTES } from '../../../routes/paths';
 import type { VisitType } from '../../../types/doctor';
+import { requestStatusOf } from '../../../utils/careStatus';
 import { todayKey } from '../../../utils/dates';
 import {
   ageOf,
@@ -28,13 +29,16 @@ const VISIT_TYPES: VisitType[] = [
 ];
 
 export function VisitModal({ id }: { id: string }) {
-  const { visits, patientById, openModal, closeModal } = useDoctor();
+  const { visits, requests, patientById, openModal, closeModal } = useDoctor();
   const { approve, reject, cancel } = useVisitActions();
   const navigate = useNavigate();
   const visit = visits.find((item) => item.id === id);
   const patient = visit && patientById(visit.patientId);
   if (!visit || !patient) return null;
   const status = statusOf(visit);
+  const asked = requests.some(
+    (item) => item.patientId === patient.id && requestStatusOf(item, visits) === 'Pending',
+  );
 
   return (
     <Modal title="Appointment details" onClose={closeModal}>
@@ -72,7 +76,24 @@ export function VisitModal({ id }: { id: string }) {
           Not one of your patients yet. Accepting a request adds them to My Patients.
         </p>
       )}
+      {asked && (
+        <p className="d-note">
+          <Icon name="info" />
+          You asked this patient for records and are waiting for an answer.
+        </p>
+      )}
       <div className="m-actions d-wrap">
+        {status === 'Confirmed' && !asked && (
+          <button
+            type="button"
+            className="m-btn"
+            onClick={() =>
+              openModal({ kind: 'request-records', patientId: patient.id, visitId: id })
+            }
+          >
+            Request records
+          </button>
+        )}
         {patient.since && (
           <button
             type="button"

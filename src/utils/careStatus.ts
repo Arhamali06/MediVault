@@ -1,4 +1,10 @@
-import type { Appointment, AppointmentStatus, RecordShare } from '../types/clinic';
+import type {
+  Appointment,
+  AppointmentStatus,
+  RecordRequest,
+  RecordRequestStatus,
+  RecordShare,
+} from '../types/clinic';
 import { fromDateKey, todayKey } from './dates';
 
 /**
@@ -41,6 +47,16 @@ export const isPastAppointment = (item: Appointment): boolean => statusOf(item) 
 
 export const bySoonest = (a: Appointment, b: Appointment): number =>
   startsAt(a.date, a.time) - startsAt(b.date, b.time);
+
+/** An unanswered record request expires when its appointment is over or cancelled. */
+export function requestStatusOf(
+  request: RecordRequest,
+  appointments: Appointment[],
+): RecordRequestStatus | 'Expired' {
+  if (request.status !== 'Pending' || !request.appointmentId) return request.status;
+  const visit = appointments.find((item) => item.id === request.appointmentId);
+  return visit && isUpcoming(visit) ? 'Pending' : 'Expired';
+}
 
 /** A share stays usable through its expiry date. */
 export const isShareActive = (share: RecordShare): boolean =>

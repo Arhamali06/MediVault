@@ -21,6 +21,7 @@ import * as appointmentService from '../services/clinic/appointments';
 import { isClinicSaved, updateClinic, useClinic } from '../services/clinic/clinicStore';
 import { withNotice } from '../services/clinic/events';
 import * as people from '../services/clinic/people';
+import * as requestService from '../services/clinic/requests';
 import type {
   Activity,
   Availability,
@@ -29,6 +30,7 @@ import type {
   MedicalRecord,
   Notice,
   NoticeTopic,
+  RecordRequest,
   SharePermission,
   VisitType,
 } from '../types/clinic';
@@ -56,6 +58,7 @@ export type DoctorModal =
   | { kind: 'calendar' }
   | { kind: 'patient-form'; id: string }
   | { kind: 'record'; id: string }
+  | { kind: 'request-records'; patientId: string; visitId?: string }
   | { kind: 'activity' }
   | { kind: 'tips' }
   | { kind: 'edit-profile' }
@@ -84,6 +87,10 @@ interface DoctorStore extends DoctorState {
   /** Only records that are shared with this doctor right now. */
   records: SharedRecord[];
   visits: Visit[];
+  /** Records this doctor asked patients for; see requestStatusOf for the status to show. */
+  requests: RecordRequest[];
+  askForRecords: (draft: requestService.RequestDraft) => string | null;
+  cancelRecordRequest: (id: string) => string | null;
   activity: Activity[];
   notifications: Notice[];
   /** Also finds people who only asked for an appointment (without contact details or notes). */
@@ -270,6 +277,7 @@ export function DoctorProvider({ doctorId, children }: { doctorId: string; child
         ...record,
         permission: share.permission,
       })),
+      requests: clinic.requests.filter((item) => item.doctorId === doctorId),
       activity: clinic.activity.filter((item) => item.doctorId === doctorId),
     };
   }, [clinic, doctorId, minute]);
@@ -293,6 +301,9 @@ export function DoctorProvider({ doctorId, children }: { doctorId: string; child
         appointmentService.bookForPatient(doctorId, booking),
       rescheduleVisit: (id: string, date: string, time: string) =>
         appointmentService.rescheduleAppointment(doctorId, id, date, time),
+      askForRecords: (draft: requestService.RequestDraft) =>
+        requestService.askForRecords(doctorId, draft),
+      cancelRecordRequest: (id: string) => requestService.cancelRecordRequest(doctorId, id),
       saveNote: (...[patientId, changes]: Parameters<DoctorStore['saveNote']>) =>
         people.saveCareNote(doctorId, patientId, changes),
       loadFile: (recordId: string) => getFileForDoctor(doctorId, recordId),

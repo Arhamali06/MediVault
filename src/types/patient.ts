@@ -1,4 +1,4 @@
-import type { Appointment, ClinicDoctor, RecordShare } from './clinic';
+import type { Appointment, ClinicDoctor, RecordRequest, RecordShare } from './clinic';
 
 type DoctorLabel = { doctorName: string; specialty: string; hospital: string };
 
@@ -6,6 +6,8 @@ type DoctorLabel = { doctorName: string; specialty: string; hospital: string };
 export type AppointmentView = Appointment & DoctorLabel;
 /** A sharing permission with the doctor's current details filled in. */
 export type SharedAccess = RecordShare & DoctorLabel;
+/** A doctor's request for records with the doctor's current details filled in. */
+export type RecordRequestView = RecordRequest & DoctorLabel;
 
 export interface DoctorListing extends ClinicDoctor {
   /** First day with a free slot: "Today", "Tomorrow", "In 3 Days" or "Fully booked". */

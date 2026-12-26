@@ -1,4 +1,4 @@
-import { useRef, useState, type DragEvent, type FormEvent } from 'react';
+import { useCallback, useRef, useState, type DragEvent, type FormEvent } from 'react';
 import { useApp, type UploadDraft } from '../../../context/AppStore';
 import { CATEGORIES } from '../../../data/mockData';
 import { showDay, todayKey } from '../../../utils/dates';
@@ -9,27 +9,39 @@ import { Modal } from '../ui/Modal';
 type Draft = UploadDraft & { key: number };
 let nextKey = 1;
 
-const toDraft = (file: File): Draft => ({
+const toDraft = (file: File, category = CATEGORIES[0]): Draft => ({
   key: nextKey++,
   file,
   title: file.name.replace(/\.[^.]+$/, ''),
-  category: CATEGORIES[0],
+  category,
   recordDate: '',
   description: '',
 });
 
 /** Every file becomes one record with its own title, category, date and description. */
-export function UploadModal({ initialFiles = [] }: { initialFiles?: File[] }) {
-  const { addRecords, closeModal, notify } = useApp();
+export function UploadModal({
+  initialFiles = [],
+  answering,
+}: {
+  initialFiles?: File[];
+  /** Opened while answering a record request: closing goes back to it. */
+  answering?: { requestId: string; selected: string[] };
+}) {
+  const { addRecords, requests, openModal, closeModal: close, notify } = useApp();
+  const request = requests.find((item) => item.id === answering?.requestId);
+  const closeModal = useCallback(() => {
+    if (answering) openModal({ kind: 'share', ...answering });
+    else close();
+  }, [answering, openModal, close]);
   const input = useRef<HTMLInputElement>(null);
-  const [drafts, setDrafts] = useState<Draft[]>(() => initialFiles.map(toDraft));
+  const [drafts, setDrafts] = useState<Draft[]>(() => initialFiles.map((file) => toDraft(file)));
   const [dragging, setDragging] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
 
   const add = (list: FileList | null) => {
     if (!list) return;
-    const added = Array.from(list).map(toDraft);
+    const added = Array.from(list).map((file) => toDraft(file, request?.categories[0]));
     setDrafts((current) => [...current, ...added]);
     setErrors([]);
   };

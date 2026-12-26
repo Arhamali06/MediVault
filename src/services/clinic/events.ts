@@ -16,6 +16,7 @@ export const withNotice = (
   userId: string,
   topic: NoticeTopic,
   text: string,
+  requestId?: string,
 ): ClinicState => ({
   ...state,
   notices: capped(
@@ -27,6 +28,7 @@ export const withNotice = (
         text,
         createdAt: new Date().toISOString(),
         read: false,
+        ...(requestId && { requestId }),
       },
       ...state.notices,
     ],

@@ -734,6 +734,7 @@ export function createSampleClinic(): ClinicState {
     appointments: createAppointments(seeds),
     records,
     shares: createShares(seeds, records),
+    requests: [],
     history: SAMPLE_HISTORY.map<HistoryEntry>((entry) => ({ ...entry, patientId: PATIENT_ARHAM })),
     careNotes: createCareNotes(seeds),
     notices: [

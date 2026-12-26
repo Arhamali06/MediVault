@@ -93,7 +93,7 @@ src/
     doctor/            Overview, Appointments (+ Availability), Patients, Records, AiAssistant, Settings
   routes/              AppRoutes.tsx, guards.tsx, paths.ts
   services/auth/       authService.ts (contract), mockAuthService.ts, mockSession.ts, index.ts (swap point)
-  services/clinic/     shared data and rules: clinicStore, access, appointments, records, people, summarizer
+  services/clinic/     shared data and rules: clinicStore, access, appointments, records, requests, people, summarizer
   styles/
     auth/              tokens, base, layout, forms, status
     patient/           global, interactions, responsive (shared by both dashboards)
@@ -142,6 +142,9 @@ request made by a patient appears on the doctor side with the same status.
   rejecting a later request, does not remove the patient.
 - **Record access:** association + the patient shared that record + the permission is active. Every list, search,
   preview, download and summary checks this in `access.ts`. Being a patient of a doctor does not give access to records.
+- **Record requests:** a doctor can ask a patient of theirs for types of records and must give a reason. The patient
+  chooses which records to share, or declines. A request gives no access and does not show the doctor which records exist.
+  One request can be open per doctor and patient; it expires when its appointment is over or cancelled (`requests.ts`).
 - **AI Report Summarizer:** checks access again right before it summarizes. The output is a labelled sample; files are not read.
 - **Medical history:** entries made by the patient are never marked as verified.
 - **Doctor verification** can only be changed by an administrator. The Admin portal does not exist yet.

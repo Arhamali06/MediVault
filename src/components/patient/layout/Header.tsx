@@ -212,7 +212,12 @@ export function Header({ route, onMenuClick }: HeaderProps) {
                   type="button"
                   className={notification.read ? 'notification-item read' : 'notification-item'}
                   key={notification.id}
-                  onClick={() => markNotificationRead(notification.id)}
+                  onClick={() => {
+                    markNotificationRead(notification.id);
+                    if (!notification.requestId) return;
+                    setPanel(null);
+                    navigate(`${PATIENT_ROUTES.shared}?tab=requests`);
+                  }}
                 >
                   <span>{notification.text}</span>
                   <small>{new Date(notification.createdAt).toLocaleString()}</small>

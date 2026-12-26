@@ -2350,3 +2350,35 @@
   font-size: 13px;
   font-weight: 600;
 }
+
+/* ---- Record requests ---- */
+.d-request {
+  margin-top: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--mint);
+  overflow-wrap: anywhere;
+}
+.d-request > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.d-request p {
+  margin-top: 6px;
+}
+.d-request small {
+  display: block;
+  margin-top: 8px;
+  color: var(--mute);
+}
+.d-request .text-button {
+  min-height: 34px;
+  margin-top: 8px;
+}
+.d-panel-actions > .d-ask {
+  grid-column: 1 / -1;
+  order: 1;
+}

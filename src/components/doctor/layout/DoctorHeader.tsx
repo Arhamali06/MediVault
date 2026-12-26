@@ -24,6 +24,7 @@ export function DoctorHeader({ route, onMenuClick }: DoctorHeaderProps) {
     patientById,
     profile,
     notifications,
+    requests,
     markNotificationRead,
     markAllNotificationsRead,
     openModal,
@@ -182,7 +183,15 @@ export function DoctorHeader({ route, onMenuClick }: DoctorHeaderProps) {
                 type="button"
                 className={item.read ? 'notification-item read' : 'notification-item'}
                 key={item.id}
-                onClick={() => markNotificationRead(item.id)}
+                onClick={() => {
+                  markNotificationRead(item.id);
+                  const request = requests.find((entry) => entry.id === item.requestId);
+                  if (!request) return;
+                  setPanel(null);
+                  navigate(
+                    `${DOCTOR_ROUTES.records}?patient=${encodeURIComponent(request.patientId)}`,
+                  );
+                }}
               >
                 <span>{item.text}</span>
                 <small>{formatAgo(item.createdAt)}</small>

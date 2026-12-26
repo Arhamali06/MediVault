@@ -68,6 +68,24 @@ export interface RecordShare {
   status: 'Active' | 'Revoked';
 }
 
+export type RecordRequestStatus = 'Pending' | 'Shared' | 'Declined' | 'Cancelled';
+
+/** A doctor asks a patient for records. Gives no access: only a RecordShare does. */
+export interface RecordRequest {
+  id: string;
+  patientId: string;
+  doctorId: string;
+  categories: string[];
+  detail: string;
+  reason: string;
+  /** The appointment the records are needed for; '' = none in particular. */
+  appointmentId: string;
+  status: RecordRequestStatus;
+  /** What the patient wrote when declining. */
+  reply: string;
+  createdAt: string;
+}
+
 export type HistoryKind = 'diagnosis' | 'allergy' | 'current-medication' | 'past-medication';
 
 export interface HistoryEntry {
@@ -171,6 +189,8 @@ export interface Notice {
   text: string;
   createdAt: string;
   read: boolean;
+  /** Set when it is about a record request, so it can link there. */
+  requestId?: string;
 }
 
 export interface Activity {
@@ -190,6 +210,7 @@ export interface ClinicState {
   appointments: Appointment[];
   records: MedicalRecord[];
   shares: RecordShare[];
+  requests: RecordRequest[];
   history: HistoryEntry[];
   careNotes: CareNote[];
   notices: Notice[];

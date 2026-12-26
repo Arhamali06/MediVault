@@ -3,20 +3,24 @@ import { useSearchParams } from 'react-router-dom';
 import { Icon } from '../../../components/patient/icons/Icon';
 import { useApp } from '../../../context/AppStore';
 import type { SharedAccess } from '../../../types/patient';
-import { isShareActive, isShareExpired } from '../../../utils/careStatus';
+import { isShareActive, isShareExpired, requestStatusOf } from '../../../utils/careStatus';
 import { doctorPhoto } from '../../../utils/doctorPhoto';
+import { RequestList } from './RequestList';
 
 type ShareTab = 'Active' | 'Revoked' | 'Expired';
+const TAB_ICONS = { Active: 'share', Requests: 'bellp', Revoked: 'x', Expired: 'clock' } as const;
 
 const tabOf = (share: SharedAccess): ShareTab =>
   share.status === 'Revoked' ? 'Revoked' : isShareExpired(share) ? 'Expired' : 'Active';
 
 export default function SharedRecordsPage() {
-  const { shares, records, doctors, openModal, revokeShare, notify } = useApp();
-  const [tab, setTab] = useState<ShareTab>('Active');
+  const { shares, requests, appointments, records, doctors, openModal, revokeShare, notify } =
+    useApp();
+  const [tab, setTab] = useState<ShareTab | 'Requests'>('Active');
   const [detailsId, setDetailsId] = useState<string | null>(null);
   const [params, setParams] = useSearchParams();
   const requestedId = params.get('share');
+  const toRequests = params.get('tab') === 'requests';
 
   // A header search result links here with ?share=<id>: open that share, then tidy the address.
   useEffect(() => {
@@ -29,6 +33,16 @@ export default function SharedRecordsPage() {
     setParams({}, { replace: true });
   }, [requestedId, shares, setParams]);
 
+  // A notification about a record request links here with ?tab=requests.
+  useEffect(() => {
+    if (!toRequests) return;
+    setTab('Requests');
+    setParams({}, { replace: true });
+  }, [toRequests, setParams]);
+
+  const waiting = requests.filter(
+    (request) => requestStatusOf(request, appointments) === 'Pending',
+  ).length;
   const current = shares.filter((share) => tabOf(share) === tab);
   const activeShares = shares.filter(isShareActive);
   const activeCount = activeShares.length;
@@ -64,117 +78,126 @@ export default function SharedRecordsPage() {
             {(
               [
                 ['Active', activeCount],
+                ['Requests', waiting],
                 ['Revoked', shares.filter((share) => share.status === 'Revoked').length],
                 ['Expired', expiredCount],
-              ] as [ShareTab, number][]
+              ] as [ShareTab | 'Requests', number][]
             ).map(([name, count]) => (
               <button
                 key={name}
                 className={tab === name ? 'tp on' : 'tp'}
                 onClick={() => setTab(name)}
               >
-                <Icon name={name === 'Active' ? 'share' : name === 'Revoked' ? 'x' : 'clock'} />
+                <Icon name={TAB_ICONS[name]} />
                 {name} ({count})
               </button>
             ))}
           </div>
-          <div className="card shared-list">
-            {current.map((share) => {
-              const doctor = doctors.find((item) => item.id === share.doctorId);
-              const isExpired = isShareExpired(share);
-              return (
-                <article className="shr" key={share.id}>
-                  <div className="pa">
-                    <img src={doctorPhoto(doctor)} alt="" />
-                  </div>
-                  <div>
-                    <div className="nm">{share.doctorName}</div>
-                    <div className="sb">
-                      {share.specialty} • {share.hospital}
+          {tab === 'Requests' ? (
+            <RequestList />
+          ) : (
+            <div className="card shared-list">
+              {current.map((share) => {
+                const doctor = doctors.find((item) => item.id === share.doctorId);
+                const isExpired = isShareExpired(share);
+                return (
+                  <article className="shr" key={share.id}>
+                    <div className="pa">
+                      <img src={doctorPhoto(doctor)} alt="" />
                     </div>
-                    <div className="mt">
-                      <span>
-                        <Icon name="folder" /> {share.recordIds.length} record
-                        {share.recordIds.length === 1 ? '' : 's'}
-                      </span>
-                      <span>
-                        <Icon name="cal" /> Shared{' '}
-                        {new Date(`${share.createdAt}T00:00:00`).toLocaleDateString()}
-                      </span>
-                    </div>
-                  </div>
-                  <div className="stc">
-                    <span
-                      className={`sp4 ${share.status === 'Revoked' ? 'ex' : isExpired ? 'wa' : 'ok'}`}
-                    >
-                      {share.status === 'Revoked' ? 'Revoked' : isExpired ? 'Expired' : 'Active'}
-                    </span>
-                    <small>
-                      {share.permission} · Expires{' '}
-                      {new Date(`${share.expiresAt}T00:00:00`).toLocaleDateString()}
-                    </small>
-                  </div>
-                  <div className="share-actions">
-                    <button
-                      className="vac action-button"
-                      onClick={() => setDetailsId(detailsId === share.id ? null : share.id)}
-                    >
-                      <Icon name="eye" />
-                      {detailsId === share.id ? 'Hide' : 'View Access'}
-                    </button>
-                    {share.status === 'Active' && !isExpired && (
-                      <button
-                        className="vac action-button danger-text"
-                        onClick={() =>
-                          openModal({
-                            kind: 'confirm',
-                            title: 'Revoke record access?',
-                            message: `${share.doctorName} will no longer be able to view, download or summarize these records.`,
-                            confirmLabel: 'Revoke access',
-                            danger: true,
-                            onConfirm: () => {
-                              revokeShare(share.id);
-                              notify('Access revoked.');
-                            },
-                          })
-                        }
-                      >
-                        <Icon name="x" /> Revoke
-                      </button>
-                    )}
-                  </div>
-                  {detailsId === share.id && (
-                    <div className="share-detail">
-                      <b>Shared documents</b>
-                      {share.recordIds.map((id) => (
-                        <span key={id} className="share-record">
-                          {records.find((record) => record.id === id)?.title ?? 'Removed record'}
-                          {isShareActive(share) && share.recordIds.length > 1 && (
-                            <button
-                              type="button"
-                              className="text-button danger-text"
-                              onClick={() => {
-                                revokeShare(share.id, id);
-                                notify(`${share.doctorName} can no longer open this record.`);
-                              }}
-                            >
-                              Stop sharing
-                            </button>
-                          )}
+                    <div>
+                      <div className="nm">{share.doctorName}</div>
+                      <div className="sb">
+                        {share.specialty} • {share.hospital}
+                      </div>
+                      <div className="mt">
+                        <span>
+                          <Icon name="folder" /> {share.recordIds.length} record
+                          {share.recordIds.length === 1 ? '' : 's'}
                         </span>
-                      ))}
-                      <span>Permission: {share.permission}</span>
-                      <span>
-                        Access status:{' '}
+                        <span>
+                          <Icon name="cal" /> Shared{' '}
+                          {new Date(`${share.createdAt}T00:00:00`).toLocaleDateString()}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="stc">
+                      <span
+                        className={`sp4 ${share.status === 'Revoked' ? 'ex' : isExpired ? 'wa' : 'ok'}`}
+                      >
                         {share.status === 'Revoked' ? 'Revoked' : isExpired ? 'Expired' : 'Active'}
                       </span>
+                      <small>
+                        {share.permission} · Expires{' '}
+                        {new Date(`${share.expiresAt}T00:00:00`).toLocaleDateString()}
+                      </small>
                     </div>
-                  )}
-                </article>
-              );
-            })}
-            {!current.length && <p className="empty">No {tab.toLowerCase()} record shares.</p>}
-          </div>
+                    <div className="share-actions">
+                      <button
+                        className="vac action-button"
+                        onClick={() => setDetailsId(detailsId === share.id ? null : share.id)}
+                      >
+                        <Icon name="eye" />
+                        {detailsId === share.id ? 'Hide' : 'View Access'}
+                      </button>
+                      {share.status === 'Active' && !isExpired && (
+                        <button
+                          className="vac action-button danger-text"
+                          onClick={() =>
+                            openModal({
+                              kind: 'confirm',
+                              title: 'Revoke record access?',
+                              message: `${share.doctorName} will no longer be able to view, download or summarize these records.`,
+                              confirmLabel: 'Revoke access',
+                              danger: true,
+                              onConfirm: () => {
+                                revokeShare(share.id);
+                                notify('Access revoked.');
+                              },
+                            })
+                          }
+                        >
+                          <Icon name="x" /> Revoke
+                        </button>
+                      )}
+                    </div>
+                    {detailsId === share.id && (
+                      <div className="share-detail">
+                        <b>Shared documents</b>
+                        {share.recordIds.map((id) => (
+                          <span key={id} className="share-record">
+                            {records.find((record) => record.id === id)?.title ?? 'Removed record'}
+                            {isShareActive(share) && share.recordIds.length > 1 && (
+                              <button
+                                type="button"
+                                className="text-button danger-text"
+                                onClick={() => {
+                                  revokeShare(share.id, id);
+                                  notify(`${share.doctorName} can no longer open this record.`);
+                                }}
+                              >
+                                Stop sharing
+                              </button>
+                            )}
+                          </span>
+                        ))}
+                        <span>Permission: {share.permission}</span>
+                        <span>
+                          Access status:{' '}
+                          {share.status === 'Revoked'
+                            ? 'Revoked'
+                            : isExpired
+                              ? 'Expired'
+                              : 'Active'}
+                        </span>
+                      </div>
+                    )}
+                  </article>
+                );
+              })}
+              {!current.length && <p className="empty">No {tab.toLowerCase()} record shares.</p>}
+            </div>
+          )}
         </div>
         <div>
           <div className="card as">
@@ -192,7 +215,8 @@ export default function SharedRecordsPage() {
               </div>
               <div>
                 <b>
-                  <Icon name="clock" style={{ color: '#e9a21c' }} />0
+                  <Icon name="clock" style={{ color: '#e9a21c' }} />
+                  {waiting}
                 </b>
                 <small>Pending Requests</small>
               </div>

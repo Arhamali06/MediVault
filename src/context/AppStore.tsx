@@ -14,6 +14,7 @@ import { patientsOf } from '../services/clinic/access';
 import { isClinicSaved, useClinic } from '../services/clinic/clinicStore';
 import * as people from '../services/clinic/people';
 import * as recordService from '../services/clinic/records';
+import { declineRecordRequest } from '../services/clinic/requests';
 import type {
   FileType,
   HistoryEntry,
@@ -26,6 +27,7 @@ import type {
   AppointmentView,
   DoctorListing,
   PatientProfile,
+  RecordRequestView,
   SharedAccess,
 } from '../types/patient';
 import { saveFile } from '../utils/fileStore';
@@ -36,11 +38,22 @@ import { THEME_KEY, loadTheme } from './persistence';
 export type { PatientProfile } from '../types/patient';
 
 export type ModalState =
-  | { kind: 'upload'; files?: File[] }
+  | {
+      kind: 'upload';
+      files?: File[];
+      answering?: { requestId: string; selected: string[] };
+    }
   | { kind: 'edit-profile' }
   | { kind: 'record'; id: string }
   | { kind: 'edit-record'; id: string }
-  | { kind: 'share'; recordId?: string }
+  | {
+      kind: 'share';
+      recordId?: string;
+      doctorId?: string;
+      requestId?: string;
+      selected?: string[];
+    }
+  | { kind: 'decline-request'; id: string }
   | { kind: 'doctor'; id: string }
   | { kind: 'history'; entry: HistoryKind; id?: string }
   | {
@@ -113,7 +126,11 @@ interface AppStore {
     recordIds: string[],
     permission: SharePermission,
     expiresAt: string,
+    requestId?: string,
   ) => recordService.ShareResult;
+  /** Doctors asking for records; see requestStatusOf for the status to show. */
+  requests: RecordRequestView[];
+  declineRequest: (id: string, message: string) => string | null;
   /** Ends a whole share, or the access to one record of it. */
   revokeShare: (id: string, recordId?: string) => void;
   profile: PatientProfile;
@@ -210,6 +227,9 @@ export function AppProvider({ patientId, children }: { patientId: string; childr
       shares: clinic.shares
         .filter(mine)
         .map<SharedAccess>((item) => ({ ...item, ...label(item.doctorId) })),
+      requests: clinic.requests
+        .filter(mine)
+        .map<RecordRequestView>((item) => ({ ...item, ...label(item.doctorId) })),
       notifications: clinic.notices.filter((item) => item.userId === patientId),
       doctors,
       myDoctors: doctors.filter((doctor) => patientsOf(clinic, doctor.id).has(patientId)),
@@ -347,7 +367,16 @@ export function AppProvider({ patientId, children }: { patientId: string; childr
         recordIds: string[],
         permission: SharePermission,
         expiresAt: string,
-      ) => recordService.shareRecords(patientId, { doctorId, recordIds, permission, expiresAt }),
+        requestId?: string,
+      ) =>
+        recordService.shareRecords(patientId, {
+          doctorId,
+          recordIds,
+          permission,
+          expiresAt,
+          requestId,
+        }),
+      declineRequest: (id: string, message: string) => declineRecordRequest(patientId, id, message),
       revokeShare: (id: string, recordId?: string) =>
         recordService.revokeShare(patientId, id, recordId),
       saveProfile: ({ fullName, ...details }: PatientProfile) =>

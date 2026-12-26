@@ -5,7 +5,15 @@ import type { IconName } from '../../../components/patient/icons/iconNames';
 import { Dropdown } from '../../../components/patient/ui/Dropdown';
 import { useApp, type DayPlan } from '../../../context/AppStore';
 import type { Appointment, ClinicDoctor } from '../../../types/clinic';
-import { bySoonest, isOpenRequest, isUpcoming, statusOf } from '../../../utils/careStatus';
+import type { AppointmentView } from '../../../types/patient';
+import {
+  bySoonest,
+  isOpenRequest,
+  isShareActive,
+  isUpcoming,
+  requestStatusOf,
+  statusOf,
+} from '../../../utils/careStatus';
 import { dateKeyFromToday, showMoment, todayKey } from '../../../utils/dates';
 import { doctorPhoto } from '../../../utils/doctorPhoto';
 
@@ -52,6 +60,38 @@ function firstDay(
     if (free(offset)) return dateKeyFromToday(offset);
   }
   return free(0) ? todayKey() : dateKeyFromToday(1);
+}
+
+/** Points to the doctor's record request, or offers to share records before the visit. */
+function SharePrompt({ appointment }: { appointment: AppointmentView }) {
+  const { requests, shares, appointments, openModal } = useApp();
+  const { doctorId, doctorName } = appointment;
+  const request = requests.find(
+    (item) => item.doctorId === doctorId && requestStatusOf(item, appointments) === 'Pending',
+  );
+  if (!request && shares.some((item) => item.doctorId === doctorId && isShareActive(item))) {
+    return null;
+  }
+  return (
+    <div className="share-prompt">
+      <span>
+        {request
+          ? `${doctorName} asks you to share medical records.`
+          : `${doctorName} cannot see any of your records. You can share some before the visit.`}
+      </span>
+      <button
+        type="button"
+        className="text-button"
+        onClick={() =>
+          request
+            ? openModal({ kind: 'share', requestId: request.id })
+            : openModal({ kind: 'share', doctorId })
+        }
+      >
+        {request ? 'Answer request' : 'Share records'}
+      </button>
+    </div>
+  );
 }
 
 export default function AppointmentsPage() {
@@ -226,6 +266,7 @@ export default function AppointmentsPage() {
                     )}
                   </div>
                 </div>
+                {isUpcoming(appointment) && <SharePrompt appointment={appointment} />}
                 {detailsId === appointment.id && (
                   <div className="appointment-details">
                     <b>Appointment details</b>

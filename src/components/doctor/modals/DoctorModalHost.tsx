@@ -7,6 +7,7 @@ import { CalendarModal } from './CalendarModal';
 import { PatientFormModal } from './PatientFormModal';
 import { PasswordModal, ProfileModal } from './ProfileModals';
 import { RecordModal } from './RecordModals';
+import { RequestRecordsModal } from './RequestRecordsModal';
 import { BookModal, RescheduleModal, VisitModal } from './VisitModals';
 
 export function DoctorModalHost() {
@@ -25,6 +26,8 @@ export function DoctorModalHost() {
       return <PatientFormModal id={modal.id} />;
     case 'record':
       return <RecordModal id={modal.id} />;
+    case 'request-records':
+      return <RequestRecordsModal patientId={modal.patientId} visitId={modal.visitId} />;
     case 'edit-profile':
       return <ProfileModal />;
     case 'password':

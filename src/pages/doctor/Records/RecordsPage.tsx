@@ -9,6 +9,7 @@ import {
   PatientStatusTag,
 } from '../../../components/doctor/ui/Bits';
 import { Pagination, paginate } from '../../../components/doctor/ui/Pagination';
+import { RecordRequests } from '../../../components/doctor/ui/RecordRequests';
 import { Timeline } from '../../../components/doctor/ui/Timeline';
 import { Icon } from '../../../components/patient/icons/Icon';
 import type { IconName } from '../../../components/patient/icons/iconNames';
@@ -309,6 +310,7 @@ function RecordList({ patient, category, since }: RecordListProps) {
             noun="records"
             onChange={setPage}
           />
+          <RecordRequests patientId={patient.id} />
         </>
       )}
       {tab === 'history' && (
