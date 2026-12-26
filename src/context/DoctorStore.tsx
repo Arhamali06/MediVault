@@ -19,6 +19,7 @@ import {
   sharedHistories,
   type SharedHistoryEntry,
 } from '../services/clinic/access';
+import { useTheme } from '../hooks/useTheme';
 import * as appointmentService from '../services/clinic/appointments';
 import { isClinicSaved, updateClinic, useClinic } from '../services/clinic/clinicStore';
 import { withNotice } from '../services/clinic/events';
@@ -45,13 +46,7 @@ import type {
 } from '../types/doctor';
 import { toDateKey } from '../utils/dates';
 import { createId } from '../utils/id';
-import {
-  DOCTOR_THEME_KEY,
-  doctorKey,
-  loadDoctorState,
-  loadDoctorTheme,
-  parseDoctorState,
-} from './doctorPersistence';
+import { doctorKey, loadDoctorState, parseDoctorState } from './doctorPersistence';
 
 export type DoctorModal =
   | { kind: 'visit'; id: string }
@@ -165,7 +160,7 @@ export function DoctorProvider({ doctorId, children }: { doctorId: string; child
   const [toasts, setToasts] = useState<DoctorStore['toasts']>([]);
   const [typing, setTyping] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
-  const [theme, setTheme] = useState(loadDoctorTheme);
+  const [theme, setTheme] = useTheme();
   /** Last JSON written to (or received from) storage, so tabs do not echo changes back and forth. */
   const lastSaved = useRef<string | null>(null);
   const replyTimer = useRef<number | null>(null);
@@ -196,7 +191,6 @@ export function DoctorProvider({ doctorId, children }: { doctorId: string; child
   // Another tab saved something: show it here too, instead of overwriting it with older data.
   useEffect(() => {
     const onStorage = (event: StorageEvent) => {
-      if (event.key === DOCTOR_THEME_KEY) setTheme(event.newValue === 'dark' ? 'dark' : 'light');
       if (event.key !== storageKey || !event.newValue) return;
       const next = parseDoctorState(event.newValue);
       lastSaved.current = JSON.stringify(next);
@@ -205,15 +199,6 @@ export function DoctorProvider({ doctorId, children }: { doctorId: string; child
     window.addEventListener('storage', onStorage);
     return () => window.removeEventListener('storage', onStorage);
   }, [storageKey]);
-
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-    try {
-      localStorage.setItem(DOCTOR_THEME_KEY, theme);
-    } catch {
-      /* storage blocked: the theme still applies until the page is closed */
-    }
-  }, [theme]);
 
   const cancelReply = useCallback(() => {
     if (replyTimer.current !== null) window.clearTimeout(replyTimer.current);

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import Logo from '../components/auth/ui/Logo';
 import Icon from '../components/auth/ui/Icon';
 import { icons } from '../assets/auth';
+import { useTheme } from '../hooks/useTheme';
 import { AUTH_ROUTES } from '../routes/paths';
 import { cx } from '../utils/classNames';
 
@@ -30,8 +31,13 @@ const HIGHLIGHTS = [
 
 /** Two-column auth shell: illustrated hero on the left, white card on the right. */
 export default function AuthLayout({ title, accent, lead, art, artWidth = 500, showBack, wide, compact, children }: AuthLayoutProps) {
+  const [theme, setTheme] = useTheme();
+  const other = theme === 'dark' ? 'light' : 'dark';
   return (
     <main className="auth">
+      <button type="button" className="auth__theme" onClick={() => setTheme(other)} aria-label={`Switch to ${other} theme`} title={`Switch to ${other} theme`}>
+        <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={20} />
+      </button>
       <section className="auth__hero" aria-label="MediVault">
         <Logo />
         <div className="auth__body">

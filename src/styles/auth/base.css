@@ -26,7 +26,7 @@ body {
 
 /* Paints the overscroll area behind the auth screens; degrades to white where :has() is unsupported. */
 body:has(.auth) {
-  background: #f4fffc;
+  background: var(--mv-bg);
 }
 
 :where(.auth) h1,

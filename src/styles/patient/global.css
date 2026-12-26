@@ -1,4 +1,5 @@
 :root {
+  color-scheme: light;
   --pri: #0f5a4b;
   --pri2: #14796a;
   --teal: #1f9e86;
@@ -16,6 +17,97 @@
   --er: #fde0e0;
   --ert: #b32424;
   --sh: 0 4px 18px rgba(20, 90, 78, 0.07);
+  /* Behind white text. Separate from --pri, which is also a text color and turns light in dark mode. */
+  --fill: #0f5a4b;
+  --fill2: #14796a;
+  --fill3: #13705f;
+  /* Large green cards. */
+  --deep: #0f5a4b;
+  --deep2: #13705f;
+  /* Tinted surfaces, lightest first. */
+  --tint: #f1faf7;
+  --tint2: #e6f6f2;
+  --mint-strong: #d9f1ea;
+  --mint-deep: #c7e5de;
+  --soft: #eef3f2;
+  --soft2: #e8eeee;
+  --track: #b9c6c3;
+  --text2: #33504a;
+  --line2: #dfe8e6;
+  --mint-line: #cfe8e2;
+  --mint-line2: #b6d8d0;
+  /* Meaning: a soft surface with its text color. */
+  --info: #dde9fb;
+  --info-soft: #edf4ff;
+  --infot: #1d4ea8;
+  --blue: #1f63cf;
+  --vio: #ebe3fb;
+  --vio-soft: #f5f0ff;
+  --viot: #6a3bbf;
+  --wa-soft: #fff7e9;
+  --wa-line: #f0d9a8;
+  --or: #fde6d0;
+  --orange: #d9822b;
+  --er-soft: #fff3f3;
+  --er-line: #ecbcbc;
+  --red: #d93a3a;
+  --green: #1f8a4c;
+}
+/* Dark theme of the dashboards. Only on screen: a printed report keeps the light colors.
+   Its pictures and badges are in styles/dark.css. */
+@media screen {
+  :root[data-theme='dark'] {
+    color-scheme: dark;
+    scrollbar-color: var(--track) transparent;
+    --pri: #34d399;
+    --pri2: #34d399;
+    --teal: #34d399;
+    --mint: #092018;
+    --mint2: #092018;
+    --bg: #000;
+    --card: #030806;
+    --ink: #ffffff;
+    --mute: #ffffff;
+    --line: #15302a;
+    --ok: #092018;
+    --okt: #34d399;
+    --wa: #211e0a;
+    --wat: #fbbf24;
+    --er: #201513;
+    --ert: #f87171;
+    --sh: 0 0 0 1px #15302a;
+    --fill: #0b5d45;
+    --fill2: #0b5d45;
+    --fill3: #084231;
+    --deep: #0d5a43;
+    --deep2: #041a13;
+    --tint: #07120e;
+    --tint2: #0b1a15;
+    --mint-strong: #0b1a15;
+    --mint-deep: #0b3b2c;
+    --soft: #07120e;
+    --soft2: #0b1a15;
+    --track: #1f4438;
+    --text2: #ffffff;
+    --line2: #1f4438;
+    --mint-line: #15302a;
+    --mint-line2: #1f4438;
+    --info: #0e1b23;
+    --info-soft: #07120e;
+    --infot: #60a5fa;
+    --blue: #60a5fa;
+    --vio: #171823;
+    --vio-soft: #07120e;
+    --viot: #a78bfa;
+    --wa-soft: #07120e;
+    --wa-line: #4b3d14;
+    --or: #211e0a;
+    --orange: #fbbf24;
+    --er-soft: #0f0c0b;
+    --er-line: #4d2a2a;
+    --red: #f87171;
+    --green: #34d399;
+  }
 }
 /*
  * Integration note: the dashboard's element-level rules below are scoped to `body.mv-patient`
@@ -60,7 +152,7 @@ svg.i {
 }
 /* sidebar */
 .side {
-  background: #fff;
+  background: var(--card);
   border-right: 1px solid var(--line);
   padding: 28px 16px 24px;
   display: flex;
@@ -80,13 +172,13 @@ svg.i {
 .logo b {
   font-size: 20px;
   font-weight: 700;
-  color: #0e3b45;
+  color: var(--ink);
 }
 .lbl {
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.04em;
-  color: #4d625e;
+  color: var(--text2);
   margin: 0 0 10px 12px;
 }
 .nav a {
@@ -96,13 +188,13 @@ svg.i {
   padding: 11px 12px;
   white-space: nowrap;
   border-radius: 10px;
-  color: #2d4540;
+  color: var(--text2);
   text-decoration: none;
   font-size: 14px;
   margin-bottom: 3px;
 }
 .nav a.on {
-  background: var(--pri);
+  background: var(--fill);
   color: #fff;
   font-weight: 600;
   box-shadow: 0 4px 10px rgba(15, 90, 75, 0.25);
@@ -115,7 +207,7 @@ svg.i {
 .promo {
   margin-top: auto;
   border-radius: 14px;
-  background: linear-gradient(180deg, #e6f5f1, #d7eee8);
+  background: linear-gradient(180deg, var(--tint2), var(--mint-strong));
   padding: 18px 10px 0;
   text-align: center;
   overflow: hidden;
@@ -131,7 +223,7 @@ svg.i {
 .promo small {
   display: block;
   font-size: 10px;
-  color: #48605b;
+  color: var(--text2);
   margin: 6px 0 4px;
 }
 .collapse {
@@ -139,7 +231,7 @@ svg.i {
   align-items: center;
   gap: 12px;
   margin: 22px 0 0 14px;
-  color: #2d4540;
+  color: var(--text2);
   background: none;
   border: 0;
 }
@@ -186,11 +278,11 @@ svg.i {
   gap: 10px;
   width: 246px;
   height: 46px;
-  background: #fff;
+  background: var(--card);
   border-radius: 23px;
   padding: 0 18px;
   box-shadow: var(--sh);
-  color: #566b67;
+  color: var(--mute);
   font-size: 13px;
 }
 .bell {
@@ -198,7 +290,7 @@ svg.i {
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--card);
   display: grid;
   place-items: center;
   box-shadow: var(--sh);
@@ -215,7 +307,7 @@ svg.i {
   height: 8px;
   border-radius: 50%;
   background: #e53935;
-  border: 1.5px solid #fff;
+  border: 1.5px solid var(--card);
 }
 .user-wrap {
   position: relative;
@@ -227,7 +319,7 @@ svg.i {
   border: 0;
   color: var(--ink);
   text-align: left;
-  background: #fff;
+  background: var(--card);
   border-radius: 30px;
   padding: 6px 14px 6px 6px;
   box-shadow: var(--sh);
@@ -259,7 +351,7 @@ svg.i {
 .hero {
   height: 126px;
   border-radius: 18px;
-  background: linear-gradient(90deg, #e4f5f1, #d3ece6);
+  background: linear-gradient(90deg, var(--tint2), var(--mint2));
   display: flex;
   align-items: center;
   padding: 0 32px;
@@ -267,7 +359,7 @@ svg.i {
   margin-bottom: 22px;
   position: relative;
   overflow: hidden;
-  border: 1px solid #cfe8e2;
+  border: 1px solid var(--mint-line);
 }
 .hero:before {
   content: '';
@@ -288,7 +380,7 @@ svg.i {
   width: 78px;
   height: 78px;
   border-radius: 50%;
-  background: #c7e5de;
+  background: var(--mint-deep);
   display: grid;
   place-items: center;
   color: var(--pri);
@@ -306,8 +398,8 @@ svg.i {
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  background: var(--pri2);
-  border: 3px solid #e2f3ef;
+  background: var(--fill2);
+  border: 3px solid var(--mint-line);
   display: grid;
   place-items: center;
   color: #fff;
@@ -325,7 +417,7 @@ svg.i {
   font-weight: 700;
 }
 .hero p {
-  color: #41615b;
+  color: var(--text2);
   margin-top: 6px;
   font-size: 15px;
 }
@@ -347,7 +439,7 @@ svg.i {
 .bar {
   height: 6px;
   border-radius: 6px;
-  background: #c6e2db;
+  background: var(--mint-deep);
   margin: 10px 0 16px;
   overflow: hidden;
 }
@@ -360,7 +452,7 @@ svg.i {
 }
 .pc button {
   float: right;
-  background: #fff;
+  background: var(--card);
   border: 1.5px solid var(--pri);
   color: var(--ink);
   border-radius: 20px;
@@ -398,16 +490,16 @@ svg.i {
   color: var(--pri2);
 }
 .ic.o {
-  background: #fdeed6;
-  color: #d9822b;
+  background: var(--wa);
+  color: var(--orange);
 }
 .ic.r {
-  background: #fde4e4;
-  color: #e5545a;
+  background: var(--er);
+  color: var(--red);
 }
 .stat small {
   font-size: 13px;
-  color: #33504a;
+  color: var(--text2);
 }
 .stat .n {
   display: flex;
@@ -464,7 +556,7 @@ svg.i {
 .va {
   color: var(--ink);
   border: 1px solid var(--line);
-  background: #fff;
+  background: var(--card);
   border-radius: 20px;
   padding: 7px 14px;
   font-size: 13px;
@@ -519,8 +611,8 @@ svg.i {
   color: var(--ert);
 }
 .vb {
-  border: 1px solid #dfe8e6;
-  background: #fff;
+  border: 1px solid var(--line2);
+  background: var(--card);
   border-radius: 22px;
   width: 86px;
   height: 42px;
@@ -534,7 +626,7 @@ svg.i {
   background: none;
   display: grid;
   place-items: center;
-  color: #2d4540;
+  color: var(--text2);
 }
 .appt {
   padding: 18px 18px 18px;
@@ -563,14 +655,14 @@ svg.i {
   font-size: 16px;
 }
 .ap small {
-  color: #48635d;
+  color: var(--text2);
   font-size: 14px;
 }
 .ap .m {
   display: flex;
   align-items: center;
   gap: 6px;
-  color: #2d4540;
+  color: var(--text2);
   white-space: nowrap;
 }
 .ap .m .i {
@@ -583,11 +675,11 @@ svg.i {
   font-size: 12.5px;
   font-weight: 600;
   color: #fff;
-  background: var(--pri);
+  background: var(--fill);
 }
 .tag.w {
-  background: #fde7bd;
-  color: #865608;
+  background: var(--wa);
+  color: var(--wat);
 }
 .qa {
   padding: 18px 18px 16px;
@@ -611,8 +703,8 @@ svg.i {
   justify-content: center;
   gap: 12px;
   height: 42px;
-  background: #fff;
-  border: 1px solid #dfe8e6;
+  background: var(--card);
+  border: 1px solid var(--line2);
   border-radius: 10px;
   font-weight: 500;
   font-size: 14px;
@@ -624,7 +716,7 @@ svg.i {
 .ai {
   height: 90px;
   border-radius: 20px;
-  background: linear-gradient(90deg, #0f5a4b, #13705f 70%, #0f5a4b);
+  background: linear-gradient(90deg, var(--deep), var(--deep2) 70%, var(--deep));
   display: flex;
   align-items: center;
   padding: 0 24px 0 26px;
@@ -658,7 +750,7 @@ svg.i {
 }
 .ai button {
   margin-left: auto;
-  background: #fff;
+  background: var(--card);
   color: var(--ink);
   border: 0;
   border-radius: 24px;
@@ -716,11 +808,11 @@ svg.i {
   }
 }
 .ic.b {
-  background: #dbeafe;
-  color: #2563eb;
+  background: var(--info);
+  color: var(--blue);
 }
 .btn {
-  background: var(--pri);
+  background: var(--fill);
   color: #fff;
   border: 0;
   border-radius: 12px;
@@ -776,10 +868,10 @@ svg.i {
   display: flex;
   gap: 7px;
   align-items: center;
-  color: #2d4540;
+  color: var(--text2);
 }
 .tab.on {
-  background: var(--pri);
+  background: var(--fill);
   color: #fff;
   font-weight: 600;
 }
@@ -792,7 +884,7 @@ svg.i {
   color: var(--ink);
 }
 .tab.on em {
-  background: rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.08);
   color: #fff;
 }
 .rr {
@@ -855,8 +947,8 @@ svg.i {
   height: 16px;
 }
 .vd {
-  border: 1px solid #dfe8e6;
-  background: #fff;
+  border: 1px solid var(--line2);
+  background: var(--card);
   border-radius: 22px;
   height: 40px;
   font-weight: 500;
@@ -875,7 +967,7 @@ svg.i {
 }
 .qt .sort {
   border: 1px solid var(--line);
-  background: #fff;
+  background: var(--card);
   border-radius: 12px;
   padding: 9px 14px;
   font-size: 12px;
@@ -911,7 +1003,7 @@ svg.i {
 .aic {
   margin-top: 18px;
   border-radius: 18px;
-  background: linear-gradient(120deg, #0f5a4b, #16806d);
+  background: linear-gradient(120deg, var(--deep), var(--deep2));
   color: #fff;
   padding: 22px;
   position: relative;
@@ -932,7 +1024,7 @@ svg.i {
   color: #e3f4f0;
 }
 .aic .w {
-  background: #fff;
+  background: var(--card);
   color: var(--ink);
   border: 0;
   border-radius: 20px;
@@ -952,7 +1044,7 @@ svg.i {
 .sec {
   height: 72px;
   border-radius: 16px;
-  background: #dff1ed;
+  background: var(--mint-strong);
   display: flex;
   align-items: center;
   gap: 16px;
@@ -964,10 +1056,10 @@ svg.i {
   width: 46px;
   height: 46px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--card);
   display: grid;
   place-items: center;
-  color: #1f8a4c;
+  color: var(--green);
 }
 .sec .c .i {
   width: 28px;
@@ -980,7 +1072,7 @@ svg.i {
 }
 .sec small {
   font-size: 13px;
-  color: #33504a;
+  color: var(--text2);
 }
 .sec a {
   margin-left: auto;
@@ -1036,16 +1128,16 @@ svg.i {
   border-radius: 50%;
   background: var(--teal);
   justify-self: center;
-  box-shadow: 0 0 0 3px #fff;
+  box-shadow: 0 0 0 3px var(--card);
 }
 .dd {
-  background: #f1f5f5;
+  background: var(--soft);
   border-radius: 12px;
   padding: 10px 0;
   text-align: center;
   font-size: 14px;
   line-height: 1.35;
-  color: #33504a;
+  color: var(--text2);
 }
 .dd b {
   display: block;
@@ -1053,7 +1145,7 @@ svg.i {
   color: var(--ink);
 }
 .tc {
-  background: #f6f9f9;
+  background: var(--tint);
   border-radius: 14px;
   padding: 12px 18px;
   display: flex;
@@ -1090,11 +1182,11 @@ svg.i {
   color: var(--okt);
 }
 .tgx.or {
-  background: #fde6d0;
-  color: #8a4508;
+  background: var(--or);
+  color: var(--wat);
 }
 .tgx.dk {
-  background: var(--pri);
+  background: var(--fill);
   color: #fff;
 }
 .sc {
@@ -1121,31 +1213,31 @@ svg.i {
   padding: 9px 16px;
   font-size: 13px;
   font-weight: 500;
-  background: #eef3f2;
+  background: var(--soft);
   display: flex;
   gap: 8px;
   align-items: center;
 }
 .chip.or {
-  background: #fde6d0;
-  color: #8a4508;
+  background: var(--or);
+  color: var(--wat);
 }
 .chip.or .i {
   width: 16px;
   height: 16px;
-  color: #e07a1f;
+  color: var(--orange);
 }
 .chip .i {
   width: 18px;
   height: 18px;
-  color: #f0a020;
+  color: var(--orange);
 }
 .ttl h1 {
   display: table;
 }
 .ttl p {
   font-size: 14px;
-  color: #33504a;
+  color: var(--text2);
   margin-top: 8px;
   font-weight: 400;
 }
@@ -1157,7 +1249,7 @@ svg.i {
 }
 .tp {
   border: 0;
-  background: #fff;
+  background: var(--card);
   border-radius: 24px;
   height: 46px;
   padding: 0 22px;
@@ -1170,7 +1262,7 @@ svg.i {
   color: var(--ink);
 }
 .tp.on {
-  background: var(--pri);
+  background: var(--fill);
   color: #fff;
 }
 .g4 {
@@ -1204,7 +1296,7 @@ svg.i {
   border-radius: 16px;
   padding: 14px 18px 14px 10px;
   margin-bottom: 12px;
-  background: #fff;
+  background: var(--card);
 }
 .dtile {
   background: var(--mint);
@@ -1216,7 +1308,7 @@ svg.i {
   justify-content: center;
   font-size: 18px;
   line-height: 1.25;
-  color: #33504a;
+  color: var(--text2);
 }
 .dtile b {
   font-size: 36px;
@@ -1244,7 +1336,7 @@ svg.i {
   height: 14px;
   border-radius: 50%;
   background: #2fbf8f;
-  border: 2px solid #fff;
+  border: 2px solid var(--card);
 }
 .nm {
   display: flex;
@@ -1255,7 +1347,7 @@ svg.i {
 }
 .sp2 {
   font-size: 18px;
-  color: #33504a;
+  color: var(--text2);
   margin: 6px 0 12px;
 }
 .mi {
@@ -1263,7 +1355,7 @@ svg.i {
   gap: 10px;
   align-items: center;
   font-size: 14px;
-  color: #3d5550;
+  color: var(--text2);
   margin-bottom: 8px;
 }
 .mi .i {
@@ -1281,8 +1373,8 @@ svg.i {
   gap: 10px;
 }
 .pb {
-  border: 1.5px solid #dfe8e6;
-  background: #fff;
+  border: 1.5px solid var(--line2);
+  background: var(--card);
   border-radius: 22px;
   height: 42px;
   padding: 0 18px;
@@ -1298,8 +1390,8 @@ svg.i {
   height: 18px;
 }
 .pl {
-  background: #dde9fb;
-  color: #1d4ea8;
+  background: var(--info);
+  color: var(--infot);
   border-radius: 16px;
   padding: 8px 18px;
   font-weight: 600;
@@ -1360,7 +1452,7 @@ svg.i {
   height: 48px;
   padding: 0 16px;
   margin-top: 8px;
-  background: #fff;
+  background: var(--card);
   box-shadow: var(--sh);
 }
 .fl .sel .i {
@@ -1380,7 +1472,7 @@ svg.i {
 }
 .sl button {
   border: 1px solid var(--line);
-  background: #fff;
+  background: var(--card);
   border-radius: 22px;
   height: 42px;
   font-weight: 500;
@@ -1392,7 +1484,7 @@ svg.i {
   text-decoration: line-through;
 }
 .sl .on {
-  background: var(--pri);
+  background: var(--fill);
   color: #fff;
   border-color: var(--pri);
 }
@@ -1401,7 +1493,7 @@ svg.i {
   height: 50px;
   border-radius: 25px;
   border: 0;
-  background: var(--pri);
+  background: var(--fill);
   color: #fff;
   font-weight: 600;
   font-size: 16px;
@@ -1422,7 +1514,7 @@ svg.i {
 .sp3 .i {
   width: 34px;
   height: 34px;
-  color: #1f8a4c;
+  color: var(--green);
 }
 .sp3 b {
   display: block;
@@ -1431,7 +1523,7 @@ svg.i {
 }
 .sp3 small {
   font-size: 13px;
-  color: #33504a;
+  color: var(--text2);
   line-height: 1.4;
   display: block;
 }
@@ -1478,7 +1570,7 @@ svg.i {
   }
 }
 .fi {
-  background: #fff;
+  background: var(--card);
   border-radius: 26px;
   height: 50px;
   display: flex;
@@ -1550,7 +1642,7 @@ svg.i {
   padding-right: 48px; /* keeps the name clear of the bookmark button */
 }
 .dc .sp2 {
-  color: #1a63a0;
+  color: var(--blue);
   font-size: 16px;
   margin: 6px 0 8px;
 }
@@ -1566,7 +1658,7 @@ svg.i {
   height: 40px;
   border-radius: 12px;
   border: 0;
-  background: #f1f5f5;
+  background: var(--soft);
   display: grid;
   place-items: center;
   color: var(--ink);
@@ -1582,7 +1674,7 @@ svg.i {
   margin: 14px 0;
 }
 .tg3 span {
-  background: #eef3f2;
+  background: var(--soft);
   border-radius: 10px;
   padding: 6px 12px;
   font-size: 13px;
@@ -1614,7 +1706,7 @@ svg.i {
   height: 18px;
 }
 .ba {
-  background: var(--pri);
+  background: var(--fill);
   color: #fff;
   border: 0;
   border-radius: 12px;
@@ -1629,14 +1721,14 @@ svg.i {
 .hp {
   height: 72px;
   border-radius: 20px;
-  background: linear-gradient(90deg, #dff1ed, #e8f6f3);
+  background: linear-gradient(90deg, var(--mint-strong), var(--tint2));
   display: flex;
   align-items: center;
   gap: 18px;
   padding: 0 26px;
   position: relative;
   overflow: hidden;
-  border: 1px solid #cfe8e2;
+  border: 1px solid var(--mint-line);
 }
 .hp .i {
   width: 40px;
@@ -1649,7 +1741,7 @@ svg.i {
 }
 .hp small {
   font-size: 14px;
-  color: #33504a;
+  color: var(--text2);
 }
 .hp .ecg {
   position: absolute;
@@ -1660,7 +1752,7 @@ svg.i {
 }
 .hp button {
   margin-left: auto;
-  background: #fff;
+  background: var(--card);
   border: 0;
   border-radius: 22px;
   height: 44px;
@@ -1676,8 +1768,8 @@ svg.i {
 .sh {
   height: 120px;
   border-radius: 18px;
-  background: linear-gradient(90deg, #e4f5f1, #d3ece6);
-  border: 1px solid #cfe8e2;
+  background: linear-gradient(90deg, var(--tint2), var(--mint2));
+  border: 1px solid var(--mint-line);
   display: flex;
   align-items: center;
   gap: 24px;
@@ -1693,7 +1785,7 @@ svg.i {
 .sh p {
   font-size: 14.5px;
   margin-top: 6px;
-  color: #33504a;
+  color: var(--text2);
 }
 .sh .btn {
   border-radius: 26px;
@@ -1734,7 +1826,7 @@ svg.i {
   font-weight: 600;
 }
 .shr .sb {
-  color: #3d5550;
+  color: var(--text2);
   font-size: 15px;
   margin: 5px 0 8px;
 }
@@ -1743,7 +1835,7 @@ svg.i {
   gap: 14px;
   align-items: center;
   font-size: 14.5px;
-  color: #33504a;
+  color: var(--text2);
 }
 .shr .mt .i {
   width: 17px;
@@ -1770,7 +1862,7 @@ svg.i {
   gap: 7px;
   align-items: center;
   font-size: 14px;
-  color: #33504a;
+  color: var(--text2);
 }
 .stc small .i {
   width: 16px;
@@ -1802,16 +1894,16 @@ svg.i {
   color: var(--wat);
 }
 .sp4.ex {
-  background: #eef1f1;
-  color: #4a5f5b;
+  background: var(--soft);
+  color: var(--text2);
 }
 .sp4 .i {
   width: 18px;
   height: 18px;
 }
 .vac {
-  border: 1px solid #dfe8e6;
-  background: #fff;
+  border: 1px solid var(--line2);
+  background: var(--card);
   border-radius: 26px;
   height: 48px;
   font-weight: 500;
@@ -1847,7 +1939,7 @@ svg.i {
 }
 .vac.action-button {
   gap: 8px;
-  border-color: #d7e5e1;
+  border-color: var(--line2);
 }
 .share-actions {
   min-width: 264px;
@@ -1867,13 +1959,13 @@ svg.i {
   color: var(--pri2);
 }
 .vac.danger-text {
-  color: #b32424;
-  border-color: #f0caca;
-  background: #fff;
+  color: var(--ert);
+  border-color: var(--er-line);
+  background: var(--card);
 }
 .vac.danger-text:hover {
-  border-color: #e6aaaa;
-  background: #fff5f5;
+  border-color: var(--er-line);
+  background: var(--er-soft);
 }
 .as {
   padding: 20px;
@@ -1906,13 +1998,13 @@ svg.i {
   align-items: center;
   font-size: 14.5px;
   margin-top: 8px;
-  color: #33504a;
+  color: var(--text2);
 }
 .pv {
   margin: 16px 0;
   border-radius: 16px;
-  background: linear-gradient(120deg, #d6efe8, #e4f5f1);
-  border: 1px solid #cfe8e2;
+  background: linear-gradient(120deg, var(--mint-strong), var(--tint2));
+  border: 1px solid var(--mint-line);
   padding: 20px;
   display: flex;
   gap: 16px;
@@ -1930,7 +2022,7 @@ svg.i {
 }
 .pv small {
   font-size: 13.5px;
-  color: #33504a;
+  color: var(--text2);
   line-height: 1.4;
   display: block;
 }
@@ -1958,7 +2050,7 @@ svg.i {
   color: var(--ink);
 }
 .qa2 button.dk {
-  background: var(--pri);
+  background: var(--fill);
   color: #fff;
 }
 .qa2 .i {
@@ -1981,7 +2073,7 @@ svg.i {
 .cb {
   height: 158px;
   flex: none;
-  background: #c9e9e2 url(../../assets/images/banner.jpg) right center/auto 100% no-repeat;
+  background: var(--mint-deep) url(../../assets/images/banner.jpg) right center/auto 100% no-repeat;
   display: flex;
   align-items: center;
   position: relative;
@@ -1991,7 +2083,7 @@ svg.i {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, #d3ece6 0, #d3ece6 55%, transparent 80%);
+  background: linear-gradient(90deg, var(--mint2) 0, var(--mint2) 55%, transparent 80%);
 }
 .cb img {
   height: 168px;
@@ -2002,7 +2094,7 @@ svg.i {
 .bub {
   position: relative;
   margin-right: 18px;
-  background: #fff;
+  background: var(--card);
   border-radius: 20px;
   padding: 20px 26px;
   font-size: 15px;
@@ -2029,7 +2121,7 @@ svg.i {
   align-items: center;
 }
 .um span {
-  background: var(--pri);
+  background: var(--fill);
   color: #fff;
   border-radius: 14px;
   padding: 16px 20px;
@@ -2049,7 +2141,7 @@ svg.i {
   width: 70px;
   height: 70px;
   border-radius: 50%;
-  background: #d3ece6;
+  background: var(--mint2);
   display: grid;
   place-items: center;
   flex: none;
@@ -2065,7 +2157,7 @@ svg.i {
   max-width: 645px;
 }
 .fc {
-  background: #fff;
+  background: var(--card);
   border: 1px solid var(--line);
   border-radius: 14px;
   display: flex;
@@ -2092,7 +2184,7 @@ svg.i {
   display: inline-flex;
   gap: 8px;
   align-items: center;
-  background: #d3ece6;
+  background: var(--mint2);
   border-radius: 14px;
   padding: 8px 14px;
   font-size: 14.5px;
@@ -2101,10 +2193,10 @@ svg.i {
 .srcc .i {
   width: 22px;
   height: 22px;
-  color: #1f9d4c;
+  color: var(--green);
 }
 .dots3 {
-  background: #e3f3ef;
+  background: var(--mint);
   border-radius: 18px;
   padding: 18px 20px;
   display: flex;
@@ -2114,10 +2206,10 @@ svg.i {
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background: #4a6560;
+  background: var(--mute);
 }
 .dots3 i:nth-child(2) {
-  background: #1f3f38;
+  background: var(--ink);
 }
 .inp {
   display: flex;
@@ -2134,7 +2226,7 @@ svg.i {
   border-radius: 30px;
   height: 56px;
   padding: 0 24px;
-  background: #fff;
+  background: var(--card);
   box-shadow: var(--sh);
 }
 .inp input {
@@ -2148,14 +2240,14 @@ svg.i {
 .inp .i {
   width: 22px;
   height: 22px;
-  color: #33504a;
+  color: var(--text2);
 }
 .inp button {
   width: 84px;
   height: 56px;
   border-radius: 30px;
   border: 0;
-  background: var(--pri);
+  background: var(--fill);
   color: #fff;
   display: grid;
   place-items: center;
@@ -2170,7 +2262,7 @@ svg.i {
 }
 .chips2 button {
   border: 1px solid var(--line);
-  background: #fff;
+  background: var(--card);
   border-radius: 26px;
   height: 48px;
   padding: 0 20px;
@@ -2200,7 +2292,7 @@ svg.i {
   justify-content: space-between;
   align-items: center;
   border: 1px solid var(--line);
-  background: #fff;
+  background: var(--card);
   border-radius: 14px;
   height: 50px;
   padding: 0 20px;
@@ -2218,7 +2310,7 @@ svg.i {
   margin: 18px 0;
 }
 .ht .tip {
-  background: linear-gradient(120deg, #d8efe9, #e6f6f2);
+  background: linear-gradient(120deg, var(--mint-strong), var(--tint2));
   border-radius: 16px;
   padding: 18px 20px;
   display: flex;
@@ -2239,7 +2331,7 @@ svg.i {
 }
 .ht small {
   font-size: 14.5px;
-  color: #33504a;
+  color: var(--text2);
   line-height: 1.4;
   display: block;
 }
@@ -2256,14 +2348,14 @@ svg.i {
   padding: 8px;
   border: 0;
   border-radius: 50%;
-  background: #bfd6d1 content-box;
+  background: var(--track) content-box;
 }
 .dts button[aria-pressed='true'] {
-  background-color: var(--pri);
+  background-color: var(--fill);
 }
 .ds {
   border-radius: 18px;
-  background: linear-gradient(120deg, #0f5a4b, #16806d);
+  background: linear-gradient(120deg, var(--deep), var(--deep2));
   color: #fff;
   padding: 24px 26px;
   display: flex;
@@ -2291,7 +2383,7 @@ svg.i {
 }
 .sub2 {
   font-size: 14px;
-  color: #33504a;
+  color: var(--text2);
   margin-top: 8px;
 }
 .sub2 b {
@@ -2375,7 +2467,7 @@ svg.i {
 .profile-link {
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: #fff;
+  background: var(--card);
   color: var(--pri2);
   font-weight: 600;
   padding: 0 14px;
@@ -2420,6 +2512,15 @@ svg.i {
   font: inherit;
   color: var(--ink);
 }
+.sel input[type='date'] {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+}
 .record-filters input[type='date'] {
   max-width: 140px;
 }
@@ -2446,7 +2547,7 @@ svg.i {
   background: var(--card);
 }
 .danger-text {
-  color: #b32424;
+  color: var(--ert);
 }
 .record-preview {
   width: 100%;
@@ -2472,7 +2573,7 @@ svg.i {
 }
 .form-errors,
 .form-error {
-  color: #b32424;
+  color: var(--ert);
   font-size: 13px;
 }
 .form-errors {
@@ -2577,7 +2678,7 @@ svg.i {
   background: var(--card);
 }
 .doctor-rating {
-  color: #a57700;
+  color: var(--wat);
   font-weight: 700;
 }
 .doctor-card-actions .ba {
@@ -2589,14 +2690,11 @@ svg.i {
   border: 1px solid var(--line);
   border-radius: 12px;
   font: inherit;
-  background: #fff;
+  background: var(--card);
 }
 :where(body.mv-patient) button:disabled {
   opacity: 0.55;
   cursor: not-allowed;
-}
-html[data-theme='dark'] {
-  color-scheme: dark;
 }
 @media (max-width: 640px) {
   .search-popover {

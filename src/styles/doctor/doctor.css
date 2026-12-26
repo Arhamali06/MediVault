@@ -50,8 +50,8 @@
   box-shadow: var(--sh);
 }
 .d-mint {
-  background: linear-gradient(135deg, #eaf7f3, #dcf1ea);
-  border: 1px solid #cfe8e2;
+  background: linear-gradient(135deg, var(--tint2), var(--mint-strong));
+  border: 1px solid var(--mint-line);
 }
 .d-head {
   display: flex;
@@ -106,12 +106,12 @@
 }
 .doc .ic.g,
 .modal .ic.g {
-  background: #d9f3e8;
+  background: var(--mint-strong);
   color: var(--pri2);
 }
 .doc .ic.v {
-  background: #ebe3fb;
-  color: #7443c9;
+  background: var(--vio);
+  color: var(--viot);
 }
 .d-tag {
   display: inline-flex;
@@ -148,12 +148,12 @@
   color: var(--ert);
 }
 .d-tag.info {
-  background: #dde9fb;
-  color: #1d4ea8;
+  background: var(--info);
+  color: var(--infot);
 }
 .d-tag.off {
-  background: #e8eeee;
-  color: #4a5f5b;
+  background: var(--soft2);
+  color: var(--text2);
 }
 .d-tag.off.dot::before {
   display: none;
@@ -166,8 +166,8 @@
   height: 36px;
   border: 1px solid var(--line);
   border-radius: 50%;
-  background: #fff;
-  color: #2d4540;
+  background: var(--card);
+  color: var(--text2);
 }
 .d-plain,
 .d-yes,
@@ -181,9 +181,9 @@
   flex: none;
   height: 40px;
   padding: 0 16px;
-  border: 1px solid #dfe8e6;
+  border: 1px solid var(--line2);
   border-radius: 20px;
-  background: #fff;
+  background: var(--card);
   color: var(--ink);
   font-size: 13.5px;
   font-weight: 600;
@@ -191,13 +191,13 @@
 }
 .d-yes,
 .d-view {
-  border-color: #bfe3d8;
-  background: #e8f7f2;
+  border-color: var(--mint-line2);
+  background: var(--tint2);
   color: var(--pri);
 }
 .d-no {
-  border-color: #f6d0d4;
-  background: #fdecee;
+  border-color: var(--er-line);
+  background: var(--er-soft);
   color: var(--ert);
 }
 .d-outline {
@@ -223,8 +223,8 @@
   background: var(--mint);
 }
 .d-no:hover {
-  border-color: #e6aaaa;
-  background: #fbdfe2;
+  border-color: var(--er-line);
+  background: var(--er);
 }
 .d-menu {
   position: fixed;
@@ -233,7 +233,7 @@
   padding: 6px;
   border: 1px solid var(--line);
   border-radius: 14px;
-  background: #fff;
+  background: var(--card);
   color: var(--ink);
   box-shadow: 0 16px 40px rgba(20, 50, 44, 0.18);
   animation: pop 0.14s ease both;
@@ -261,7 +261,7 @@
   flex-wrap: wrap;
   gap: 12px;
   padding-top: 16px;
-  color: #33504a;
+  color: var(--text2);
 }
 .d-pager nav {
   display: flex;
@@ -276,7 +276,7 @@
   padding: 0 6px;
   border: 1px solid var(--line);
   border-radius: 11px;
-  background: #fff;
+  background: var(--card);
   font-weight: 600;
 }
 .d-pager button:hover:not(:disabled):not(.on) {
@@ -285,7 +285,7 @@
 }
 .d-pager button.on {
   border-color: var(--pri);
-  background: var(--pri);
+  background: var(--fill);
   color: #fff;
 }
 .d-pager .i {
@@ -312,7 +312,7 @@
   height: 26px;
   border: 0;
   border-radius: 13px;
-  background: #b9c6c3;
+  background: var(--track);
 }
 .d-switch::after {
   content: '';
@@ -327,7 +327,7 @@
   transition: transform 0.18s ease;
 }
 .d-switch[aria-checked='true'] {
-  background: var(--pri2);
+  background: var(--fill2);
 }
 .d-switch[aria-checked='true']::after {
   transform: translateX(18px);
@@ -341,8 +341,8 @@
   padding: 0 18px;
   border: 1px solid var(--line);
   border-radius: 24px;
-  background: #fff;
-  color: #566b67;
+  background: var(--card);
+  color: var(--mute);
 }
 .d-field input {
   flex: 1;
@@ -369,7 +369,7 @@
   margin-bottom: 16px;
   overflow-x: auto;
   border-radius: 18px;
-  background: #fff;
+  background: var(--card);
   box-shadow: var(--sh);
   scrollbar-width: none;
 }
@@ -441,8 +441,8 @@
 .d-chips span {
   padding: 8px 14px;
   border-radius: 16px;
-  background: #e2edfc;
-  color: #173b74;
+  background: var(--info);
+  color: var(--infot);
   font-size: 13px;
   font-weight: 600;
 }
@@ -460,7 +460,7 @@
   align-items: center;
   gap: 10px;
   margin-top: 8px;
-  color: #33504a;
+  color: var(--text2);
   overflow-wrap: anywhere;
 }
 .d-block p .i,
@@ -516,7 +516,7 @@
 .d-timeline li {
   position: relative;
   padding: 0 0 14px 30px;
-  color: #33504a;
+  color: var(--text2);
 }
 .d-timeline li::before {
   content: '';
@@ -527,7 +527,7 @@
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: var(--pri2);
+  background: var(--fill2);
 }
 .d-timeline li:not(:last-child)::after {
   content: '';
@@ -573,7 +573,7 @@
   padding: 11px 14px;
   border-radius: 12px;
   background: var(--mint);
-  color: #33504a;
+  color: var(--text2);
   font-size: 13px;
   line-height: 1.4;
 }
@@ -618,7 +618,7 @@
   width: 226px;
   margin: 10px 0 10px auto;
   padding-left: 26px;
-  border-left: 1px solid #a9cfc6;
+  border-left: 1px solid var(--mint-line2);
 }
 .d-day,
 .d-total {
@@ -643,11 +643,11 @@
   font-weight: 600;
 }
 .d-day small {
-  color: #33504a;
+  color: var(--text2);
   font-size: 13.5px;
 }
 .d-total span {
-  color: #33504a;
+  color: var(--text2);
   font-weight: 500;
 }
 .d-total small {
@@ -696,7 +696,7 @@
   font-size: 12.5px;
 }
 .d-trend.wa {
-  color: #a35a06;
+  color: var(--wat);
 }
 .d-over-main {
   display: grid;
@@ -735,7 +735,7 @@
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  background: var(--pri2);
+  background: var(--fill2);
 }
 .d-schedule time {
   font-size: 13.5px;
@@ -768,7 +768,7 @@
   align-items: center;
   padding: 20px;
   border-radius: 18px;
-  background: linear-gradient(150deg, #0c4c3f, #13705f);
+  background: linear-gradient(150deg, var(--deep), var(--deep2));
   color: #fff;
   box-shadow: var(--sh);
   text-align: center;
@@ -841,9 +841,9 @@
   gap: 12px;
   min-height: 50px;
   padding: 6px 16px;
-  border: 1px solid #dfe8e6;
+  border: 1px solid var(--line2);
   border-radius: 24px;
-  background: #fff;
+  background: var(--card);
   font-weight: 500;
   text-align: left;
 }
@@ -972,7 +972,7 @@
   gap: 6px;
   padding-left: 18px;
   border-left: 1px solid var(--line);
-  color: #33504a;
+  color: var(--text2);
 }
 .d-visit-when span {
   display: flex;
@@ -1000,9 +1000,9 @@
   justify-items: center;
   gap: 4px;
   padding: 16px 8px;
-  border: 1px solid #d7ece6;
+  border: 1px solid var(--mint-line);
   border-radius: 16px;
-  background: #eff9f6;
+  background: var(--tint);
   text-align: center;
 }
 .d-stat-grid .i {
@@ -1014,7 +1014,7 @@
   font-size: 26px;
 }
 .d-stat-grid small {
-  color: #33504a;
+  color: var(--text2);
   font-size: 13px;
 }
 .d-links {
@@ -1029,7 +1029,7 @@
   padding: 12px 16px;
   border: 1px solid transparent;
   border-radius: 14px;
-  background: #fff;
+  background: var(--card);
   box-shadow: var(--sh);
   text-align: left;
 }
@@ -1082,7 +1082,7 @@
 
 /* ---- Availability ---- */
 .d-emergency .d-head > .i {
-  color: #d92d2d;
+  color: var(--red);
 }
 .d-week {
   margin: 0 -20px -20px;
@@ -1096,7 +1096,7 @@
   padding: 10px 20px;
 }
 .d-week-head {
-  background: #eff5f4;
+  background: var(--tint);
   font-size: 13px;
   font-weight: 600;
 }
@@ -1131,7 +1131,7 @@
   padding: 6px 13px;
   border: 1px solid transparent;
   border-radius: 14px;
-  background: #ddf2eb;
+  background: var(--mint-strong);
   font-size: 13px;
   font-weight: 600;
 }
@@ -1165,7 +1165,7 @@
 }
 .d-quick-tips p {
   margin-top: 5px;
-  color: #33504a;
+  color: var(--text2);
 }
 .d-line {
   display: flex;
@@ -1179,7 +1179,7 @@
 .d-line small {
   display: block;
   margin-top: 4px;
-  color: #33504a;
+  color: var(--text2);
   font-size: 13px;
 }
 .d-message {
@@ -1191,9 +1191,9 @@
 .d-message textarea {
   width: 100%;
   padding: 12px 14px 26px;
-  border: 1px solid #cfe3dd;
+  border: 1px solid var(--line2);
   border-radius: 14px;
-  background: #fff;
+  background: var(--card);
   color: var(--ink);
   font: inherit;
   line-height: 1.5;
@@ -1217,18 +1217,18 @@
   min-width: 0;
   height: 44px;
   padding: 0 12px;
-  border: 1px solid #cfe3dd;
+  border: 1px solid var(--line2);
   border-radius: 12px;
-  background: #fff;
+  background: var(--card);
   color: var(--ink);
   font: inherit;
 }
 .d-line + .d-note {
   margin-top: 14px;
-  background: #d5ede6;
+  background: var(--mint-strong);
 }
 .d-unsaved {
-  color: #865608;
+  color: var(--wat);
   font-size: 13px;
   text-align: center;
 }
@@ -1269,7 +1269,7 @@
 }
 .d-table tbody tr:hover,
 .d-table tr.on {
-  background: #f1faf7;
+  background: var(--tint);
 }
 .d-cell-person {
   display: flex;
@@ -1359,7 +1359,7 @@
   padding: 10px 12px;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: #fff;
+  background: var(--card);
   text-align: left;
 }
 .d-mini-records button:hover {
@@ -1427,12 +1427,12 @@
   text-align: left;
 }
 .d-people-list button:hover {
-  background: #f1faf7;
+  background: var(--tint);
 }
 .d-people-list button.on {
   border-color: transparent;
   border-radius: 14px;
-  background: #d9f3ea;
+  background: var(--mint-strong);
 }
 .d-people-list span:not(.d-ava) {
   flex: 1;
@@ -1493,7 +1493,7 @@
 .d-record-meta {
   display: grid;
   gap: 4px;
-  color: #33504a;
+  color: var(--text2);
   font-size: 13px;
 }
 .d-record-meta span {
@@ -1565,7 +1565,7 @@
   display: grid;
   gap: 8px;
   margin: 12px 0 0 18px;
-  color: #33504a;
+  color: var(--text2);
   line-height: 1.5;
 }
 
@@ -1645,16 +1645,16 @@
 .d-bubble {
   min-width: 0;
   padding: 14px 18px;
-  border: 1px solid #dfeaf0;
+  border: 1px solid var(--line2);
   border-radius: 18px;
-  background: #f4f9fb;
+  background: var(--tint);
   font-size: 15px;
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
 .own .d-bubble {
   border-color: transparent;
-  background: #dcf5ec;
+  background: var(--mint-strong);
 }
 .d-bubble ul {
   display: grid;
@@ -1687,7 +1687,7 @@
   margin-bottom: 6px;
   padding: 7px 11px;
   border-radius: 10px;
-  background: #fff;
+  background: var(--card);
   font-size: 13px;
   font-weight: 600;
 }
@@ -1697,9 +1697,9 @@
   gap: 8px;
   margin: auto;
   padding: 32px 24px;
-  border: 2px dashed #b6d8d0;
+  border: 2px dashed var(--mint-line2);
   border-radius: 18px;
-  background: #f6fbfa;
+  background: var(--tint);
 }
 .d-drop:hover {
   border-color: var(--teal);
@@ -1724,9 +1724,9 @@
   gap: 10px;
   min-height: 40px;
   padding: 6px 16px;
-  border: 1px solid #dfe8e6;
+  border: 1px solid var(--line2);
   border-radius: 20px;
-  background: #fff;
+  background: var(--card);
   font-size: 13.5px;
   font-weight: 500;
   text-align: left;
@@ -1766,16 +1766,16 @@
   height: 30px;
   border: 0;
   border-radius: 50%;
-  background: #fff;
+  background: var(--card);
 }
 .d-ask {
   display: flex;
   align-items: center;
   gap: 8px;
   padding: 6px;
-  border: 1px solid #dbe6ea;
+  border: 1px solid var(--line2);
   border-radius: 32px;
-  background: #fff;
+  background: var(--card);
 }
 .d-ask:focus-within {
   border-color: var(--teal);
@@ -1804,7 +1804,7 @@
   background: var(--mint) !important;
 }
 .d-ask .d-send {
-  background: var(--pri);
+  background: var(--fill);
   color: #fff;
 }
 .d-questions {
@@ -1818,9 +1818,9 @@
   gap: 12px;
   min-height: 58px;
   padding: 8px 14px;
-  border: 1px solid #dcefe9;
+  border: 1px solid var(--mint-line);
   border-radius: 16px;
-  background: #f3fbf8;
+  background: var(--tint);
   text-align: left;
 }
 .d-questions .i {
@@ -1834,7 +1834,7 @@
   min-height: 104px;
   padding: 16px 20px;
   border-radius: 16px;
-  background: linear-gradient(120deg, #d8efe9, #e6f6f2);
+  background: linear-gradient(120deg, var(--mint-strong), var(--tint2));
 }
 .d-tip .i {
   width: 46px;
@@ -1846,7 +1846,7 @@
 }
 .d-tip p {
   margin-top: 5px;
-  color: #33504a;
+  color: var(--text2);
   line-height: 1.45;
 }
 .doc .dts {
@@ -1872,7 +1872,7 @@
   flex: none;
 }
 .d-hero-photo .d-ava {
-  border: 3px solid #fff;
+  border: 3px solid var(--card);
 }
 .d-hero-photo s {
   position: absolute;
@@ -1882,9 +1882,9 @@
   place-items: center;
   width: 28px;
   height: 28px;
-  border: 3px solid #e2f3ef;
+  border: 3px solid var(--mint-line);
   border-radius: 50%;
-  background: var(--pri2);
+  background: var(--fill2);
   color: #fff;
   text-decoration: none;
 }
@@ -1911,7 +1911,7 @@
   padding: 0 22px;
   border: 1px solid transparent;
   border-radius: 22px;
-  background: #fff;
+  background: var(--card);
   font-weight: 600;
   box-shadow: var(--sh);
 }
@@ -1954,13 +1954,13 @@
   place-items: center;
   width: 40px;
   height: 40px;
-  border: 3px solid #fff;
+  border: 3px solid var(--card);
   border-radius: 50%;
-  background: var(--pri);
+  background: var(--fill);
   color: #fff;
 }
 .d-info-photo button:hover {
-  background: var(--pri2);
+  background: var(--fill2);
 }
 .d-info-facts {
   display: grid;
@@ -2011,12 +2011,12 @@
   padding: 11px;
   border: 1.5px solid var(--line);
   border-radius: 14px;
-  background: #f1f4f4;
+  background: var(--soft);
   font-weight: 500;
 }
 .d-theme button.on {
   border-color: var(--teal);
-  background: #dff5ee;
+  background: var(--mint-strong);
 }
 .d-input {
   display: flex;
@@ -2025,9 +2025,9 @@
   height: 46px;
   margin: 8px 0 14px;
   padding: 0 14px;
-  border: 1px solid #dfe8e6;
+  border: 1px solid var(--line2);
   border-radius: 14px;
-  background: #fff;
+  background: var(--card);
 }
 .d-input:focus-within {
   border-color: var(--teal);
@@ -2093,9 +2093,9 @@
 .d-security button {
   height: 38px;
   padding: 0 16px;
-  border: 1px solid #bfe3d8;
+  border: 1px solid var(--mint-line2);
   border-radius: 19px;
-  background: #e8f7f2;
+  background: var(--tint2);
   color: var(--pri);
   font-size: 13px;
   font-weight: 600;
@@ -2116,9 +2116,9 @@
   gap: 8px;
   min-height: 72px;
   padding: 8px;
-  border: 1px solid #dfe8e6;
+  border: 1px solid var(--line2);
   border-radius: 14px;
-  background: #fff;
+  background: var(--card);
   font-weight: 500;
 }
 .d-tiles .i {
@@ -2222,7 +2222,7 @@
   height: 38px;
   border: 1px solid var(--line);
   border-radius: 50%;
-  background: #fff;
+  background: var(--card);
 }
 .d-cal-head button:hover,
 .d-cal button:hover:not(.on) {
@@ -2252,7 +2252,7 @@
   font-weight: 700;
 }
 .d-cal button.on {
-  background: var(--pri);
+  background: var(--fill);
   color: #fff;
 }
 .d-cal i {
@@ -2266,7 +2266,7 @@
   font-weight: 700;
 }
 .d-cal .on i {
-  color: #d4f5eb;
+  color: #fff;
 }
 .d-cal-day {
   margin: 16px 0 8px;
@@ -2285,7 +2285,7 @@
   padding: 8px 12px;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: #fff;
+  background: var(--card);
   text-align: left;
 }
 .d-cal-list button:hover {
@@ -2361,7 +2361,7 @@
 .d-report-summary {
   margin-top: 16px;
   padding: 16px;
-  border: 1px solid #cfe8e2;
+  border: 1px solid var(--mint-line);
   border-radius: 14px;
 }
 .d-report-summary h4 {

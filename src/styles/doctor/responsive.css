@@ -206,7 +206,7 @@
     width: 100%;
     margin: 0;
     padding: 12px 0 0;
-    border-top: 1px solid #a9cfc6;
+    border-top: 1px solid var(--mint-line2);
     border-left: 0;
   }
   .d-hero-bot {

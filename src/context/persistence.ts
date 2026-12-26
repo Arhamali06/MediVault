@@ -39,7 +39,6 @@ import { createId } from '../utils/id';
 
 /** The data all dashboards share. */
 export const CLINIC_KEY = 'medivault-clinic';
-export const THEME_KEY = 'medivault-theme';
 /** Where earlier versions kept the patient's and the doctor's separate copies. */
 const OLD_PATIENT_KEYS = ['medivault-state', 'medivault-demo-state'];
 export const DOCTOR_STORAGE_KEY = 'medivault-doctor-state';
@@ -506,13 +505,5 @@ export function removeOldData(): void {
     OLD_PATIENT_KEYS.forEach((key) => localStorage.removeItem(key));
   } catch {
     /* storage blocked: there is nothing to remove */
-  }
-}
-
-export function loadTheme(): 'light' | 'dark' {
-  try {
-    return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light';
-  } catch {
-    return 'light';
   }
 }

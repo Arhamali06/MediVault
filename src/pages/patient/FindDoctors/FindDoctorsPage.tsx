@@ -68,7 +68,10 @@ export default function FindDoctorsPage() {
 
   return (
     <>
-      <section className="hero fd" style={{ background: 'linear-gradient(90deg,#e4f5f1,#d3ece6)' }}>
+      <section
+        className="hero fd"
+        style={{ background: 'linear-gradient(90deg, var(--tint2), var(--mint2))' }}
+      >
         <div className="ci">
           <Icon name="cald" />
         </div>

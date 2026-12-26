@@ -225,7 +225,7 @@ export function Donut(props: { slices: Slice[]; value: string; caption: string }
     <div className="a-donut-row">
       <div className="a-donut">
         <svg viewBox="0 0 120 120" aria-hidden="true">
-          <circle cx="60" cy="60" r="49" fill="none" stroke="#e8efee" strokeWidth="15" />
+          <circle cx="60" cy="60" r="49" fill="none" stroke="var(--line)" strokeWidth="15" />
           {shown.map((slice) => {
             const size = share(slice.value);
             const offset = -start;

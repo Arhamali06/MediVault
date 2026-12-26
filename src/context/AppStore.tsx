@@ -34,7 +34,7 @@ import type {
 import { saveFile } from '../utils/fileStore';
 import { createId } from '../utils/id';
 import { availabilityLabel, closedReason, slotsOn, type OpenSlot } from '../utils/schedule';
-import { THEME_KEY, loadTheme } from './persistence';
+import { useTheme } from '../hooks/useTheme';
 
 export type { PatientProfile } from '../types/patient';
 
@@ -177,7 +177,7 @@ export function AppProvider({ patientId, children }: { patientId: string; childr
   const [messages, setMessages] = useState(INITIAL_CHAT);
   const [typing, setTyping] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
-  const [theme, setThemeState] = useState(loadTheme);
+  const [theme, setTheme] = useTheme();
   const replyTimer = useRef<number | null>(null);
 
   const notify = useCallback((text: string) => {
@@ -191,14 +191,6 @@ export function AppProvider({ patientId, children }: { patientId: string; childr
       notify('Changes are active for this session but could not be saved in this browser.');
     }
   }, [clinic, notify]);
-
-  useEffect(() => {
-    const onStorage = (event: StorageEvent) => {
-      if (event.key === THEME_KEY) setThemeState(event.newValue === 'dark' ? 'dark' : 'light');
-    };
-    window.addEventListener('storage', onStorage);
-    return () => window.removeEventListener('storage', onStorage);
-  }, []);
 
   /** Only what belongs to this patient. */
   const own = useMemo(() => {
@@ -252,15 +244,6 @@ export function AppProvider({ patientId, children }: { patientId: string; childr
     }),
     [patient],
   );
-
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-    try {
-      localStorage.setItem(THEME_KEY, theme);
-    } catch {
-      /* storage blocked: the theme still applies until the page is closed */
-    }
-  }, [theme]);
 
   const cancelReply = useCallback(() => {
     if (replyTimer.current !== null) window.clearTimeout(replyTimer.current);
@@ -422,7 +405,7 @@ export function AppProvider({ patientId, children }: { patientId: string; childr
       collapsed,
       toggleCollapsed: () => setCollapsed((current) => !current),
       theme,
-      setTheme: setThemeState,
+      setTheme,
       clearAllData,
     }),
     [

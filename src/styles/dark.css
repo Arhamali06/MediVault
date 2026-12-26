@@ -1,0 +1,276 @@
+/*
+ * Dark theme: what needs more than another color value (gradients, corners, pictures).
+ * The colors themselves are variables in patient/global.css and auth/tokens.css.
+ * Only on screen: printed reports stay light. Layout is never changed here.
+ */
+@media screen {
+  :root[data-theme='dark'] {
+    --chart-green: #34d399;
+    --chart-blue: #60a5fa;
+    --chart-violet: #a78bfa;
+    --chart-red: #f87171;
+    --chart-orange: #fbbf24;
+    --chart-gray: #6b8f82;
+  }
+
+  /* ---- Sidebar ---- */
+  :root[data-theme='dark'] .side {
+    border-right: 1px solid var(--line);
+  }
+  :root[data-theme='dark'] .nav a.on {
+    background: linear-gradient(90deg, #0b5d45, #084231);
+    box-shadow: none;
+  }
+  :root[data-theme='dark'] .promo {
+    background: linear-gradient(160deg, #0a2b20, #051610);
+    box-shadow: inset 0 0 0 1px #1f4438;
+  }
+  :root[data-theme='dark'] .promo b {
+    color: #fff;
+  }
+  :root[data-theme='dark'] .logo img {
+    content: url(../assets/dark/heart.png);
+  }
+
+  /* ---- Banners ---- */
+  :root[data-theme='dark'] :is(.hero, .sh, .page-settings .sb2) {
+    border: 1px solid #1f4438;
+    /* The colors of banner.jpg, so the picture has no visible edge. */
+    background: linear-gradient(100deg, #04503b, #00291f 48%, #00241b 78%, #003024) !important;
+  }
+  :root[data-theme='dark'] .hero::before {
+    width: auto;
+    aspect-ratio: 1100 / 363;
+    background: url(../assets/dark/banner.jpg) center / 100% 100% no-repeat;
+    -webkit-mask-image: linear-gradient(90deg, transparent 18%, #000 55%, #000 90%, transparent);
+    mask-image: linear-gradient(90deg, transparent 18%, #000 55%, #000 90%, transparent);
+  }
+  :root[data-theme='dark'] .fd::before {
+    right: 24px;
+  }
+  :root[data-theme='dark'] .up::before {
+    right: 196px; /* beside the upload button */
+  }
+  :root[data-theme='dark'] .d-hero:not(:has(.d-hero-side))::before {
+    right: 24px;
+  }
+  :root[data-theme='dark'] .d-hero.d-settings-hero::before {
+    right: 190px; /* beside the edit button */
+  }
+  /* Each banner drops the picture where it would start to run under the text. */
+  @media (max-width: 1345px) {
+    :root[data-theme='dark'] .hero:not(.fd, .up, .d-hero)::before {
+      display: none;
+    }
+  }
+  @media (max-width: 1300px) {
+    :root[data-theme='dark'] .hero:is(.up, .d-settings-hero)::before {
+      display: none;
+    }
+  }
+  @media (max-width: 1190px) {
+    :root[data-theme='dark'] .d-hero:has(.d-hero-side)::before {
+      display: none;
+    }
+  }
+  @media (max-width: 1090px) {
+    :root[data-theme='dark'] .hero:is(.fd, .d-hero)::before {
+      display: none;
+    }
+  }
+  :root[data-theme='dark'] .cb {
+    background: linear-gradient(100deg, #04503b, #00291f 48%, #003024);
+  }
+  :root[data-theme='dark'] .cb::before {
+    background: none;
+  }
+  :root[data-theme='dark'] .sh > svg path:first-child {
+    fill: #0b5d45;
+    stroke: #34d399;
+  }
+
+  /* ---- Cards ---- */
+  :root[data-theme='dark']
+    :is(
+      .card,
+      .stat,
+      .d-card,
+      .a-stat,
+      .d-profile,
+      .hero,
+      .ai,
+      .aic,
+      .ds,
+      .sh,
+      .promo,
+      .page-settings .sb2,
+      .mv-card
+    ) {
+    border-radius: 14px;
+  }
+  :root[data-theme='dark'] .a-stat {
+    border-color: transparent;
+    background: var(--card) padding-box;
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  :root[data-theme='dark'] :is(.d-profile, .ai, .aic, .ds) {
+    background: linear-gradient(165deg, #0d5a43, #041a13);
+    box-shadow: inset 0 0 0 1px #1f4438;
+  }
+  :root[data-theme='dark'] .modal {
+    border-radius: 14px;
+    box-shadow: 0 0 0 1px #1f4438;
+  }
+
+  /* ---- Buttons: the main action of a screen is brand green, all others are quiet ---- */
+  :root[data-theme='dark'] :is(.btn, .ba, .sv, .cf, .m-btn.primary, .tab.on, .tp.on) {
+    background: linear-gradient(90deg, #0b5d45, #084231);
+    box-shadow: inset 0 0 0 1px #1f4438;
+  }
+  :root[data-theme='dark']
+    :is(
+      .va,
+      .vb,
+      .vd,
+      .pb,
+      .vac,
+      .dt,
+      .eb,
+      .rd,
+      .cn,
+      .text-button,
+      .icon-action,
+      .profile-link,
+      .m-btn:not(.primary, .danger),
+      .pc button,
+      .qg button,
+      .sl button:not(.on),
+      .qb button,
+      .chips2 button,
+      .ai button,
+      .aic .w,
+      .hp button,
+      .d-edit,
+      .d-plain,
+      .d-outline,
+      .d-ask,
+      .d-view,
+      .d-yes,
+      .d-quick button,
+      .d-followups button,
+      .d-questions button,
+      .d-tiles button,
+      .d-links button,
+      .d-security button,
+      .a-quick button,
+      .a-tool
+    ) {
+    border-color: #1f4438;
+    background: #0b1a15;
+  }
+  /* Color is for status, badges and trends: labels are white, their icons stay green. */
+  :root[data-theme='dark']
+    :is(
+      .vd,
+      .text-button,
+      .profile-link,
+      .avl,
+      .sec a,
+      .d-link,
+      .d-outline,
+      .d-ask,
+      .d-view,
+      .d-yes,
+      .d-security button,
+      .d-tabs .on,
+      .tabbar .on,
+      .sp2,
+      .ttl,
+      .av,
+      .d-ava,
+      .a-count
+    ) {
+    color: #fff;
+  }
+  :root[data-theme='dark']
+    :is(.vd, .profile-link, .avl, .d-outline, .d-ask, .d-view, .d-yes, .d-tabs .on, .tabbar .on)
+    > svg {
+    color: #34d399;
+  }
+  :root[data-theme='dark'] :is(.d-profile p, .ai p, .aic p, .ds small) {
+    color: #fff;
+  }
+  :root[data-theme='dark']
+    .auth
+    :is(.link, .link-btn, .mv-logo__word, .auth__accent, .role__perks) {
+    color: #fff;
+  }
+  :root[data-theme='dark'] :is(.hero, .sh) .btn {
+    background: #0b1a15;
+  }
+  :root[data-theme='dark'] ::placeholder {
+    color: #9aa8a3;
+    opacity: 1;
+  }
+
+  /* ---- Badges ---- */
+  :root[data-theme='dark'] .tag:not(.w) {
+    background: var(--ok);
+    color: var(--okt);
+  }
+  :root[data-theme='dark'] :is(.a-nav-badge, .d-badge, .notification-dot) {
+    background: #f87171;
+    color: #000;
+  }
+  :root[data-theme='dark'] .d-ava.a-admin-ava {
+    background: var(--mint-deep);
+  }
+  :root[data-theme='dark'] .d-schedule li::before {
+    background: #34d399;
+  }
+  :root[data-theme='dark'] .d-star {
+    color: #fbbf24;
+  }
+
+  :root[data-theme='dark'] .m-btn.danger {
+    border-color: var(--er-line);
+    background: var(--er);
+    color: var(--ert);
+  }
+
+  /* ---- Pictures ---- */
+  :root[data-theme='dark'] .up img {
+    content: url(../assets/dark/upload.svg);
+  }
+  :root[data-theme='dark'] img[src*='empty-clipboard'] {
+    content: url(../assets/dark/clipboard.png);
+  }
+  :root[data-theme='dark'] img[src*='calendar-clock'] {
+    content: url(../assets/dark/calendar.svg);
+  }
+  :root[data-theme='dark'] .page-settings .ap2 .im {
+    content: url(../assets/dark/patient-laptop.png);
+    top: 44px;
+    right: 14px;
+    width: 172px;
+    height: 124px;
+    object-fit: contain;
+  }
+  :root[data-theme='dark'] .role__art img[src*='records-clipboard'] {
+    content: url(../assets/dark/clipboard.png);
+  }
+  :root[data-theme='dark'] .role__art img[src*='doctor'] {
+    content: url(../assets/dark/doctor.png);
+  }
+  /* The remaining pictures are a brighter turquoise than this theme. */
+  :root[data-theme='dark']
+    :is(img[src*='report-laptop'], img[src*='robot-'], .trio__icon img, .auth__points img) {
+    filter: hue-rotate(-10deg) saturate(0.8) brightness(0.9);
+  }
+  :root[data-theme='dark'] .auth__art:is([src*='hero-stethoscope'], [src*='records-clipboard']) {
+    filter: hue-rotate(-12deg) saturate(0.75) brightness(0.8);
+  }
+  :root[data-theme='dark'] .auth__art[src*='doctor'] {
+    filter: saturate(0.85) brightness(0.92);
+  }
+}

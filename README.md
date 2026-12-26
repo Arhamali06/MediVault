@@ -127,8 +127,11 @@ src/
 - The auth reset is scoped to `.auth` the same way.
 - Auth's `.btn`, `.card` and `.logo` collided with the dashboard's; the auth versions are now `.mv-btn`,
   `.mv-card`, `.mv-logo`. Every other class name was already unique to one side.
-- The dashboard's dark mode inverts the whole `<html>`. `PatientLayout` clears `data-theme` when it unmounts so
-  Login never renders inverted; the saved theme is re-applied on the next sign-in.
+- Light and dark: one saved choice (`medivault-theme`, `utils/theme.ts`) for the sign-in screens and all three
+  dashboards. Change it with the button on the sign-in screens or in Settings. Every color is a CSS variable with a
+  light and a dark value, in `styles/patient/global.css` (dashboards) and `styles/auth/tokens.css` (sign-in screens),
+  so new styles should use those variables. The dark theme's own gradients, buttons and pictures are in
+  `styles/dark.css` and `assets/dark/`. Printed reports are always light.
 
 ## Moving to Supabase
 
@@ -191,6 +194,6 @@ rewritten by script, no other line changes). Pages, components, data and `respon
 - Three auth icons (`lock`, `medical-cross`, `pill`) are provided but not referenced by any screen yet.
 - The clinic data is in `localStorage` (`medivault-clinic`) and uploaded
   files in IndexedDB (`medivault-files`, see `src/utils/fileStore.ts`); settings and chat use
-  `medivault-preferences` (one per patient), `medivault-credentials`, `medivault-theme`, `medivault-doctor-state`, `medivault-doctor-theme`, `medivault-admin-state`
-  and `medivault-admin-theme`. Older saved data
+  `medivault-preferences` (one per patient), `medivault-credentials`, `medivault-theme`, `medivault-doctor-state`
+  and `medivault-admin-state`. Older saved data
   (`medivault-state`) is moved over once. Logging out does not clear them.

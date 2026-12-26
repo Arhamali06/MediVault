@@ -225,14 +225,14 @@ export default function SharedRecordsPage() {
               </div>
               <div>
                 <b>
-                  <Icon name="clock" style={{ color: '#e9a21c' }} />
+                  <Icon name="clock" style={{ color: 'var(--chart-orange, #e9a21c)' }} />
                   {waiting}
                 </b>
                 <small>Pending Requests</small>
               </div>
               <div>
                 <b>
-                  <Icon name="clock" style={{ color: '#6b7f7b' }} />
+                  <Icon name="clock" style={{ color: 'var(--chart-gray, #6b7f7b)' }} />
                   {expiredCount}
                 </b>
                 <small>Expired Shares</small>

@@ -72,7 +72,13 @@ export default function OverviewPage() {
               <b>{records.length}</b>
             </div>
           </div>
-          <svg className="sp" viewBox="0 0 110 40" fill="none" stroke="#2aa78f" strokeWidth="1.6">
+          <svg
+            className="sp"
+            viewBox="0 0 110 40"
+            fill="none"
+            stroke="var(--chart-green, #2aa78f)"
+            strokeWidth="1.6"
+          >
             <path d="M0 34C15 34 20 26 32 28S50 36 62 24 85 12 110 10" />
           </svg>
         </div>
@@ -86,7 +92,13 @@ export default function OverviewPage() {
               <b>{upcoming.length}</b>
             </div>
           </div>
-          <svg className="sp" viewBox="0 0 110 40" fill="none" stroke="#f3b25a" strokeWidth="1.6">
+          <svg
+            className="sp"
+            viewBox="0 0 110 40"
+            fill="none"
+            stroke="var(--chart-orange, #f3b25a)"
+            strokeWidth="1.6"
+          >
             <path d="M0 36C20 36 30 30 45 32S65 36 80 24 100 18 110 18" />
           </svg>
         </div>
@@ -100,7 +112,13 @@ export default function OverviewPage() {
               <b>{previous.length}</b>
             </div>
           </div>
-          <svg className="sp" viewBox="0 0 110 40" fill="none" stroke="#2aa78f" strokeWidth="1.6">
+          <svg
+            className="sp"
+            viewBox="0 0 110 40"
+            fill="none"
+            stroke="var(--chart-green, #2aa78f)"
+            strokeWidth="1.6"
+          >
             <path d="M0 34C15 34 20 26 32 28S50 36 62 24 85 12 110 10" />
           </svg>
         </div>
@@ -114,7 +132,13 @@ export default function OverviewPage() {
               <b>{activeShares.length}</b>
             </div>
           </div>
-          <svg className="sp" viewBox="0 0 110 40" fill="none" stroke="#ef7b86" strokeWidth="1.6">
+          <svg
+            className="sp"
+            viewBox="0 0 110 40"
+            fill="none"
+            stroke="var(--chart-red, #ef7b86)"
+            strokeWidth="1.6"
+          >
             <path d="M0 36C20 36 30 30 45 32S65 36 80 26 100 18 110 14" />
           </svg>
         </div>

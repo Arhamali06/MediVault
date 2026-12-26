@@ -125,7 +125,7 @@ export default function OverviewPage() {
             </span>
           </div>
           <Sparkline
-            color="#1f9e86"
+            color="var(--chart-green, #1f9e86)"
             values={week.map((index) => bookedOn(dateKeyFromToday(index - 6)).length)}
           />
         </div>
@@ -139,7 +139,7 @@ export default function OverviewPage() {
             <span className="d-trend">↑ +{newPatients(30)} in 30 days</span>
           </div>
           <Sparkline
-            color="#2f7de1"
+            color="var(--chart-blue, #2f7de1)"
             values={week.map((index) => patients.length - newPatients((6 - index) * 5))}
           />
         </div>
@@ -155,7 +155,7 @@ export default function OverviewPage() {
             </span>
           </div>
           <Sparkline
-            color="#8b5cd6"
+            color="var(--chart-violet, #8b5cd6)"
             values={week.map(
               (index) => upcoming.filter((visit) => visit.date === dateKeyFromToday(index)).length,
             )}
@@ -177,7 +177,7 @@ export default function OverviewPage() {
             </span>
           </div>
           <Sparkline
-            color="#e8a93a"
+            color="var(--chart-orange, #e8a93a)"
             values={week.map(
               (index) => requests.filter((visit) => visit.date === dateKeyFromToday(index)).length,
             )}
@@ -290,7 +290,7 @@ export default function OverviewPage() {
               role="img"
               aria-label={`${share(completed)}% of appointments completed`}
               style={{
-                background: `conic-gradient(var(--pri2) 0 ${share(completed)}%, #2f7de1 0 ${share(completed + upcoming.length)}%, #e5484d 0)`,
+                background: `conic-gradient(var(--pri2) 0 ${share(completed)}%, var(--chart-blue, #2f7de1) 0 ${share(completed + upcoming.length)}%, var(--chart-red, #e5484d) 0)`,
               }}
             >
               <b>{share(completed)}%</b>
@@ -300,10 +300,12 @@ export default function OverviewPage() {
                 <i style={{ background: 'var(--pri2)' }} /> Completed <b>{completed}</b>
               </li>
               <li>
-                <i style={{ background: '#2f7de1' }} /> Upcoming <b>{upcoming.length}</b>
+                <i style={{ background: 'var(--chart-blue, #2f7de1)' }} /> Upcoming{' '}
+                <b>{upcoming.length}</b>
               </li>
               <li>
-                <i style={{ background: '#e5484d' }} /> Cancelled <b>{cancelled}</b>
+                <i style={{ background: 'var(--chart-red, #e5484d)' }} /> Cancelled{' '}
+                <b>{cancelled}</b>
               </li>
             </ul>
           </div>

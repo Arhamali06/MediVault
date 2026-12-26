@@ -8,6 +8,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { useTheme } from '../hooks/useTheme';
 import { adminView, type AdminView } from '../services/clinic/adminView';
 import { isClinicSaved, useClinic } from '../services/clinic/clinicStore';
 import type { AdminPreferences, AdminProfile, AdminState, AdminUser } from '../types/admin';
@@ -15,10 +16,8 @@ import type { User } from '../types/auth';
 import type { AdminNotice, AdminTopic, AuditEntry } from '../types/clinic';
 import {
   ADMIN_STORAGE_KEY,
-  ADMIN_THEME_KEY,
   DEFAULT_ADMIN_PREFERENCES,
   loadAdminState,
-  loadAdminTheme,
   parseAdminState,
 } from './adminPersistence';
 
@@ -76,7 +75,7 @@ export function AdminProvider({ user, children }: { user: User; children: ReactN
   const [state, setState] = useState(() => loadAdminState(user));
   const [modal, setModal] = useState<AdminModal | null>(null);
   const [toasts, setToasts] = useState<AdminStore['toasts']>([]);
-  const [theme, setTheme] = useState(loadAdminTheme);
+  const [theme, setTheme] = useTheme();
   /** Last JSON written to (or received from) storage, so tabs do not echo changes back and forth. */
   const lastSaved = useRef<string | null>(null);
 
@@ -104,7 +103,6 @@ export function AdminProvider({ user, children }: { user: User; children: ReactN
   // Another tab saved something: show it here too, instead of overwriting it with older data.
   useEffect(() => {
     const onStorage = (event: StorageEvent) => {
-      if (event.key === ADMIN_THEME_KEY) setTheme(event.newValue === 'dark' ? 'dark' : 'light');
       if (event.key !== ADMIN_STORAGE_KEY || !event.newValue) return;
       const next = parseAdminState(event.newValue, user);
       lastSaved.current = JSON.stringify(next);
@@ -113,15 +111,6 @@ export function AdminProvider({ user, children }: { user: User; children: ReactN
     window.addEventListener('storage', onStorage);
     return () => window.removeEventListener('storage', onStorage);
   }, [user]);
-
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-    try {
-      localStorage.setItem(ADMIN_THEME_KEY, theme);
-    } catch {
-      /* storage blocked: the theme still applies until the page is closed */
-    }
-  }, [theme]);
 
   // Must keep the same identity between renders: Modal re-runs its focus handling when it changes.
   const closeModal = useCallback(() => setModal(null), []);

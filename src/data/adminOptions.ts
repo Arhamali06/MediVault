@@ -89,12 +89,13 @@ export const AUDIT_KINDS: Record<
   'access-ended': { title: 'Record Access Ended', category: SHARING, icon: 'lock', tone: 'r' },
 };
 
-/** Chart colours, checked for contrast and colour blindness. A thing keeps its colour everywhere. */
+/** Chart colours, checked for contrast and colour blindness. A thing keeps its colour everywhere.
+ * The dark theme (styles/dark.css) sets its own through the variables. */
 export const CHART = {
-  green: '#1a8f7a',
-  blue: '#2f7de1',
-  violet: '#8b5cd6',
-  red: '#e5484d',
-  orange: '#d98a1f',
-  gray: '#8a9a97',
+  green: 'var(--chart-green, #1a8f7a)',
+  blue: 'var(--chart-blue, #2f7de1)',
+  violet: 'var(--chart-violet, #8b5cd6)',
+  red: 'var(--chart-red, #e5484d)',
+  orange: 'var(--chart-orange, #d98a1f)',
+  gray: 'var(--chart-gray, #8a9a97)',
 } as const;

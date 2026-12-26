@@ -60,7 +60,7 @@
   padding: 4px 0;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: #fff;
+  background: var(--card);
   color: var(--ink);
   box-shadow: 0 12px 32px rgba(20, 60, 52, 0.16);
   scrollbar-width: none;
@@ -119,7 +119,7 @@
 }
 .dropdown-option:hover,
 .dropdown-option.active {
-  background: #eff9f6;
+  background: var(--tint);
   color: var(--pri2);
 }
 .dropdown-option .i {
@@ -141,7 +141,7 @@
   padding: 0 12px;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: #fff;
+  background: var(--card);
 }
 .dropdown-modal .dropdown-trigger {
   min-height: 42px;

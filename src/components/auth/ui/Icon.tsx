@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 export type IconName =
   | 'user' | 'mail' | 'phone' | 'calendar' | 'gender' | 'drop' | 'pin' | 'lock' | 'stethoscope'
   | 'idCard' | 'cap' | 'bag' | 'building' | 'eye' | 'eyeOff' | 'chevron' | 'userPlus' | 'info'
-  | 'arrowRight' | 'arrowLeft' | 'check' | 'people' | 'doctor' | 'clock' | 'alert';
+  | 'arrowRight' | 'arrowLeft' | 'check' | 'people' | 'doctor' | 'clock' | 'alert' | 'sun' | 'moon';
 
 const PATHS: Record<IconName, ReactNode> = {
   user: <><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6z" /></>,
@@ -30,6 +30,8 @@ const PATHS: Record<IconName, ReactNode> = {
   people: <><circle cx="9" cy="8" r="3.6" /><path d="M2.5 20c0-3.8 2.9-6 6.5-6s6.5 2.2 6.5 6z" /><path d="M16.5 5.5a3 3 0 0 1 0 5.6M18 14.2c2.4.6 3.9 2.4 3.9 5.8" /></>,
   doctor: <><circle cx="12" cy="7" r="4" /><path d="M5 21v-3a5 5 0 0 1 14 0v3M9 15l3 4 3-4" /></>,
   clock: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3.5 2" /></>,
+  sun: <><circle cx="12" cy="12" r="4" /><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4" /></>,
+  moon: <path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z" />,
   alert: <><circle cx="12" cy="12" r="10" /><path d="M12 7v6M12 16.5v.5" /></>,
 };
 

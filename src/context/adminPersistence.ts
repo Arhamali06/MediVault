@@ -3,7 +3,6 @@ import type { AdminPreferences, AdminState } from '../types/admin';
 import { readEntry, readFields, readRaw } from './persistence';
 
 export const ADMIN_STORAGE_KEY = 'medivault-admin-state';
-export const ADMIN_THEME_KEY = 'medivault-admin-theme';
 
 export const ROWS_PER_PAGE = [10, 20, 50];
 
@@ -38,6 +37,3 @@ export function parseAdminState(raw: string | null, user: User): AdminState {
 
 export const loadAdminState = (user: User): AdminState =>
   parseAdminState(readRaw(ADMIN_STORAGE_KEY), user);
-
-export const loadAdminTheme = (): 'light' | 'dark' =>
-  readRaw(ADMIN_THEME_KEY) === 'dark' ? 'dark' : 'light';

@@ -8,13 +8,13 @@
 .steps { display: grid; gap: 14px; margin: 24px 0; }
 .steps__item { display: flex; align-items: center; gap: 14px; padding: 14px 16px; font-size: 0.9rem; line-height: 1.4; color: var(--mv-ink-soft); border: 1.5px solid var(--mv-border); border-radius: 16px; }
 .steps__item strong { display: block; font-size: 1rem; color: var(--mv-ink); }
-.steps__icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: #eef3f3; color: var(--mv-ink-soft); }
-.steps__item.is-done .steps__icon { background: var(--mv-teal-700); color: #fff; }
+.steps__icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--mv-soft); color: var(--mv-ink-soft); }
+.steps__item.is-done .steps__icon { background: var(--mv-fill); color: #fff; }
 .steps__item.is-current { background: var(--mv-teal-50); border-color: var(--mv-teal-500); }
 .steps__item.is-current .steps__icon { background: var(--mv-teal-100); color: var(--mv-teal-700); }
 
 /* Recovery screen (components/ErrorBoundary.tsx). Can appear on any page, so it styles itself. */
-.crash { display: grid; align-content: center; justify-items: center; gap: 14px; min-height: 100vh; padding: 24px; box-sizing: border-box; font-family: var(--mv-font); text-align: center; color: var(--mv-ink); background: #f4fffc; }
+.crash { display: grid; align-content: center; justify-items: center; gap: 14px; min-height: 100vh; padding: 24px; box-sizing: border-box; font-family: var(--mv-font); text-align: center; color: var(--mv-ink); background: var(--mv-bg); }
 .crash h1, .crash p { margin: 0; }
 .crash p { max-width: 460px; line-height: 1.5; color: var(--mv-ink-soft); }
 .crash div { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 8px; }
