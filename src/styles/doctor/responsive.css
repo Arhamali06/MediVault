@@ -408,3 +408,10 @@
     display: none;
   }
 }
+
+/* No room for the trend line beside the text on a phone. */
+@media (max-width: 640px) {
+  .doc-overview .stat svg.sp {
+    display: none;
+  }
+}

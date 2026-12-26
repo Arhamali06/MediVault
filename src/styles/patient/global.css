@@ -59,15 +59,16 @@
   :root[data-theme='dark'] {
     color-scheme: dark;
     scrollbar-color: var(--track) transparent;
-    --pri: #34d399;
+    /* Text levels: soft white headings, sage body, dimmer sage details, two greens for accents. */
+    --pri: #7ddcb9;
     --pri2: #34d399;
     --teal: #34d399;
     --mint: #092018;
     --mint2: #092018;
     --bg: #000;
     --card: #030806;
-    --ink: #ffffff;
-    --mute: #ffffff;
+    --ink: #eef7f3;
+    --mute: #84ad9d;
     --line: #15302a;
     --ok: #092018;
     --okt: #34d399;
@@ -88,7 +89,7 @@
     --soft: #07120e;
     --soft2: #0b1a15;
     --track: #1f4438;
-    --text2: #ffffff;
+    --text2: #a3cfbd;
     --line2: #1f4438;
     --mint-line: #15302a;
     --mint-line2: #1f4438;
@@ -525,7 +526,7 @@ svg.i {
 /* grid */
 .grid {
   display: grid;
-  grid-template-columns: 1.32fr 1fr;
+  grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr);
   gap: 20px;
   margin-bottom: 20px;
 }
@@ -1267,7 +1268,7 @@ svg.i {
 }
 .g4 {
   display: grid;
-  grid-template-columns: 1fr 430px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 430px);
   gap: 18px;
   align-items: start;
 }

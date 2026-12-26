@@ -168,48 +168,58 @@
     border-color: #1f4438;
     background: #0b1a15;
   }
-  /* Color is for status, badges and trends: labels are white, their icons stay green. */
-  :root[data-theme='dark']
-    :is(
-      .vd,
-      .text-button,
-      .profile-link,
-      .avl,
-      .sec a,
-      .d-link,
-      .d-outline,
-      .d-ask,
-      .d-view,
-      .d-yes,
-      .d-security button,
-      .d-tabs .on,
-      .tabbar .on,
-      .sp2,
-      .ttl,
-      .av,
-      .d-ava,
-      .a-count
-    ) {
-    color: #fff;
+  /* ---- Text: white for names, numbers and page titles, light mint for the parts around them ---- */
+  :root[data-theme='dark'] :is(.app, .modal) h3,
+  :root[data-theme='dark'] .modal :is(h2, legend),
+  :root[data-theme='dark'] .m-field,
+  :root[data-theme='dark'] .auth :is(.mv-card__title, .field__label, .role__title) {
+    color: #b4efd6;
   }
-  :root[data-theme='dark']
-    :is(.vd, .profile-link, .avl, .d-outline, .d-ask, .d-view, .d-yes, .d-tabs .on, .tabbar .on)
-    > svg {
+  :root[data-theme='dark'] .auth__lead,
+  :root[data-theme='dark'] .nav a:not(.on) {
+    color: #c9e6db;
+  }
+  :root[data-theme='dark'] .nav a:not(.on) > svg {
     color: #34d399;
   }
-  :root[data-theme='dark'] :is(.d-profile p, .ai p, .aic p, .ds small) {
-    color: #fff;
-  }
   :root[data-theme='dark']
-    .auth
-    :is(.link, .link-btn, .mv-logo__word, .auth__accent, .role__perks) {
-    color: #fff;
+    :is(
+      .va,
+      .vb,
+      .pb,
+      .eb,
+      .cn,
+      .pc button,
+      .qg button,
+      .qb button,
+      .sl button:not(.on),
+      .chips2 button
+    ),
+  :root[data-theme='dark']
+    :is(
+      .d-edit,
+      .d-plain,
+      .d-quick button,
+      .d-followups button,
+      .d-questions button,
+      .a-quick button
+    ) {
+    color: #c9e6db;
+  }
+  /* On the green surfaces the text levels are lighter, so they stay readable. */
+  :root[data-theme='dark']
+    :is(.hero, .sh, .page-settings .sb2, .cb, .d-profile, .ai, .aic, .ds, .promo) {
+    --text2: #c9e6db;
+    --mute: #b4d8ca;
+  }
+  :root[data-theme='dark'] :is(.d-profile p, .ai p, .aic p, .ds small) {
+    color: #c9e6db;
   }
   :root[data-theme='dark'] :is(.hero, .sh) .btn {
     background: #0b1a15;
   }
   :root[data-theme='dark'] ::placeholder {
-    color: #9aa8a3;
+    color: #84a095;
     opacity: 1;
   }
 

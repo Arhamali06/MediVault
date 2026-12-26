@@ -6,7 +6,7 @@
   --mv-teal-800: #0e7568;
   --mv-teal-700: #0f7b6c;
   --mv-teal-600: #0b7d6c;
-  --mv-teal-accent: #0f9c85;
+  --mv-teal-accent: #0b6f61;
   --mv-teal-500: #19c3a6;
   --mv-teal-200: #bff0e5;
   --mv-teal-100: #dff8f2;
@@ -38,11 +38,11 @@
 @media screen {
   :root[data-theme='dark'] {
     color-scheme: dark;
-    --mv-ink: #ffffff;
-    --mv-ink-soft: #ffffff;
-    --mv-placeholder: #9aa8a3;
-    --mv-teal-900: #34d399;
-    --mv-teal-800: #34d399;
+    --mv-ink: #eef7f3;
+    --mv-ink-soft: #93bfad;
+    --mv-placeholder: #84a095;
+    --mv-teal-900: #7ddcb9;
+    --mv-teal-800: #7ddcb9;
     --mv-teal-700: #34d399;
     --mv-teal-600: #34d399;
     --mv-teal-accent: #34d399;

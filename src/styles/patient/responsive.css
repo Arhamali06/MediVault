@@ -642,6 +642,54 @@
   }
 }
 
+/* Appointments: the doctor's name needs the width, so the date, status and buttons go on their own line. */
+@media (max-width: 1560px) {
+  .app .appointment-overview {
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
+    gap: 6px 14px;
+  }
+  .app .appointment-overview img {
+    grid-row: 1 / span 2;
+  }
+  .app .appointment-overview .d {
+    grid-column: 2 / span 2;
+  }
+  .app .appointment-overview .m {
+    grid-row: 2;
+  }
+}
+@media (min-width: 641px) and (max-width: 1560px) {
+  .app .ac {
+    grid-template-columns: 96px 120px minmax(0, 1fr);
+  }
+  .app .ac .rt {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+}
+@media (max-width: 1260px) {
+  .app .g4 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 1200px) {
+  .app .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (min-width: 641px) {
+  .app .tbar {
+    flex-wrap: wrap;
+  }
+  .app .tbar > button {
+    white-space: nowrap;
+  }
+}
+
 /* AI Assistant greeting: grow with the text instead of cutting it off. */
 @media (max-width: 640px) {
   .app .cb {
