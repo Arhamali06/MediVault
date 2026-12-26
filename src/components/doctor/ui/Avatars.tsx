@@ -1,6 +1,7 @@
-import { doctorImages, patientPhotos } from '../../../assets/doctor';
+import { patientPhotos } from '../../../assets/doctor';
 import { useDoctor } from '../../../context/DoctorStore';
 import type { DoctorPatient } from '../../../types/doctor';
+import { doctorPhoto } from '../../../utils/doctorPhoto';
 import { getInitials } from '../../../utils/initials';
 
 /** A patient's photo, or their initials when there is none. Decorative: the name is always beside it. */
@@ -21,7 +22,7 @@ export function DoctorPhoto({ size, className = '' }: { size?: number; className
   return (
     <img
       className={`d-ava ${className}`.trim()}
-      src={profile.photo || doctorImages.ahmed}
+      src={doctorPhoto(profile)}
       alt=""
       style={size ? { width: size, height: size } : undefined}
     />

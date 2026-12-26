@@ -2,10 +2,11 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Icon } from '../../../components/patient/icons/Icon';
 import { Dropdown } from '../../../components/patient/ui/Dropdown';
-import { images } from '../../../assets';
+import { VerificationBadge } from '../../../components/patient/ui/VerificationBadge';
 import { useApp } from '../../../context/AppStore';
 import './FindDoctorsPage.css';
 import { PATIENT_ROUTES } from '../../../routes/paths';
+import { doctorPhoto } from '../../../utils/doctorPhoto';
 
 export default function FindDoctorsPage() {
   const { doctors, savedDoctorIds: saved, toggleSavedDoctor, openModal, notify } = useApp();
@@ -28,7 +29,9 @@ export default function FindDoctorsPage() {
       .filter(
         (doctor) =>
           !term ||
-          `${doctor.name} ${doctor.specialty} ${doctor.hospital}`.toLowerCase().includes(term),
+          `${doctor.name} ${doctor.specialty} ${doctor.hospital} ${doctor.qualifications}`
+            .toLowerCase()
+            .includes(term),
       )
       .filter((doctor) => specialty === 'All Specializations' || doctor.specialty === specialty)
       .filter((doctor) => hospital === 'Any Hospital' || doctor.hospital === hospital)
@@ -64,7 +67,7 @@ export default function FindDoctorsPage() {
         </div>
         <div>
           <b>Your Health, Our Priority</b>
-          <p>Browse available doctors. Appointment availability is not clinic-verified.</p>
+          <p>Browse doctors, compare their qualifications and request an appointment.</p>
         </div>
       </section>
       <section className="fb doctor-filters">
@@ -154,11 +157,12 @@ export default function FindDoctorsPage() {
             </button>
             <div className="tp2">
               <div className="pa">
-                <img src={images[doctor.avatar]} alt="" />
+                <img src={doctorPhoto(doctor)} alt="" />
               </div>
               <div>
                 <div className="nm">{doctor.name}</div>
                 <div className="sp2">{doctor.specialty}</div>
+                <div className="mi">{doctor.qualifications}</div>
                 <div className="mi">
                   <Icon name="bld" />
                   {doctor.hospital}
@@ -166,7 +170,7 @@ export default function FindDoctorsPage() {
                 <div className="mi">
                   <span className="doctor-rating">★ {doctor.rating}</span>
                   <span>
-                    <Icon name="clock" /> {doctor.experience}+ years
+                    <Icon name="clock" /> {doctor.experience} years
                   </span>
                 </div>
               </div>
@@ -176,6 +180,7 @@ export default function FindDoctorsPage() {
                 Consultation:{' '}
                 {doctor.fee === null ? 'Fee not listed' : `Rs. ${doctor.fee.toLocaleString()}`}
               </span>
+              <VerificationBadge status={doctor.verification} />
             </div>
             <div className="ft">
               <span className="avl">
@@ -191,6 +196,7 @@ export default function FindDoctorsPage() {
                 </button>
                 <button
                   className="ba action-button"
+                  disabled={doctor.verification !== 'Verified'}
                   onClick={() =>
                     navigate(
                       `${PATIENT_ROUTES.appointments}?doctor=${encodeURIComponent(doctor.id)}&booking=1`,

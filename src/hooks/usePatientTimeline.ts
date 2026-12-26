@@ -1,7 +1,7 @@
 import { useDoctor } from '../context/DoctorStore';
 import { statusOf } from '../utils/schedule';
 
-/** What happened with one patient, newest first: records added and appointments completed. */
+/** What happened with one patient, newest first: shared records and completed appointments. */
 export function usePatientTimeline(patientId: string) {
   const { records, visits } = useDoctor();
   return [
@@ -9,9 +9,8 @@ export function usePatientTimeline(patientId: string) {
       .filter((record) => record.patientId === patientId)
       .map((record) => ({
         id: record.id,
-        date: record.date,
-        text:
-          record.category === 'Prescription' ? 'Prescription added' : `${record.title} uploaded`,
+        date: record.recordDate,
+        text: record.category === 'Prescriptions' ? 'Prescription added' : record.title,
       })),
     ...visits
       .filter((visit) => visit.patientId === patientId && statusOf(visit) === 'Completed')

@@ -77,7 +77,7 @@ export default function AppointmentsPage() {
         <section className="d-side-grid">
           {showAll ? (
             <AllAppointments
-              pendingOnly={params.get('status') === 'Pending'}
+              pendingOnly={params.get('status') === 'Requested'}
               onBack={() => show({})}
             />
           ) : (
@@ -108,6 +108,7 @@ function VisitRow({ visit, children }: { visit: Visit; children: ReactNode }) {
         <span>
           <Icon name="steth" /> {visit.type}
         </span>
+        {visit.reason && <span className="d-reason">Reason: {visit.reason}</span>}
       </div>
       <VisitStatusTag visit={visit} />
       <div className="d-visit-actions">{children}</div>
@@ -115,7 +116,7 @@ function VisitRow({ visit, children }: { visit: Visit; children: ReactNode }) {
   );
 }
 
-function Lists({ onAll }: { onAll: (status?: 'Pending') => void }) {
+function Lists({ onAll }: { onAll: (status?: 'Requested') => void }) {
   const { visits, patientById, openModal } = useDoctor();
   const { approve, reject, menuFor } = useVisitActions();
   const requests = visits.filter(isOpenRequest).sort(byTime);
@@ -130,7 +131,7 @@ function Lists({ onAll }: { onAll: (status?: 'Pending') => void }) {
           title="Appointment Requests"
           text="Review and respond to new appointment requests."
         >
-          <button type="button" className="va" onClick={() => onAll('Pending')}>
+          <button type="button" className="va" onClick={() => onAll('Requested')}>
             View All <Icon name="arr" />
           </button>
         </CardHead>
@@ -139,7 +140,7 @@ function Lists({ onAll }: { onAll: (status?: 'Pending') => void }) {
             {requests.slice(0, PREVIEW_ROWS).map((visit) => (
               <VisitRow key={visit.id} visit={visit}>
                 <button type="button" className="d-yes" onClick={() => approve(visit)}>
-                  <Icon name="check" /> Approve
+                  <Icon name="check" /> Accept
                 </button>
                 <button type="button" className="d-no" onClick={() => reject(visit)}>
                   <Icon name="close" /> Reject
@@ -187,7 +188,7 @@ function Side({ onAvailability }: { onAvailability: () => void }) {
   const count = (status: string) => visits.filter((visit) => statusOf(visit) === status).length;
   const completed = count('Completed');
   const upcoming = count('Confirmed');
-  const pending = count('Pending');
+  const pending = count('Requested');
   const away = availability.unavailableOn === todayKey();
 
   const toggleToday = () => {
@@ -232,7 +233,7 @@ function Side({ onAvailability }: { onAvailability: () => void }) {
           <div>
             <Icon name="hg" />
             <b>{pending}</b>
-            <small>Pending</small>
+            <small>Requested</small>
           </div>
         </div>
       </div>

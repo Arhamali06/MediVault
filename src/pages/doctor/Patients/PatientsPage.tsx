@@ -24,7 +24,7 @@ const ALL_CONDITIONS = 'All Conditions';
 export default function PatientsPage() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
-  const { patients, visits, patientById, savePatient, openModal, notify } = useDoctor();
+  const { patients, visits, saveNote, openModal, notify } = useDoctor();
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState(ALL_PATIENTS);
   const [condition, setCondition] = useState(ALL_CONDITIONS);
@@ -38,7 +38,9 @@ export default function PatientsPage() {
       `${patient.name} ${patient.pid} ${patient.conditions.join(' ')}`.toLowerCase().includes(term),
   );
   const { current, rows } = paginate(matching, page, PAGE_SIZE);
-  const selected = patientById(params.get('patient') ?? '') ?? rows[0];
+  // Only My Patients: an id of anybody else in the address is ignored.
+  const requested = params.get('patient');
+  const selected = patients.find((patient) => patient.id === requested) ?? rows[0];
   const conditions = [...new Set(patients.flatMap((patient) => patient.conditions))].sort();
 
   const select = (patient: DoctorPatient) => {
@@ -68,7 +70,7 @@ export default function PatientsPage() {
         onSelect: () => openModal({ kind: 'book', patientId: patient.id }),
       },
       {
-        label: 'Edit details',
+        label: 'Edit my notes',
         icon: 'pen',
         onSelect: () => openModal({ kind: 'patient-form', id: patient.id }),
       },
@@ -76,8 +78,10 @@ export default function PatientsPage() {
         label: `Mark as ${nextStatus.toLowerCase()}`,
         icon: nextStatus === 'Active' ? 'okc' : 'ban',
         onSelect: () => {
-          savePatient({ ...patient, status: nextStatus }, patient.id);
-          notify(`${patient.name} is now ${nextStatus.toLowerCase()}.`);
+          notify(
+            saveNote(patient.id, { status: nextStatus }) ??
+              `${patient.name} is now ${nextStatus.toLowerCase()}.`,
+          );
         },
       },
     ];
@@ -89,7 +93,7 @@ export default function PatientsPage() {
         heading
         icon={<BannerIcon name="users" />}
         title="My Patients"
-        text="View and manage your patients."
+        text="People whose appointment request you accepted."
       >
         <div className="d-total">
           <Icon name="users" />
@@ -129,9 +133,6 @@ export default function PatientsPage() {
             onChange={(value) => filter(() => setCondition(value))}
           />
         </div>
-        <button type="button" className="btn" onClick={() => openModal({ kind: 'patient-form' })}>
-          <Icon name="plus" /> Add Patient
-        </button>
       </section>
 
       <section className="d-side-grid wide-side">
@@ -165,7 +166,7 @@ export default function PatientsPage() {
                       <td data-label="Age / Gender">
                         {ageOf(patient.dateOfBirth)} • {patient.gender}
                       </td>
-                      <td data-label="Last visit">{formatDay(lastVisitOf(patient, visits))}</td>
+                      <td data-label="Last visit">{formatDay(lastVisitOf(patient.id, visits))}</td>
                       <td data-label="Next appointment">
                         {next ? (
                           <>
@@ -198,7 +199,13 @@ export default function PatientsPage() {
             </table>
           </div>
           {!rows.length && (
-            <EmptyState text="No patients match these filters.">
+            <EmptyState
+              text={
+                patients.length
+                  ? 'No patients match these filters.'
+                  : 'No patients yet. Accept an appointment request to add the first one.'
+              }
+            >
               <button
                 type="button"
                 className="va"

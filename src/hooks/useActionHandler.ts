@@ -59,7 +59,7 @@ export function useActionHandler() {
           const rows = [
             'Title,Provider,Date,Category,Status',
             ...app.records.map(
-              (r) => `"${r.title}","${r.provider}",${r.date},${r.category},${r.status}`,
+              (r) => `"${r.title}","${r.provider}",${r.recordDate},${r.category},${r.status}`,
             ),
           ];
           const link = document.createElement('a');

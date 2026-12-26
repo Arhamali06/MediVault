@@ -1,24 +1,35 @@
 import { useState, type FormEvent } from 'react';
 import { useDoctor } from '../../../context/DoctorStore';
-import { EXPERIENCE_OPTIONS, SPECIALIZATION_OPTIONS, toOptions } from '../../../data/doctorOptions';
-import type { DoctorProfile } from '../../../types/doctor';
+import {
+  MAX_EXPERIENCE,
+  SPECIALIZATION_OPTIONS,
+  experienceProblem,
+  toOptions,
+} from '../../../data/doctorOptions';
 import * as rule from '../../../utils/validation/rules';
 import { Dropdown } from '../../patient/ui/Dropdown';
 import { Modal } from '../../patient/ui/Modal';
+import { VerificationBadge } from '../../patient/ui/VerificationBadge';
 
+type TextField =
+  'name' | 'qualifications' | 'email' | 'phone' | 'licenseNumber' | 'address' | 'hospital';
+
+/** The public profile. The verification status is shown, but only an Admin can change it. */
 export function ProfileModal() {
   const { profile, saveProfile, closeModal, notify } = useDoctor();
-  const [form, setForm] = useState<DoctorProfile>(profile);
+  const [form, setForm] = useState({ ...profile, experience: String(profile.experience) });
   const [error, setError] = useState('');
-  const set = (key: keyof DoctorProfile, value: string) => {
-    setForm((current) => ({ ...current, [key]: value }));
+  const set = (changes: Partial<typeof form>) => {
+    setForm((current) => ({ ...current, ...changes }));
     setError('');
   };
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
     const problem =
-      rule.fullName(form.fullName) ??
+      rule.fullName(form.name) ??
+      rule.required(form.qualifications, 'Qualifications') ??
+      experienceProblem(form.experience) ??
       rule.email(form.email) ??
       rule.phone(form.phone) ??
       rule.licenseNumber(form.licenseNumber) ??
@@ -28,13 +39,15 @@ export function ProfileModal() {
       setError(problem);
       return;
     }
-    const fullName = form.fullName.trim();
+    const name = form.name.trim();
     saveProfile({
-      fullName,
+      name,
       // The display name follows the full name until the doctor chooses a different one.
-      displayName: profile.displayName === profile.fullName ? fullName : profile.displayName,
-      specialization: form.specialization,
-      experience: form.experience,
+      displayName: profile.displayName === profile.name ? name : profile.displayName,
+      specialty: form.specialty,
+      qualifications: form.qualifications.trim(),
+      experience: Number(form.experience),
+      about: form.about.trim(),
       email: form.email.trim(),
       phone: form.phone.trim(),
       licenseNumber: form.licenseNumber.trim(),
@@ -45,37 +58,56 @@ export function ProfileModal() {
     notify('Profile updated.');
   };
 
-  const input = (
-    key: 'fullName' | 'email' | 'phone' | 'licenseNumber' | 'address' | 'hospital',
-    label: string,
-    type = 'text',
-  ) => (
+  const input = (key: TextField, label: string, type = 'text') => (
     <label className="m-field">
       {label}
-      <input type={type} value={form[key]} onChange={(event) => set(key, event.target.value)} />
-    </label>
-  );
-  const select = (key: 'specialization' | 'experience', label: string, values: string[]) => (
-    <div className="m-field">
-      <span>{label}</span>
-      <Dropdown
-        className="dropdown-modal"
-        ariaLabel={label}
+      <input
+        type={type}
         value={form[key]}
-        options={toOptions(values, form[key])}
-        onChange={(value) => set(key, value)}
+        onChange={(event) => set({ [key]: event.target.value })}
       />
-    </div>
+    </label>
   );
 
   return (
     <Modal title="Edit profile" onClose={closeModal}>
       <form onSubmit={submit} noValidate>
-        {input('fullName', 'Full name')}
+        <p className="d-note">
+          <VerificationBadge status={profile.verification} /> Decided by an administrator.
+        </p>
+        {input('name', 'Full name')}
+        {input('qualifications', 'Qualifications')}
         <div className="d-two">
-          {select('specialization', 'Specialization', SPECIALIZATION_OPTIONS)}
-          {select('experience', 'Experience', EXPERIENCE_OPTIONS)}
+          <div className="m-field">
+            <span>Specialization</span>
+            <Dropdown
+              className="dropdown-modal"
+              ariaLabel="Specialization"
+              value={form.specialty}
+              options={toOptions(SPECIALIZATION_OPTIONS, form.specialty)}
+              onChange={(specialty) => set({ specialty })}
+            />
+          </div>
+          <label className="m-field">
+            Years of experience
+            <input
+              type="number"
+              min={0}
+              max={MAX_EXPERIENCE}
+              value={form.experience}
+              onChange={(event) => set({ experience: event.target.value })}
+            />
+          </label>
         </div>
+        <label className="m-field">
+          Professional details
+          <textarea
+            rows={3}
+            maxLength={400}
+            value={form.about}
+            onChange={(event) => set({ about: event.target.value })}
+          />
+        </label>
         <div className="d-two">
           {input('phone', 'Phone number', 'tel')}
           {input('email', 'Email address', 'email')}

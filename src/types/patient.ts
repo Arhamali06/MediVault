@@ -1,37 +1,15 @@
-import type { MedicalRecord } from '../data/mockData';
+import type { Appointment, ClinicDoctor, RecordShare } from './clinic';
 
-export type AppointmentStatus = 'Confirmed' | 'Cancelled';
+type DoctorLabel = { doctorName: string; specialty: string; hospital: string };
 
-export interface Appointment {
-  id: string;
-  doctorId: string;
-  doctorName: string;
-  specialty: string;
-  hospital: string;
-  date: string;
-  time: string;
-  fee: number | null;
-  status: AppointmentStatus;
-}
+/** An appointment with the doctor's current details filled in. */
+export type AppointmentView = Appointment & DoctorLabel;
+/** A sharing permission with the doctor's current details filled in. */
+export type SharedAccess = RecordShare & DoctorLabel;
 
-export interface SharedAccess {
-  id: string;
-  doctorId: string;
-  doctorName: string;
-  specialty: string;
-  hospital: string;
-  recordIds: string[];
-  permission: 'View Only' | 'View and Download';
-  expiresAt: string;
-  createdAt: string;
-  status: 'Active' | 'Revoked';
-}
-
-export interface Notification {
-  id: string;
-  text: string;
-  createdAt: string;
-  read: boolean;
+export interface DoctorListing extends ClinicDoctor {
+  /** First day with a free slot: "Today", "Tomorrow", "In 3 Days" or "Fully booked". */
+  availability: string;
 }
 
 export interface PatientProfile {
@@ -43,14 +21,4 @@ export interface PatientProfile {
   gender: string;
   bloodGroup: string;
   address: string;
-}
-
-/** Everything the dashboard keeps in localStorage. */
-export interface PersistedState {
-  records: MedicalRecord[];
-  appointments: Appointment[];
-  shares: SharedAccess[];
-  profile: PatientProfile;
-  notifications: Notification[];
-  savedDoctorIds: string[];
 }

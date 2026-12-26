@@ -55,23 +55,37 @@ export function VisitModal({ id }: { id: string }) {
         <dd>{visitRange(visit)}</dd>
         <dt>Visit type</dt>
         <dd>{visit.type}</dd>
-        <dt>Phone</dt>
-        <dd>{patient.phone}</dd>
-        <dt>Conditions</dt>
-        <dd>{patient.conditions.join(', ') || 'None recorded'}</dd>
+        <dt>Reason</dt>
+        <dd>{visit.reason || 'Not provided'}</dd>
+        {patient.since && (
+          <>
+            <dt>Phone</dt>
+            <dd>{patient.phone || '-'}</dd>
+            <dt>Conditions</dt>
+            <dd>{patient.conditions.join(', ') || 'None recorded'}</dd>
+          </>
+        )}
       </dl>
+      {!patient.since && (
+        <p className="d-note">
+          <Icon name="info" />
+          Not one of your patients yet. Accepting a request adds them to My Patients.
+        </p>
+      )}
       <div className="m-actions d-wrap">
-        <button
-          type="button"
-          className="m-btn"
-          onClick={() => {
-            closeModal();
-            navigate(`${DOCTOR_ROUTES.records}?patient=${encodeURIComponent(patient.id)}`);
-          }}
-        >
-          View records
-        </button>
-        {(status === 'Confirmed' || status === 'Pending') && (
+        {patient.since && (
+          <button
+            type="button"
+            className="m-btn"
+            onClick={() => {
+              closeModal();
+              navigate(`${DOCTOR_ROUTES.records}?patient=${encodeURIComponent(patient.id)}`);
+            }}
+          >
+            Shared records
+          </button>
+        )}
+        {(status === 'Confirmed' || status === 'Requested') && (
           <button
             type="button"
             className="m-btn"
@@ -85,7 +99,7 @@ export function VisitModal({ id }: { id: string }) {
             Cancel appointment
           </button>
         )}
-        {status === 'Pending' && (
+        {status === 'Requested' && (
           <>
             <button type="button" className="m-btn danger" onClick={() => reject(visit)}>
               Reject
@@ -98,7 +112,7 @@ export function VisitModal({ id }: { id: string }) {
                 approve(visit);
               }}
             >
-              Approve
+              Accept
             </button>
           </>
         )}
@@ -165,11 +179,12 @@ export function BookModal({ patientId = '', date = '' }: { patientId?: string; d
     date: date || firstOpenDay(availability, visits),
     time: '',
   }));
+  const [reason, setReason] = useState('');
   const [error, setError] = useState('');
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    const problem = bookVisit(patient, slot.date, slot.time, type);
+    const problem = bookVisit({ patientId: patient, ...slot, type, reason });
     if (problem) {
       setError(problem);
       return;
@@ -207,6 +222,17 @@ export function BookModal({ patientId = '', date = '' }: { patientId?: string; d
             onChange={(value) => setType(value as VisitType)}
           />
         </div>
+        <label className="m-field">
+          Reason for appointment
+          <input
+            maxLength={300}
+            value={reason}
+            onChange={(event) => {
+              setReason(event.target.value);
+              setError('');
+            }}
+          />
+        </label>
         <SlotPicker
           {...slot}
           onChange={(nextDate, time) => {
@@ -256,7 +282,7 @@ export function RescheduleModal({ id }: { id: string }) {
         <p className="d-note">
           <Icon name="info" />
           {patientById(visit.patientId)?.name}, currently {formatDay(visit.date)} at {visit.time}.
-          {visit.status === 'Pending' && ' Choosing a new time also confirms the request.'}
+          {visit.status === 'Requested' && ' Choosing a new time also confirms the request.'}
         </p>
         <SlotPicker
           {...slot}

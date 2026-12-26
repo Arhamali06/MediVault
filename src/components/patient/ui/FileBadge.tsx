@@ -1,4 +1,4 @@
-import type { FileType } from '../../../data/mockData';
+import type { FileType } from '../../../types/clinic';
 
 const COLORS: Record<FileType, { main: string; light: string }> = {
   PDF: { main: '#e5484d', light: '#fdeceb' },

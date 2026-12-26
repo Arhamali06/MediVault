@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Icon } from '../../../components/patient/icons/Icon';
-import { images } from '../../../assets';
 import { useApp } from '../../../context/AppStore';
 import type { SharedAccess } from '../../../types/patient';
 import { isShareActive, isShareExpired } from '../../../utils/careStatus';
+import { doctorPhoto } from '../../../utils/doctorPhoto';
 
 type ShareTab = 'Active' | 'Revoked' | 'Expired';
 
@@ -12,7 +12,7 @@ const tabOf = (share: SharedAccess): ShareTab =>
   share.status === 'Revoked' ? 'Revoked' : isShareExpired(share) ? 'Expired' : 'Active';
 
 export default function SharedRecordsPage() {
-  const { shares, records, doctors, openModal, revokeShare } = useApp();
+  const { shares, records, doctors, openModal, revokeShare, notify } = useApp();
   const [tab, setTab] = useState<ShareTab>('Active');
   const [detailsId, setDetailsId] = useState<string | null>(null);
   const [params, setParams] = useSearchParams();
@@ -50,7 +50,8 @@ export default function SharedRecordsPage() {
         <div>
           <b>You control who can access your medical records</b>
           <p>
-            Sharing settings are stored on this device. Clinic authorization is not connected yet.
+            A doctor can open only the records you select, and only until you revoke access or it
+            expires.
           </p>
         </div>
         <button className="btn" onClick={() => openModal({ kind: 'share' })}>
@@ -84,7 +85,7 @@ export default function SharedRecordsPage() {
               return (
                 <article className="shr" key={share.id}>
                   <div className="pa">
-                    <img src={doctor ? images[doctor.avatar] : images.doctor1} alt="" />
+                    <img src={doctorPhoto(doctor)} alt="" />
                   </div>
                   <div>
                     <div className="nm">{share.doctorName}</div>
@@ -128,10 +129,13 @@ export default function SharedRecordsPage() {
                           openModal({
                             kind: 'confirm',
                             title: 'Revoke record access?',
-                            message: `${share.doctorName} will be removed from this local sharing list. No backend authorization is configured.`,
+                            message: `${share.doctorName} will no longer be able to view, download or summarize these records.`,
                             confirmLabel: 'Revoke access',
                             danger: true,
-                            onConfirm: () => revokeShare(share.id),
+                            onConfirm: () => {
+                              revokeShare(share.id);
+                              notify('Access revoked.');
+                            },
                           })
                         }
                       >
@@ -143,8 +147,20 @@ export default function SharedRecordsPage() {
                     <div className="share-detail">
                       <b>Shared documents</b>
                       {share.recordIds.map((id) => (
-                        <span key={id}>
+                        <span key={id} className="share-record">
                           {records.find((record) => record.id === id)?.title ?? 'Removed record'}
+                          {isShareActive(share) && share.recordIds.length > 1 && (
+                            <button
+                              type="button"
+                              className="text-button danger-text"
+                              onClick={() => {
+                                revokeShare(share.id, id);
+                                notify(`${share.doctorName} can no longer open this record.`);
+                              }}
+                            >
+                              Stop sharing
+                            </button>
+                          )}
                         </span>
                       ))}
                       <span>Permission: {share.permission}</span>
@@ -201,7 +217,8 @@ export default function SharedRecordsPage() {
             <div>
               <b>Privacy note</b>
               <small>
-                This version cannot grant, verify, or revoke access in a real healthcare system.
+                This demo checks permissions in the browser only. Real protection needs a server
+                that enforces the same rules.
               </small>
             </div>
           </div>

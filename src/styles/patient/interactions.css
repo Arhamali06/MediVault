@@ -353,3 +353,79 @@ html[data-theme='dark'] img {
   text-align: center;
   color: var(--mute);
 }
+
+/* ---- Upload details, reasons, sharing and verification ---- */
+.upload-item {
+  position: relative;
+  margin: 14px 0 0;
+  padding: 4px 14px 14px;
+  border: 1.5px solid #dfe8e6;
+  border-radius: 14px;
+  min-width: 0;
+}
+.upload-item legend {
+  max-width: calc(100% - 50px);
+  padding: 0 6px;
+  font-weight: 600;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.upload-item .m-field small {
+  color: var(--mute);
+  font-weight: 400;
+}
+.upload-remove {
+  position: absolute;
+  top: -10px;
+  right: 8px;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--mint);
+  display: grid;
+  place-items: center;
+}
+.m-field textarea {
+  width: 100%;
+  padding: 10px 14px;
+  border: 1.5px solid #dfe8e6;
+  border-radius: 14px;
+  background: #fff;
+  font: inherit;
+  font-weight: 400;
+  color: inherit;
+  resize: vertical;
+}
+.booking-reason {
+  margin-bottom: 14px;
+}
+.share-record {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.verification {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 12px;
+  background: #fdf0d8;
+  color: #7a5200;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.verification.verified {
+  background: var(--ok);
+  color: var(--okt);
+}
+.verification.rejected {
+  background: var(--er);
+  color: var(--ert);
+}
+.verification .i {
+  width: 14px;
+  height: 14px;
+}

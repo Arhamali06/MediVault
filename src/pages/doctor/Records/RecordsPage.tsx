@@ -15,24 +15,24 @@ import type { IconName } from '../../../components/patient/icons/iconNames';
 import { Dropdown } from '../../../components/patient/ui/Dropdown';
 import { useDoctor } from '../../../context/DoctorStore';
 import { DOCTOR_ROUTES } from '../../../routes/paths';
-import type { DoctorPatient, PatientRecord, RecordCategory } from '../../../types/doctor';
+import type { DoctorPatient, MedicalRecord } from '../../../types/doctor';
 import { dateKeyFromToday } from '../../../utils/dates';
-import { downloadPatientRecord } from '../../../utils/downloadText';
 import { ageOf, byTime, formatDay, statusOf } from '../../../utils/schedule';
 
-const CATEGORY_LOOK: Record<RecordCategory, { icon: IconName; tone: string; button: string }> = {
-  'Medical Report': { icon: 'file', tone: 'g', button: 'View Report' },
-  Prescription: { icon: 'pill', tone: 'v', button: 'View Details' },
-  'Lab Report': { icon: 'drop', tone: 'b', button: 'View Report' },
-  'Medical History': { icon: 'file', tone: 'g', button: 'View Details' },
-  'Consultation Notes': { icon: 'pen', tone: 'v', button: 'View Details' },
+const CATEGORY_LOOK: Record<string, { icon: IconName; tone: string; button: string }> = {
+  Reports: { icon: 'file', tone: 'g', button: 'View Report' },
+  Prescriptions: { icon: 'pill', tone: 'v', button: 'View Details' },
+  'Blood Tests': { icon: 'drop', tone: 'b', button: 'View Report' },
+  'Discharge Summaries': { icon: 'hist', tone: 'g', button: 'View Details' },
+  Other: { icon: 'pen', tone: 'v', button: 'View Details' },
 };
-const FILTERS: { label: string; icon: IconName; category?: RecordCategory }[] = [
+const FILTERS: { label: string; icon: IconName; category?: string }[] = [
   { label: 'All Records', icon: 'file' },
-  { label: 'Medical Reports', icon: 'flask', category: 'Medical Report' },
-  { label: 'Prescriptions', icon: 'pill', category: 'Prescription' },
-  { label: 'Lab Reports', icon: 'drop', category: 'Lab Report' },
-  { label: 'Medical History', icon: 'hist', category: 'Medical History' },
+  { label: 'Reports', icon: 'flask', category: 'Reports' },
+  { label: 'Prescriptions', icon: 'pill', category: 'Prescriptions' },
+  { label: 'Blood Tests', icon: 'drop', category: 'Blood Tests' },
+  { label: 'Discharge Summaries', icon: 'hist', category: 'Discharge Summaries' },
+  { label: 'Other', icon: 'pen', category: 'Other' },
 ];
 const PERIODS = [
   { label: 'Last 30 Days', value: '30' },
@@ -41,15 +41,20 @@ const PERIODS = [
   { label: 'All Time', value: '0' },
 ];
 const PATIENTS_PER_PAGE = 6;
+const sizeLabel = (bytes: number): string =>
+  bytes < 1e5
+    ? `${Math.max(1, Math.round(bytes / 1024))} KB`
+    : `${(bytes / 1048576).toFixed(1)} MB`;
 
 export default function RecordsPage() {
   const [params, setParams] = useSearchParams();
-  const { patients, records, patientById } = useDoctor();
+  const { patients, records } = useDoctor();
   const [filter, setFilter] = useState(FILTERS[0]);
   const [period, setPeriod] = useState('183');
   const [query, setQuery] = useState('');
   const requested = params.get('patient') ?? '';
-  const selected = patientById(requested) ?? patients[0];
+  // Only My Patients: an id of anybody else in the address is ignored.
+  const selected = patients.find((patient) => patient.id === requested) ?? patients[0];
 
   const term = query.trim().toLowerCase();
   const matching = patients.filter((patient) =>
@@ -82,7 +87,7 @@ export default function RecordsPage() {
         heading
         icon={<BannerIcon name="folder" />}
         title="Patient Records"
-        text="Access and manage authorized medical records."
+        text="Only records that patients have shared with you are shown."
       >
         <div className="d-total">
           <Icon name="file" />
@@ -158,6 +163,11 @@ export default function RecordsPage() {
             onChange={setPage}
           />
         </div>
+        {!selected && (
+          <div className="card d-record-card">
+            <EmptyState text="No patients yet. Records appear after you accept an appointment and the patient shares them." />
+          </div>
+        )}
         {selected && (
           <>
             <RecordList
@@ -178,27 +188,25 @@ const RECORDS_PER_PAGE = 5;
 
 interface RecordListProps {
   patient: DoctorPatient;
-  category?: RecordCategory;
+  category?: string;
   since: string;
 }
 
 function RecordList({ patient, category, since }: RecordListProps) {
   const navigate = useNavigate();
-  const { records, visits, shares, typing, askAboutRecord, removeShare, openModal, notify } =
-    useDoctor();
-  const [tab, setTab] = useState<'records' | 'history' | 'shared'>('records');
+  const { records, visits, openModal, downloadRecord } = useDoctor();
+  const [tab, setTab] = useState<'records' | 'history'>('records');
   const [page, setPage] = useState(1);
   const own = records
-    .filter((record) => record.patientId === patient.id && record.date >= since)
-    .sort((a, b) => b.date.localeCompare(a.date));
+    .filter((record) => record.patientId === patient.id && record.recordDate >= since)
+    .sort((a, b) => b.recordDate.localeCompare(a.recordDate));
   const matching = own.filter((record) => !category || record.category === category);
   const { current, rows } = paginate(matching, page, RECORDS_PER_PAGE);
-  const sharedWith = shares.filter((share) => share.patientId === patient.id);
   const history = visits
     .filter((visit) => visit.patientId === patient.id && statusOf(visit) === 'Completed')
     .sort((a, b) => byTime(b, a));
 
-  const menuFor = (record: PatientRecord): MenuItem[] => [
+  const menuFor = (record: MedicalRecord): MenuItem[] => [
     {
       label: 'View details',
       icon: 'eye',
@@ -207,27 +215,13 @@ function RecordList({ patient, category, since }: RecordListProps) {
     {
       label: 'Download',
       icon: 'dl',
-      onSelect: () => {
-        downloadPatientRecord(record, patient);
-        notify('Record downloaded.');
-      },
+      onSelect: () => void downloadRecord(record),
     },
     {
       label: 'Summarize with AI',
       icon: 'spark',
-      onSelect: () => {
-        if (typing) {
-          notify('The assistant is still writing. Try again in a moment.');
-          return;
-        }
-        navigate(DOCTOR_ROUTES.assistant);
-        askAboutRecord(record.id);
-      },
-    },
-    {
-      label: 'Share access',
-      icon: 'share',
-      onSelect: () => openModal({ kind: 'share', patientId: patient.id }),
+      onSelect: () =>
+        navigate(`${DOCTOR_ROUTES.assistant}?reports=${encodeURIComponent(record.id)}`),
     },
   ];
 
@@ -243,7 +237,7 @@ function RecordList({ patient, category, since }: RecordListProps) {
             PID: {patient.pid} • {ageOf(patient.dateOfBirth)} Years • {patient.gender}
           </p>
           <p>
-            <Icon name="pin" /> {patient.city}
+            <Icon name="pin" /> {patient.address || '-'}
           </p>
         </div>
       </div>
@@ -251,8 +245,7 @@ function RecordList({ patient, category, since }: RecordListProps) {
         {(
           [
             ['records', 'Records', 'folder'],
-            ['history', 'Medical History', 'pulse'],
-            ['shared', 'Shared With', 'users'],
+            ['history', 'Visits and Notes', 'pulse'],
           ] as const
         ).map(([id, label, icon]) => (
           <button
@@ -271,7 +264,7 @@ function RecordList({ patient, category, since }: RecordListProps) {
       {tab === 'records' && (
         <>
           {rows.map((record) => {
-            const look = CATEGORY_LOOK[record.category] ?? CATEGORY_LOOK['Medical Report'];
+            const look = CATEGORY_LOOK[record.category] ?? CATEGORY_LOOK.Other;
             return (
               <div className="d-record" key={record.id}>
                 <span className={`ic ${look.tone}`}>
@@ -283,10 +276,10 @@ function RecordList({ patient, category, since }: RecordListProps) {
                 </div>
                 <div className="d-record-meta">
                   <span>
-                    <Icon name="cal" /> {formatDay(record.date)}
+                    <Icon name="cal" /> {formatDay(record.recordDate)}
                   </span>
                   <span>
-                    <Icon name="save" /> {record.sizeMb} MB
+                    <Icon name="save" /> {sizeLabel(record.sizeBytes)}
                   </span>
                 </div>
                 <button
@@ -300,7 +293,15 @@ function RecordList({ patient, category, since }: RecordListProps) {
               </div>
             );
           })}
-          {!rows.length && <EmptyState text="No records of this type in the chosen period." />}
+          {!rows.length && (
+            <EmptyState
+              text={
+                records.some((record) => record.patientId === patient.id)
+                  ? 'No shared records of this type in the chosen period.'
+                  : 'This patient has not shared any records with you.'
+              }
+            />
+          )}
           <Pagination
             page={current}
             pageSize={RECORDS_PER_PAGE}
@@ -312,7 +313,7 @@ function RecordList({ patient, category, since }: RecordListProps) {
       )}
       {tab === 'history' && (
         <div className="d-block">
-          <h3>Diagnosed conditions</h3>
+          <h3>Conditions (your notes)</h3>
           {patient.conditions.map((item) => (
             <p key={item}>
               <Icon name="heart" /> {item}
@@ -325,62 +326,7 @@ function RecordList({ patient, category, since }: RecordListProps) {
               <Icon name="steth" /> {formatDay(visit.date)} – {visit.type}
             </p>
           ))}
-          {!history.length && (
-            <p>
-              {patient.lastVisit
-                ? `Last visit on ${formatDay(patient.lastVisit)}`
-                : 'No visits recorded yet.'}
-            </p>
-          )}
-        </div>
-      )}
-      {tab === 'shared' && (
-        <div className="d-block">
-          <div className="d-head">
-            <div>
-              <h3>Doctors with access</h3>
-            </div>
-            <button
-              type="button"
-              className="va"
-              onClick={() => openModal({ kind: 'share', patientId: patient.id })}
-            >
-              <Icon name="plus" /> Share
-            </button>
-          </div>
-          {sharedWith.map((share) => (
-            <div className="d-share" key={share.id}>
-              <span className="ic">
-                <Icon name="steth" />
-              </span>
-              <div>
-                <b>{share.doctorName}</b>
-                <small>
-                  {share.specialty} • {share.permission} • since {formatDay(share.sharedOn)}
-                </small>
-              </div>
-              <button
-                type="button"
-                className="d-no"
-                onClick={() =>
-                  openModal({
-                    kind: 'confirm',
-                    title: 'Remove access?',
-                    message: `${share.doctorName} will no longer be able to open the records of ${patient.name}.`,
-                    confirmLabel: 'Remove access',
-                    danger: true,
-                    onConfirm: () => {
-                      removeShare(share.id);
-                      notify(`Access of ${share.doctorName} was removed.`);
-                    },
-                  })
-                }
-              >
-                Remove
-              </button>
-            </div>
-          ))}
-          {!sharedWith.length && <p>Only you can open these records.</p>}
+          {!history.length && <p>No visits recorded yet.</p>}
         </div>
       )}
     </div>
@@ -388,23 +334,13 @@ function RecordList({ patient, category, since }: RecordListProps) {
 }
 
 function Summary({ patient }: { patient: DoctorPatient }) {
-  const { records, preferences, notify } = useDoctor();
-  const [state, setState] = useState<'saved' | 'working' | 'ready'>('saved');
-  const timer = useRef<number | undefined>(undefined);
-  useEffect(() => () => window.clearTimeout(timer.current), []);
-
+  const navigate = useNavigate();
+  const { records } = useDoctor();
   const latest = records
     .filter((record) => record.patientId === patient.id)
-    .sort((a, b) => b.date.localeCompare(a.date))
-    .slice(0, 3);
-  const summarize = () => {
-    if (!preferences.assistantUsesRecords) {
-      notify('Allow the assistant to use record metadata in Account Settings first.');
-      return;
-    }
-    setState('working');
-    timer.current = window.setTimeout(() => setState('ready'), 1100);
-  };
+    .sort((a, b) => b.recordDate.localeCompare(a.recordDate))
+    .slice(0, 3)
+    .map((record) => record.id);
 
   return (
     <aside className="card d-summary-card">
@@ -414,36 +350,22 @@ function Summary({ patient }: { patient: DoctorPatient }) {
             <Icon name="spark" />
           </span>
           <div>
-            <h3>Patient Medical Summary</h3>
+            <h3>Your Notes</h3>
           </div>
           <button
             type="button"
             className="va"
-            disabled={state === 'working' || !latest.length}
-            onClick={summarize}
+            disabled={!latest.length}
+            onClick={() =>
+              navigate(
+                `${DOCTOR_ROUTES.assistant}?reports=${latest.map(encodeURIComponent).join(',')}`,
+              )
+            }
           >
             <Icon name="spark" /> Summarize with AI
           </button>
         </div>
-        <div aria-live="polite">
-          {state === 'working' ? (
-            <p className="d-summary">Reading the latest records...</p>
-          ) : (
-            <p className="d-summary">{patient.summary}</p>
-          )}
-          {state === 'ready' && (
-            <>
-              <ul className="d-points">
-                {latest.map((record) => (
-                  <li key={record.id}>
-                    <b>{record.title}</b> ({formatDay(record.date)}): {record.findings[0]}
-                  </li>
-                ))}
-              </ul>
-              <p className="booking-hint">Demo summary, put together from the records on file.</p>
-            </>
-          )}
-        </div>
+        <p className="d-summary">{patient.summary || 'No notes yet.'}</p>
       </div>
       <div className="d-block">
         <div className="d-head">
@@ -451,7 +373,7 @@ function Summary({ patient }: { patient: DoctorPatient }) {
             <Icon name="heart" />
           </span>
           <div>
-            <h3>Medical Conditions</h3>
+            <h3>Conditions (your notes)</h3>
           </div>
         </div>
         <div className="d-chips">

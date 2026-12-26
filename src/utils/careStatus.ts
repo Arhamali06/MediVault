@@ -1,10 +1,12 @@
-import type { Appointment, SharedAccess } from '../types/patient';
-import { dateKeyFromToday, fromDateKey, todayKey } from './dates';
+import type { Appointment, AppointmentStatus, RecordShare } from '../types/clinic';
+import { fromDateKey, todayKey } from './dates';
 
 /**
- * The single definition of "upcoming", "past", "active" and "expired", so every page and counter
- * agrees with the others.
+ * The single definition of an appointment's status and of an active share, so every page and
+ * counter of both dashboards agrees.
  */
+
+export const VISIT_MINUTES = 30;
 
 /** Minutes after midnight for a slot such as "02:00 PM". */
 function slotMinutes(time: string): number {
@@ -23,25 +25,26 @@ function startsAt(date: string, time: string): number {
 export const isPastSlot = (date: string, time: string): boolean =>
   startsAt(date, time) <= Date.now();
 
-export const isUpcoming = (item: Appointment): boolean =>
-  item.status === 'Confirmed' && !isPastSlot(item.date, item.time);
+/** Status to show: a confirmed visit is completed once its time has passed; an unanswered request expires. */
+export function statusOf(item: Appointment): AppointmentStatus | 'Expired' {
+  const start = startsAt(item.date, item.time);
+  if (item.status === 'Confirmed' && start + VISIT_MINUTES * 60000 <= Date.now()) {
+    return 'Completed';
+  }
+  if (item.status === 'Requested' && start <= Date.now()) return 'Expired';
+  return item.status;
+}
 
-export const isPastAppointment = (item: Appointment): boolean =>
-  item.status === 'Confirmed' && isPastSlot(item.date, item.time);
+export const isUpcoming = (item: Appointment): boolean => statusOf(item) === 'Confirmed';
+export const isOpenRequest = (item: Appointment): boolean => statusOf(item) === 'Requested';
+export const isPastAppointment = (item: Appointment): boolean => statusOf(item) === 'Completed';
 
 export const bySoonest = (a: Appointment, b: Appointment): number =>
   startsAt(a.date, a.time) - startsAt(b.date, b.time);
 
-/** First date a doctor can be booked, from labels such as "Today", "Tomorrow" or "In 2 Days". */
-export function earliestBookingDate(availability: string): string {
-  if (/^tomorrow$/i.test(availability)) return dateKeyFromToday(1);
-  const days = /^in (\d+) days?$/i.exec(availability);
-  return dateKeyFromToday(days ? Number(days[1]) : 0);
-}
-
 /** A share stays usable through its expiry date. */
-export const isShareActive = (share: SharedAccess): boolean =>
+export const isShareActive = (share: RecordShare): boolean =>
   share.status === 'Active' && share.expiresAt >= todayKey();
 
-export const isShareExpired = (share: SharedAccess): boolean =>
+export const isShareExpired = (share: RecordShare): boolean =>
   share.status === 'Active' && share.expiresAt < todayKey();

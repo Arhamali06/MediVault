@@ -1,3 +1,4 @@
+import { useSearchParams } from 'react-router-dom';
 import {
   useEffect,
   useRef,
@@ -19,6 +20,7 @@ import {
   type SuggestedQuestion,
 } from '../../../data/doctorAssistant';
 import type { AssistantMessage } from '../../../types/doctor';
+import { ReportSummarizer } from './ReportSummarizer';
 
 const ACCEPTED = ['pdf', 'jpg', 'jpeg', 'png'];
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -56,6 +58,7 @@ function Message({ item }: { item: AssistantMessage }) {
 }
 
 export default function AiAssistantPage() {
+  const reportLink = useSearchParams()[0].get('reports');
   const { messages, typing, ask, clearChat, openModal, notify } = useDoctor();
   const [text, setText] = useState('');
   const [file, setFile] = useState<File | null>(null);
@@ -106,6 +109,7 @@ export default function AiAssistantPage() {
         title="AI Medical Assistant"
         text="Get instant answers to medical questions and patient-related queries."
       />
+      <ReportSummarizer key={reportLink} />
       <section className="d-side-grid wide-side">
         <div
           className={dragging ? 'card d-chat drag' : 'card d-chat'}
@@ -160,7 +164,7 @@ export default function AiAssistantPage() {
             {!messages.length && !typing && (
               <button type="button" className="d-drop" onClick={() => picker.current?.click()}>
                 <img src={doctorImages.reportLaptop} alt="" />
-                <b>Upload a medical report to summarize</b>
+                <b>Upload your own file for a sample summary</b>
                 <span>Drop a file here or click to choose. PDF, JPG or PNG, up to 10 MB.</span>
                 <span>You can also ask a question below.</span>
               </button>

@@ -1,19 +1,4 @@
-export type FileType = 'PDF' | 'JPG' | 'PNG' | 'XLS';
-export type RecordStatus = 'Processed' | 'Processing' | 'Failed' | 'Not Processed';
-
-export interface MedicalRecord {
-  id: string;
-  title: string;
-  provider: string;
-  date: string;
-  category: string;
-  fileType: FileType;
-  status: RecordStatus;
-  summary: string;
-  findings: string[];
-  /** True when the patient uploaded a file for this record (see utils/fileStore.ts). */
-  uploaded?: boolean;
-}
+import type { ClinicDoctor, HistoryEntry, MedicalRecord, RecordStatus } from '../types/clinic';
 
 export const CATEGORIES = [
   'Blood Tests',
@@ -23,61 +8,87 @@ export const CATEGORIES = [
   'Other',
 ];
 
-export const INITIAL_RECORDS: MedicalRecord[] = [
+/** Records of the demo patient. They have no file behind them, only these details. */
+export const SAMPLE_RECORDS: Omit<MedicalRecord, 'patientId'>[] = [
   {
     id: 'rec-1',
     title: 'Complete Blood Count',
     provider: 'Chughtai Lab',
-    date: '12 Nov 2026',
+    recordDate: '2026-11-12',
+    uploadedAt: '2026-11-13T09:15:00.000Z',
     category: 'Blood Tests',
+    description: '',
     fileType: 'PDF',
+    fileName: 'Complete Blood Count.pdf',
+    sizeBytes: 400000,
     status: 'Processed',
     summary: 'Sample record metadata only. No verified clinical findings are attached.',
     findings: [],
+    uploaded: false,
   },
   {
     id: 'rec-2',
     title: 'Chest X-ray',
     provider: 'Shifa Hospital',
-    date: '28 Oct 2026',
+    recordDate: '2026-10-28',
+    uploadedAt: '2026-10-30T09:15:00.000Z',
     category: 'Reports',
+    description: '',
     fileType: 'JPG',
+    fileName: 'Chest X-ray.jpg',
+    sizeBytes: 1800000,
     status: 'Processed',
     summary: 'Sample record metadata only. No verified clinical findings are attached.',
     findings: [],
+    uploaded: false,
   },
   {
     id: 'rec-3',
     title: 'Prescription, Dr. Ahmed',
     provider: 'City Clinic',
-    date: '14 Oct 2026',
+    recordDate: '2026-10-14',
+    uploadedAt: '2026-10-14T09:15:00.000Z',
     category: 'Prescriptions',
+    description: '',
     fileType: 'PNG',
+    fileName: 'Prescription Dr Ahmed.png',
+    sizeBytes: 600000,
     status: 'Not Processed',
     summary: 'Sample record metadata only. No verified clinical findings are attached.',
     findings: [],
+    uploaded: false,
   },
   {
     id: 'rec-4',
     title: 'Discharge Summary',
     provider: 'Shifa Hospital',
-    date: '02 Sept 2026',
+    recordDate: '2026-09-02',
+    uploadedAt: '2026-09-05T09:15:00.000Z',
     category: 'Discharge Summaries',
+    description: '',
     fileType: 'PDF',
+    fileName: 'Discharge Summary.pdf',
+    sizeBytes: 300000,
     status: 'Not Processed',
     summary: 'Sample record metadata only. No verified clinical findings are attached.',
     findings: [],
+    uploaded: false,
   },
   {
     id: 'rec-5',
     title: 'MRI Report',
     provider: 'Aga Khan Lab',
-    date: '03 Jul 2026',
+    recordDate: '2026-07-03',
+    uploadedAt: '2026-07-06T09:15:00.000Z',
     category: 'Reports',
+    description: '',
     fileType: 'PDF',
+    fileName: 'MRI Report.pdf',
+    sizeBytes: 2200000,
     status: 'Processed',
     summary: 'Sample record metadata only. No verified clinical findings are attached.',
     findings: [],
+    uploaded: false,
   },
 ];
 
@@ -107,111 +118,182 @@ export const STATUS_CLASS: Record<RecordStatus, string> = {
   Failed: 'p-er',
   'Not Processed': 'p-wa',
 };
-export const DOCTOR_NAMES = [
-  'Dr. Sana Khan',
-  'Dr. Usman Malik',
-  'Dr. Ayesha Rauf',
-  'Dr. Hamza Butt',
-  'Dr. Nida Shah',
-  'Dr. Faisal Ahmed',
-];
 
-export interface Doctor {
-  id: string;
-  name: string;
-  specialty: string;
-  hospital: string;
-  experience: number;
-  fee: number | null;
-  availability: string;
-  avatar: 'doctor1' | 'doctor2' | 'doctor3' | 'doctor4';
-  rating: number;
-}
-
-export const DOCTORS: Doctor[] = [
+/** Every doctor on MediVault. Their schedule is added in clinicSeed.ts. */
+export const SAMPLE_DOCTORS: Omit<ClinicDoctor, 'schedule'>[] = [
   {
     id: 'doc-1',
     name: 'Dr. Usman Malik',
+    displayName: 'Dr. Usman Malik',
     specialty: 'General Physician',
-    hospital: 'City Clinic, Gujrat',
+    qualifications: 'MBBS, FCPS (Medicine)',
     experience: 10,
+    about:
+      'Family medicine, fever and infections, and long-term care of diabetes and blood pressure.',
+    hospital: 'City Clinic, Gujrat',
+    licenseNumber: 'PMC-2016-10231',
+    phone: '+92 300 2100101',
+    email: 'usman.malik@medivault.com',
+    address: 'Gujrat, Pakistan',
+    photo: '',
     fee: 2000,
-    availability: 'Today',
-    avatar: 'doctor3',
     rating: 4.8,
+    reviews: 96,
+    avatar: 'doctor3',
+    verification: 'Verified',
   },
   {
     id: 'doc-2',
     name: 'Dr. Sana Khan',
+    displayName: 'Dr. Sana Khan',
     specialty: 'Cardiologist',
-    hospital: 'Shifa Hospital, Lahore',
+    qualifications: 'MBBS, FCPS (Cardiology)',
     experience: 8,
+    about: 'Heart checkups, blood pressure care and follow-up after heart treatment.',
+    hospital: 'Shifa Hospital, Lahore',
+    licenseNumber: 'PMC-2018-20417',
+    phone: '+92 300 2100102',
+    email: 'sana.khan@medivault.com',
+    address: 'Lahore, Pakistan',
+    photo: '',
     fee: 3000,
-    availability: 'Today',
-    avatar: 'doctor2',
     rating: 4.9,
+    reviews: 118,
+    avatar: 'doctor2',
+    verification: 'Verified',
   },
   {
     id: 'doc-3',
     name: 'Dr. Hamza Butt',
+    displayName: 'Dr. Hamza Butt',
     specialty: 'Orthopedic',
-    hospital: 'Fatima Memorial, Lahore',
+    qualifications: 'MBBS, FCPS (Orthopedic Surgery)',
     experience: 12,
+    about: 'Joint pain, fractures and sports injuries.',
+    hospital: 'Fatima Memorial, Lahore',
+    licenseNumber: 'PMC-2014-30562',
+    phone: '+92 300 2100103',
+    email: 'hamza.butt@medivault.com',
+    address: 'Lahore, Pakistan',
+    photo: '',
     fee: 3500,
-    availability: 'Tomorrow',
-    avatar: 'doctor1',
     rating: 4.7,
+    reviews: 87,
+    avatar: 'doctor1',
+    verification: 'Verified',
   },
   {
     id: 'doc-4',
     name: 'Dr. Ayesha Rauf',
+    displayName: 'Dr. Ayesha Rauf',
     specialty: 'Dermatologist',
-    hospital: 'Aga Khan Clinic, Karachi',
+    qualifications: 'MBBS, MCPS (Dermatology)',
     experience: 9,
+    about: 'Skin allergies, acne and hair problems.',
+    hospital: 'Aga Khan Clinic, Karachi',
+    licenseNumber: 'PMC-2017-40893',
+    phone: '+92 300 2100104',
+    email: 'ayesha.rauf@medivault.com',
+    address: 'Karachi, Pakistan',
+    photo: '',
     fee: 2500,
-    availability: 'Today',
-    avatar: 'doctor4',
     rating: 4.8,
+    reviews: 102,
+    avatar: 'doctor4',
+    verification: 'Verified',
   },
   {
     id: 'doc-5',
     name: 'Dr. Nida Shah',
+    displayName: 'Dr. Nida Shah',
     specialty: 'Endocrinologist',
-    hospital: 'Shifa Hospital, Lahore',
+    qualifications: 'MBBS, FCPS (Endocrinology)',
     experience: 11,
+    about: 'Diabetes, thyroid and hormone disorders.',
+    hospital: 'Shifa Hospital, Lahore',
+    licenseNumber: 'PMC-2015-50174',
+    phone: '+92 300 2100105',
+    email: 'nida.shah@medivault.com',
+    address: 'Lahore, Pakistan',
+    photo: '',
     fee: 2800,
-    availability: 'In 2 Days',
-    avatar: 'doctor3',
     rating: 4.6,
+    reviews: 74,
+    avatar: 'doctor3',
+    verification: 'Verified',
   },
   {
     id: 'doc-6',
     name: 'Dr. Faisal Ahmed',
+    displayName: 'Dr. Faisal Ahmed',
     specialty: 'Neurologist',
-    hospital: 'Jinnah Medical Centre, Karachi',
+    qualifications: 'MBBS, FCPS (Neurology)',
     experience: 13,
+    about: 'Headache, epilepsy and nerve disorders.',
+    hospital: 'Jinnah Medical Centre, Karachi',
+    licenseNumber: 'PMC-2013-60328',
+    phone: '+92 300 2100106',
+    email: 'faisal.ahmed@medivault.com',
+    address: 'Karachi, Pakistan',
+    photo: '',
     fee: 4000,
-    availability: 'Today',
-    avatar: 'doctor1',
     rating: 4.7,
+    reviews: 91,
+    avatar: 'doctor1',
+    verification: 'Verified',
+  },
+  {
+    id: 'doc-7',
+    name: 'Dr. Ahmed Khan',
+    displayName: 'Dr. Ahmed Khan',
+    specialty: 'Cardiologist',
+    qualifications: 'MBBS, FCPS (Cardiology), MRCP',
+    experience: 8,
+    about:
+      'Diagnosis and treatment of high blood pressure, irregular heartbeat and coronary heart disease.',
+    hospital: 'City Heart Clinic',
+    licenseNumber: 'MED-2025-12345',
+    phone: '+92 300 1234567',
+    email: 'ahmed.khan@medivault.com',
+    address: 'Lahore, Pakistan',
+    photo: '',
+    fee: 3000,
+    rating: 4.9,
+    reviews: 124,
+    avatar: 'ahmed',
+    verification: 'Verified',
   },
 ];
 
-export const MEDICAL_HISTORY = {
-  diagnoses: [
-    { id: 'dx-1', title: 'Viral infection', detail: 'Admitted and discharged, Sep 2026' },
-    { id: 'dx-2', title: 'Seasonal allergic rhinitis', detail: 'Diagnosed 2025' },
-    {
-      id: 'dx-3',
-      title: 'Borderline high cholesterol',
-      detail: 'Monitored, last reviewed Nov 2026',
-    },
-  ],
-  allergies: ['Penicillin', 'Peanuts'],
-  currentMedications: [{ id: 'med-1', name: 'Vitamin D', detail: '1000 IU daily' }],
-  pastMedications: [
-    { id: 'med-2', name: 'Amoxicillin', detail: '2025' },
-    { id: 'med-3', name: 'Ibuprofen', detail: '2024' },
-  ],
-  conditions: ['Seasonal allergies', 'Borderline cholesterol'],
-};
+const entry = (
+  id: string,
+  kind: HistoryEntry['kind'],
+  title: string,
+  detail: string,
+  verifiedBy = '',
+): Omit<HistoryEntry, 'patientId'> => ({
+  id,
+  kind,
+  title,
+  detail,
+  verifiedBy,
+  updatedAt: '2026-11-12T09:15:00.000Z',
+});
+
+/** Medical history of the demo patient. Two entries were verified by a doctor. */
+export const SAMPLE_HISTORY: Omit<HistoryEntry, 'patientId'>[] = [
+  entry('dx-1', 'diagnosis', 'Viral infection', 'Admitted and discharged, Sep 2026'),
+  entry('dx-2', 'diagnosis', 'Seasonal allergic rhinitis', 'Diagnosed 2025'),
+  entry(
+    'dx-3',
+    'diagnosis',
+    'Borderline high cholesterol',
+    'Monitored, last reviewed Nov 2026',
+    'doc-2',
+  ),
+  entry('al-1', 'allergy', 'Penicillin', 'Skin rash', 'doc-1'),
+  entry('al-2', 'allergy', 'Peanuts', ''),
+  entry('med-1', 'current-medication', 'Vitamin D', '1000 IU daily'),
+  entry('med-2', 'past-medication', 'Amoxicillin', '2025'),
+  entry('med-3', 'past-medication', 'Ibuprofen', '2024'),
+];

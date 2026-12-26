@@ -5,15 +5,11 @@ import { Dropdown } from '../../../components/patient/ui/Dropdown';
 import type { IconName } from '../../../components/patient/icons/iconNames';
 import { Icon } from '../../../components/patient/icons/Icon';
 import { useApp } from '../../../context/AppStore';
-import {
-  CATEGORIES,
-  STATUS_CLASS,
-  type MedicalRecord,
-  type RecordStatus,
-} from '../../../data/mockData';
+import { CATEGORIES, STATUS_CLASS } from '../../../data/mockData';
+import type { MedicalRecord, RecordStatus } from '../../../types/clinic';
 import { images } from '../../../assets';
 import { PATIENT_ROUTES } from '../../../routes/paths';
-import { recordDateKey } from '../../../utils/dates';
+import { showDay, showMoment } from '../../../utils/dates';
 import { downloadRecord } from '../../../utils/downloadRecord';
 
 const STATUS_ICON: Record<RecordStatus, IconName> = {
@@ -38,8 +34,8 @@ export default function MedicalRecordsPage() {
       .filter((record) => filter === 'All Records' || record.category === filter)
       .filter((record) => {
         const searchable =
-          `${record.title} ${record.provider} ${record.category} ${record.date} ${record.summary}`.toLowerCase();
-        const dateKey = recordDateKey(record.date);
+          `${record.title} ${record.provider} ${record.category} ${showDay(record.recordDate)} ${record.description} ${record.summary}`.toLowerCase();
+        const dateKey = record.recordDate;
         return (
           (!term || searchable.includes(term)) &&
           (!fromDate || (dateKey && dateKey >= fromDate)) &&
@@ -47,7 +43,7 @@ export default function MedicalRecordsPage() {
         );
       })
       .sort((a, b) => {
-        const diff = recordDateKey(b.date).localeCompare(recordDateKey(a.date));
+        const diff = b.recordDate.localeCompare(a.recordDate);
         return sort === 'oldest' ? -diff : diff;
       });
   }, [records, filter, query, fromDate, toDate, sort]);
@@ -204,16 +200,16 @@ export default function MedicalRecordsPage() {
                 <b>{record.title}</b>
                 <small>
                   <Icon name="bld" />
-                  {record.provider} • {record.date}
+                  {record.provider} • Uploaded {showMoment(record.uploadedAt)}
                 </small>
               </div>
               <span className={`pill ${STATUS_CLASS[record.status]}`}>
                 <Icon name={STATUS_ICON[record.status]} />
                 {record.status}
               </span>
-              <span className="dt">
+              <span className="dt" title="Record date">
                 <Icon name="cal" />
-                {record.date}
+                {showDay(record.recordDate)}
               </span>
               <div className="record-actions">
                 <button

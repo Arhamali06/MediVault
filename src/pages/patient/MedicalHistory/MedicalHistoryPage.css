@@ -1,0 +1,40 @@
+.history-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.history-list li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--mint);
+}
+.history-list li > div {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+.history-list small {
+  color: var(--mute);
+}
+.history-source {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--mute);
+}
+.history-source.verified {
+  color: var(--pri);
+}
+.history-source .i {
+  width: 14px;
+  height: 14px;
+}

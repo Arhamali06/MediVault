@@ -4,8 +4,8 @@ Healthcare coordination and medical-records app. This repository is the **merged
 Authentication screens, the Patient Dashboard and the Doctor Dashboard live in one React + Vite + TypeScript project with
 one router.
 
-> **Status: front-end only.** There is no backend yet. Sign-in uses one hardcoded Patient account and
-> one hardcoded Doctor account, and registration only validates forms. Supabase is planned (see [Moving to Supabase](#moving-to-supabase)).
+> **Status: front-end only.** There is no backend yet. Sign-in uses two hardcoded Patient accounts and
+> two hardcoded Doctor accounts, and registration only validates forms. Supabase is planned (see [Moving to Supabase](#moving-to-supabase)).
 
 ## Quick start
 
@@ -23,7 +23,11 @@ Use a current Node LTS (Vite 8 needs Node 20.19+ / 22.12+).
 | Role    | Email                   | Password      | Opens      |
 | ------- | ----------------------- | ------------- | ---------- |
 | Patient | `patient@medivault.com` | `Patient@123` | `/patient` |
+| Patient | `patient2@medivault.com` | `Patient@123` | `/patient` |
 | Doctor  | `doctor@medivault.com`  | `Doctor@123`  | `/doctor`  |
+| Doctor  | `doctor2@medivault.com` | `Doctor@123`  | `/doctor`  |
+
+The second accounts exist to try the rules between several patients and doctors.
 
 Defined in one place: [`src/config/mockAuth.ts`](src/config/mockAuth.ts). The email is case-insensitive.
 
@@ -79,8 +83,8 @@ src/
     patient/           dashboard components: icons, layout, modals, profile, ui
     doctor/            doctor components: layout, modals, ui (reuses patient Icon, Modal and Dropdown)
   config/              mockAuth.ts (credentials), roles.ts, patientNavigation.ts, doctorNavigation.ts, formOptions.ts
-  context/             AuthContext.tsx (session), AppStore.tsx (patient data), DoctorStore.tsx (doctor data)
-  data/                dashboard sample data
+  context/             AuthContext.tsx (session), AppStore.tsx (patient view), DoctorStore.tsx (doctor view)
+  data/                sample data; clinicSeed.ts builds the shared clinic data
   hooks/               useAuth, useForm, useDocumentTitle, useActionHandler, useLogoutRequest, ...
   layouts/             AuthLayout.tsx, PatientLayout.tsx, DoctorLayout.tsx (wrap the store + shell)
   pages/
@@ -89,11 +93,12 @@ src/
     doctor/            Overview, Appointments (+ Availability), Patients, Records, AiAssistant, Settings
   routes/              AppRoutes.tsx, guards.tsx, paths.ts
   services/auth/       authService.ts (contract), mockAuthService.ts, mockSession.ts, index.ts (swap point)
+  services/clinic/     shared data and rules: clinicStore, access, appointments, records, people, summarizer
   styles/
     auth/              tokens, base, layout, forms, status
     patient/           global, interactions, responsive (shared by both dashboards)
     doctor/            doctor, responsive (every class starts with `d-` or is under `.doc`)
-  types/               auth.ts
+  types/               auth.ts, clinic.ts (shared data), patient.ts, doctor.ts
   utils/               storage, classNames, passwordStrength, validation/
 ```
 
@@ -123,16 +128,29 @@ Everything the UI needs goes through the `AuthService` interface in `src/service
    Add each finished dashboard to `config/roles.ts` and `ROLE_HOME` in `routes/paths.ts`; the guards then
    route people to the right place.
 5. Delete `src/config/mockAuth.ts`, `mockAuthService.ts` and `mockSession.ts`.
-6. Link the dashboard profile (`context/AppStore.tsx`, currently sample data "Arham Ali") to the signed-in user.
+6. Replace the bodies of the functions in `src/services/clinic/` with API calls and enforce the same rules on the server
+   (for example with row level security). Accounts are linked to their data by `profileId`.
 
-## Doctor Dashboard
+## Shared clinic data and rules
 
-- Sample data only (`src/data/doctorSeed.ts`): 247 patients, 342 records, and appointments that are placed around
-  today's date. Everything the doctor changes is kept in `localStorage`.
-- The two dashboards do **not** share data: a booking made by the demo patient does not appear on the doctor side.
-  That needs a backend.
-- The AI Assistant gives prepared answers (`src/data/doctorAssistant.ts`). An uploaded report is not read; the
-  summary shown is a labelled sample. Sharing records and changing the password are simulated as well.
+Both dashboards read and change one data set (`src/services/clinic/clinicStore.ts`, saved in `localStorage`), so a
+request made by a patient appears on the doctor side with the same status.
+
+- **Appointments:** a reason is required and a new appointment is *Requested*. Only the assigned doctor can accept
+  (*Confirmed*) or reject it. A slot can be taken once, and a patient can have one active appointment per doctor per day.
+- **My Patients:** patients with at least one appointment that this doctor accepted. Completing or cancelling it, or
+  rejecting a later request, does not remove the patient.
+- **Record access:** association + the patient shared that record + the permission is active. Every list, search,
+  preview, download and summary checks this in `access.ts`. Being a patient of a doctor does not give access to records.
+- **AI Report Summarizer:** checks access again right before it summarizes. The output is a labelled sample; files are not read.
+- **Medical history:** entries made by the patient are never marked as verified.
+- **Doctor verification** can only be changed by an administrator. The Admin portal does not exist yet.
+
+> **These checks run in the browser.** Anyone can open DevTools and read or change `localStorage`. They show the intended
+> behaviour but do not protect real medical data. That needs a server.
+
+The sample data has 247 patients for the first doctor and appointments that are placed around today's date.
+The AI Assistant gives prepared answers (`src/data/doctorAssistant.ts`), and changing the password is simulated.
 
 ## Changes made to the Patient Dashboard
 
@@ -145,6 +163,7 @@ rewritten by script, no other line changes). Pages, components, data and `respon
 
 - `npm run build` runs `tsc --noEmit` first, so type errors fail the build.
 - Three auth icons (`lock`, `medical-cross`, `pill`) are provided but not referenced by any screen yet.
-- The dashboard keeps its own data in `localStorage` (`medivault-state`, `medivault-theme`, `medivault-preferences`) and uploaded
-  files in IndexedDB (`medivault-files`, see `src/utils/fileStore.ts`); the Doctor Dashboard uses
-  `medivault-doctor-state` and `medivault-doctor-theme`. Logging out does not clear them.
+- The clinic data is in `localStorage` (`medivault-clinic`) and uploaded
+  files in IndexedDB (`medivault-files`, see `src/utils/fileStore.ts`); settings and chat use
+  `medivault-preferences`, `medivault-theme`, `medivault-doctor-state` and `medivault-doctor-theme`. Older saved data
+  (`medivault-state`) is moved over once. Logging out does not clear them.

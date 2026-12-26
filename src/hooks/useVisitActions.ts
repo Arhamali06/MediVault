@@ -9,7 +9,7 @@ export function useVisitActions() {
   const nameOf = (visit: Visit) => patientById(visit.patientId)?.name ?? 'this patient';
 
   const approve = (visit: Visit) => {
-    notify(approveVisit(visit.id) ?? `Appointment with ${nameOf(visit)} approved.`);
+    notify(approveVisit(visit.id) ?? `Appointment with ${nameOf(visit)} accepted.`);
   };
   const reject = (visit: Visit) =>
     openModal({
@@ -20,8 +20,7 @@ export function useVisitActions() {
       cancelLabel: 'Keep request',
       danger: true,
       onConfirm: () => {
-        setVisitStatus(visit.id, 'Rejected');
-        notify('Appointment request rejected.');
+        notify(setVisitStatus(visit.id, 'Rejected') ?? 'Appointment request rejected.');
       },
     });
   const cancel = (visit: Visit) =>
@@ -33,8 +32,7 @@ export function useVisitActions() {
       cancelLabel: 'Keep appointment',
       danger: true,
       onConfirm: () => {
-        setVisitStatus(visit.id, 'Cancelled');
-        notify('Appointment cancelled.');
+        notify(setVisitStatus(visit.id, 'Cancelled') ?? 'Appointment cancelled.');
       },
     });
 
@@ -47,7 +45,7 @@ export function useVisitActions() {
         onSelect: () => openModal({ kind: 'visit', id: visit.id }),
       },
     ];
-    if (status === 'Confirmed' || status === 'Pending') {
+    if (status === 'Confirmed' || status === 'Requested') {
       items.push({
         label: 'Reschedule',
         icon: 'cal',
@@ -60,8 +58,7 @@ export function useVisitActions() {
           label: 'Mark as completed',
           icon: 'okc',
           onSelect: () => {
-            setVisitStatus(visit.id, 'Completed');
-            notify('Appointment marked as completed.');
+            notify(setVisitStatus(visit.id, 'Completed') ?? 'Appointment marked as completed.');
           },
         },
         { label: 'Cancel', icon: 'x', danger: true, onSelect: () => cancel(visit) },
@@ -72,8 +69,7 @@ export function useVisitActions() {
         label: 'Mark as no-show',
         icon: 'ban',
         onSelect: () => {
-          setVisitStatus(visit.id, 'No-show');
-          notify('Appointment marked as no-show.');
+          notify(setVisitStatus(visit.id, 'No-show') ?? 'Appointment marked as no-show.');
         },
       });
     }

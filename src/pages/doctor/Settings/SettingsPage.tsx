@@ -4,8 +4,9 @@ import { CardHead } from '../../../components/doctor/ui/Bits';
 import { Icon } from '../../../components/patient/icons/Icon';
 import type { IconName } from '../../../components/patient/icons/iconNames';
 import { Dropdown } from '../../../components/patient/ui/Dropdown';
+import { VerificationBadge } from '../../../components/patient/ui/VerificationBadge';
 import { useDoctor } from '../../../context/DoctorStore';
-import { EXPERIENCE_OPTIONS, SPECIALIZATION_OPTIONS, toOptions } from '../../../data/doctorOptions';
+import { SPECIALIZATION_OPTIONS, experienceProblem, toOptions } from '../../../data/doctorOptions';
 import { useDoctorLogout } from '../../../hooks/useDoctorLogout';
 import type { DoctorPreferences } from '../../../types/doctor';
 import { downloadRecordList } from '../../../utils/downloadText';
@@ -35,7 +36,7 @@ export default function SettingsPage() {
     setPreference,
     clearPreferences,
     patients,
-    records,
+    getDownloadable,
     theme,
     setTheme,
     openModal,
@@ -48,6 +49,10 @@ export default function SettingsPage() {
   const [hospital, setHospital] = useState(profile.hospital);
   useEffect(() => setDisplayName(profile.displayName), [profile.displayName]);
   useEffect(() => setHospital(profile.hospital), [profile.hospital]);
+  const [qualifications, setQualifications] = useState(profile.qualifications);
+  const [experience, setExperience] = useState(String(profile.experience));
+  useEffect(() => setQualifications(profile.qualifications), [profile.qualifications]);
+  useEffect(() => setExperience(String(profile.experience)), [profile.experience]);
 
   const saveDisplayName = (event: FormEvent) => {
     event.preventDefault();
@@ -63,6 +68,24 @@ export default function SettingsPage() {
     else if (clean !== profile.hospital) {
       saveProfile({ hospital: clean });
       notify('Hospital / clinic updated.');
+    }
+  };
+  const saveQualifications = () => {
+    const clean = qualifications.trim();
+    if (!clean) setQualifications(profile.qualifications);
+    else if (clean !== profile.qualifications) {
+      saveProfile({ qualifications: clean });
+      notify('Qualifications updated.');
+    }
+  };
+  const saveExperience = () => {
+    const problem = experienceProblem(experience);
+    if (problem) {
+      setExperience(String(profile.experience));
+      notify(`${problem}.`);
+    } else if (Number(experience) !== profile.experience) {
+      saveProfile({ experience: Number(experience) });
+      notify('Experience updated.');
     }
   };
   const changePhoto = async (file: File | undefined) => {
@@ -105,10 +128,10 @@ export default function SettingsPage() {
         </div>
         <div className="d-hero-text">
           <h2>
-            {profile.fullName} <Icon name="seal" />
+            {profile.name} {profile.verification === 'Verified' && <Icon name="seal" />}
           </h2>
           <b>
-            {profile.specialization} • {profile.address}
+            {profile.specialty} • {profile.address}
           </b>
           <p>Manage your professional profile and customize your MediVault experience.</p>
         </div>
@@ -147,12 +170,14 @@ export default function SettingsPage() {
               />
             </div>
             <div className="d-info-facts">
-              {fact('Full Name', profile.fullName)}
+              {fact('Full Name', profile.name)}
               {fact('Phone Number', profile.phone, 'phone')}
-              {fact('Specialization', profile.specialization)}
+              {fact('Specialization', profile.specialty)}
               {fact('Email Address', profile.email, 'mail')}
               {fact('License Number', profile.licenseNumber)}
               {fact('Clinic Address', profile.address, 'pin')}
+              {fact('Qualifications', profile.qualifications)}
+              {fact('Experience', `${profile.experience} years`)}
             </div>
           </div>
         </div>
@@ -232,8 +257,12 @@ export default function SettingsPage() {
           <CardHead
             icon="case"
             title="Professional Details"
-            text="Manage your professional information."
+            text="Patients see these details in Find Doctors."
           />
+          <p className="d-verify">
+            <VerificationBadge status={profile.verification} />
+            <small>Only an administrator can change the verification status.</small>
+          </p>
           <div className="d-two">
             <div className="d-label">
               Specialization
@@ -241,30 +270,44 @@ export default function SettingsPage() {
                 <Icon name="steth" />
                 <Dropdown
                   ariaLabel="Specialization"
-                  value={profile.specialization}
-                  options={toOptions(SPECIALIZATION_OPTIONS, profile.specialization)}
-                  onChange={(specialization) => {
-                    saveProfile({ specialization });
+                  value={profile.specialty}
+                  options={toOptions(SPECIALIZATION_OPTIONS, profile.specialty)}
+                  onChange={(specialty) => {
+                    saveProfile({ specialty });
                     notify('Specialization updated.');
                   }}
                 />
               </div>
             </div>
-            <div className="d-label">
-              Experience
-              <div className="d-input">
+            <label className="d-label">
+              Years of experience
+              <span className="d-input">
                 <Icon name="cal" />
-                <Dropdown
-                  ariaLabel="Experience"
-                  value={profile.experience}
-                  options={toOptions(EXPERIENCE_OPTIONS, profile.experience)}
-                  onChange={(experience) => {
-                    saveProfile({ experience });
-                    notify('Experience updated.');
+                <input
+                  inputMode="numeric"
+                  value={experience}
+                  onChange={(event) => setExperience(event.target.value)}
+                  onBlur={saveExperience}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter') event.currentTarget.blur();
                   }}
                 />
-              </div>
-            </div>
+              </span>
+            </label>
+            <label className="d-label">
+              Qualifications
+              <span className="d-input">
+                <Icon name="bkm" />
+                <input
+                  value={qualifications}
+                  onChange={(event) => setQualifications(event.target.value)}
+                  onBlur={saveQualifications}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter') event.currentTarget.blur();
+                  }}
+                />
+              </span>
+            </label>
             <label className="d-label">
               Hospital / Clinic
               <span className="d-input">
@@ -311,8 +354,13 @@ export default function SettingsPage() {
             <button
               type="button"
               onClick={() => {
-                downloadRecordList(records, patients);
-                notify('Patient record list downloaded.');
+                const allowed = getDownloadable();
+                if (!allowed.length) {
+                  notify('No patient has shared a record with download permission.');
+                  return;
+                }
+                downloadRecordList(allowed, patients);
+                notify('List of the records you may download was saved.');
               }}
             >
               <Icon name="dl" /> Download Reports

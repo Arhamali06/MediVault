@@ -8,26 +8,42 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { answerFor, summarizeRecord, summarizeUpload, type Reply } from '../data/doctorAssistant';
-import { DEFAULT_PREFERENCES } from '../data/doctorSeed';
+import { answerFor, summarizeUpload, type Reply } from '../data/doctorAssistant';
+import { DEFAULT_PREFERENCES } from '../data/clinicSeed';
+import {
+  authorizedRecords,
+  downloadForDoctor,
+  downloadableRecords,
+  getFileForDoctor,
+  patientsOf,
+} from '../services/clinic/access';
+import * as appointmentService from '../services/clinic/appointments';
+import { isClinicSaved, updateClinic, useClinic } from '../services/clinic/clinicStore';
+import { withNotice } from '../services/clinic/events';
+import * as people from '../services/clinic/people';
 import type {
   Activity,
-  AssistantMessage,
   Availability,
+  ClinicDoctor,
+  DoctorDetails,
+  MedicalRecord,
+  Notice,
+  NoticeTopic,
+  SharePermission,
+  VisitType,
+} from '../types/clinic';
+import type {
+  AssistantMessage,
   DoctorPatient,
   DoctorPreferences,
-  DoctorProfile,
   DoctorState,
-  RecordShare,
   Visit,
-  VisitType,
 } from '../types/doctor';
-import { todayKey } from '../utils/dates';
+import { toDateKey } from '../utils/dates';
 import { createId } from '../utils/id';
-import { closedReason, formatDay, slotTaken, slotsOn } from '../utils/schedule';
 import {
-  DOCTOR_STORAGE_KEY,
   DOCTOR_THEME_KEY,
+  doctorKey,
   loadDoctorState,
   loadDoctorTheme,
   parseDoctorState,
@@ -38,9 +54,8 @@ export type DoctorModal =
   | { kind: 'book'; patientId?: string; date?: string }
   | { kind: 'reschedule'; id: string }
   | { kind: 'calendar' }
-  | { kind: 'patient-form'; id?: string }
+  | { kind: 'patient-form'; id: string }
   | { kind: 'record'; id: string }
-  | { kind: 'share'; patientId: string }
   | { kind: 'activity' }
   | { kind: 'tips' }
   | { kind: 'edit-profile' }
@@ -55,25 +70,44 @@ export type DoctorModal =
       onConfirm: () => void;
     };
 
-type NoticeTopic = 'appointmentReminders' | 'recordAlerts' | 'assistantNotifications';
+/** A record this doctor may open, with what the patient allows. */
+export type SharedRecord = MedicalRecord & { permission: SharePermission };
 
-export type PatientDraft = Pick<
-  DoctorPatient,
-  'name' | 'gender' | 'dateOfBirth' | 'phone' | 'email' | 'city' | 'status' | 'conditions'
->;
+type StatusChange = 'Rejected' | 'Cancelled' | 'Completed' | 'No-show';
 
 interface DoctorStore extends DoctorState {
+  /** The doctor's shared profile, which is also what patients see. */
+  profile: ClinicDoctor;
+  availability: Availability;
+  /** My Patients: people with at least one appointment this doctor accepted. */
+  patients: DoctorPatient[];
+  /** Only records that are shared with this doctor right now. */
+  records: SharedRecord[];
+  visits: Visit[];
+  activity: Activity[];
+  notifications: Notice[];
+  /** Also finds people who only asked for an appointment (without contact details or notes). */
   patientById: (id: string) => DoctorPatient | undefined;
   approveVisit: (id: string) => string | null;
-  setVisitStatus: (id: string, status: 'Rejected' | 'Cancelled' | 'Completed' | 'No-show') => void;
-  bookVisit: (patientId: string, date: string, time: string, type: VisitType) => string | null;
+  setVisitStatus: (id: string, status: StatusChange) => string | null;
+  bookVisit: (booking: {
+    patientId: string;
+    date: string;
+    time: string;
+    type: VisitType;
+    reason: string;
+  }) => string | null;
   rescheduleVisit: (id: string, date: string, time: string) => string | null;
-  /** Adds a patient, or updates the one with `id`. Returns the patient's id. */
-  savePatient: (draft: PatientDraft, id?: string) => string;
-  addShare: (share: Omit<RecordShare, 'id' | 'sharedOn'>) => 'added' | 'updated';
-  removeShare: (id: string) => void;
+  saveNote: (
+    patientId: string,
+    changes: Partial<Pick<DoctorPatient, 'status' | 'conditions'>>,
+  ) => string | null;
+  /** Both check the patient's permission again at the moment they are used. */
+  loadFile: (recordId: string) => Promise<File | null>;
+  downloadRecord: (record: MedicalRecord) => Promise<void>;
+  getDownloadable: () => MedicalRecord[];
   saveAvailability: (availability: Availability) => void;
-  saveProfile: (changes: Partial<DoctorProfile>) => void;
+  saveProfile: (changes: Partial<DoctorDetails>) => void;
   setPreference: (key: keyof DoctorPreferences, value: boolean) => void;
   clearPreferences: () => void;
   markNotificationRead: (id: string) => void;
@@ -81,7 +115,6 @@ interface DoctorStore extends DoctorState {
   typing: boolean;
   /** Returns false (and sends nothing) while a reply is pending or there is nothing to send. */
   ask: (text: string, fileName?: string) => boolean;
-  askAboutRecord: (recordId: string) => boolean;
   clearChat: () => void;
   modal: DoctorModal | null;
   openModal: (modal: DoctorModal) => void;
@@ -96,38 +129,14 @@ interface DoctorStore extends DoctorState {
 
 const DoctorContext = createContext<DoctorStore | null>(null);
 const REPLY_DELAY_MS = 900;
-const MAX_ACTIVITY = 60;
 let nextToast = 1;
 
-const withNotice = (state: DoctorState, topic: NoticeTopic, text: string): DoctorState =>
-  state.preferences[topic]
-    ? {
-        ...state,
-        notifications: [
-          { id: createId('dnote'), text, createdAt: new Date().toISOString(), read: false },
-          ...state.notifications,
-        ],
-      }
-    : state;
-
-const withActivity = (
-  state: DoctorState,
-  kind: Activity['kind'],
-  title: string,
-  detail: string,
-  patientId: string,
-): DoctorState => ({
-  ...state,
-  activity: [
-    { id: createId('act'), kind, title, detail, at: new Date().toISOString(), patientId },
-    ...state.activity,
-  ].slice(0, MAX_ACTIVITY),
-});
-
-const withVisit = (state: DoctorState, id: string, changes: Partial<Visit>): DoctorState => ({
-  ...state,
-  visits: state.visits.map((visit) => (visit.id === id ? { ...visit, ...changes } : visit)),
-});
+/** Which preference switches a kind of notification off. */
+const TOPIC_PREFERENCE: Record<NoticeTopic, keyof DoctorPreferences> = {
+  appointment: 'appointmentReminders',
+  record: 'recordAlerts',
+  assistant: 'assistantNotifications',
+};
 
 const message = (from: AssistantMessage['from'], reply: Reply): AssistantMessage => ({
   id: createId('msg'),
@@ -136,8 +145,11 @@ const message = (from: AssistantMessage['from'], reply: Reply): AssistantMessage
   ...reply,
 });
 
-export function DoctorProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState(loadDoctorState);
+/** Everything the signed-in doctor sees and does. The data itself lives in services/clinic. */
+export function DoctorProvider({ doctorId, children }: { doctorId: string; children: ReactNode }) {
+  const clinic = useClinic();
+  const storageKey = doctorKey(doctorId);
+  const [state, setState] = useState(() => loadDoctorState(doctorId));
   const [modal, setModal] = useState<DoctorModal | null>(null);
   const [toasts, setToasts] = useState<DoctorStore['toasts']>([]);
   const [typing, setTyping] = useState(false);
@@ -158,25 +170,30 @@ export function DoctorProvider({ children }: { children: ReactNode }) {
     if (json === lastSaved.current) return;
     lastSaved.current = json;
     try {
-      localStorage.setItem(DOCTOR_STORAGE_KEY, json);
+      localStorage.setItem(storageKey, json);
     } catch (error) {
       console.error('Unable to save MediVault doctor data to local storage.', error);
       notify('Changes are active for this session but could not be saved in this browser.');
     }
-  }, [state, notify]);
+  }, [state, storageKey, notify]);
+  useEffect(() => {
+    if (!isClinicSaved()) {
+      notify('Changes are active for this session but could not be saved in this browser.');
+    }
+  }, [clinic, notify]);
 
   // Another tab saved something: show it here too, instead of overwriting it with older data.
   useEffect(() => {
     const onStorage = (event: StorageEvent) => {
       if (event.key === DOCTOR_THEME_KEY) setTheme(event.newValue === 'dark' ? 'dark' : 'light');
-      if (event.key !== DOCTOR_STORAGE_KEY || !event.newValue) return;
+      if (event.key !== storageKey || !event.newValue) return;
       const next = parseDoctorState(event.newValue);
       lastSaved.current = JSON.stringify(next);
       setState(next);
     };
     window.addEventListener('storage', onStorage);
     return () => window.removeEventListener('storage', onStorage);
-  }, []);
+  }, [storageKey]);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -197,245 +214,143 @@ export function DoctorProvider({ children }: { children: ReactNode }) {
   // Must keep the same identity between renders: Modal re-runs its focus handling when it changes.
   const closeModal = useCallback(() => setModal(null), []);
 
-  const actions = useMemo(() => {
-    const { patients, visits, records, shares, availability } = state;
-    const patientById = (id: string) => patients.find((patient) => patient.id === id);
-    const nameOf = (id: string) => patientById(id)?.name ?? 'Patient';
+  // Appointments finish and permissions expire while a page is open, so look again every minute.
+  const [minute, setMinute] = useState(0);
+  useEffect(() => {
+    const timer = window.setInterval(() => setMinute((count) => count + 1), 60000);
+    return () => window.clearInterval(timer);
+  }, []);
 
-    /** Why a visit cannot be placed on this slot, or null when it can. */
-    const slotProblem = (date: string, time: string, ignoreId?: string): string | null => {
-      if (!date || !time) return 'Choose a date and an available time.';
-      const closed = closedReason(availability, date);
-      if (closed) return closed;
-      return slotsOn(availability, visits, date, ignoreId).some(
-        (slot) => slot.time === time && slot.free,
-      )
-        ? null
-        : 'That time is no longer available. Choose another slot.';
+  /** Only what this doctor may see. Pages get nothing else, so they cannot show it by mistake. */
+  const own = useMemo(() => {
+    void minute;
+    const since = patientsOf(clinic, doctorId);
+    const visits = clinic.appointments.filter((visit) => visit.doctorId === doctorId);
+    const notes = new Map(
+      clinic.careNotes
+        .filter((note) => note.doctorId === doctorId)
+        .map((note) => [note.patientId, note]),
+    );
+    const known = new Map<string, DoctorPatient>();
+    const asking = new Set(visits.map((visit) => visit.patientId));
+    clinic.patients.forEach((person) => {
+      const { id, pid, name, gender, dateOfBirth, photo } = person;
+      const base = { id, pid, name, gender, dateOfBirth, ...(photo && { photo }) };
+      const accepted = since.get(id);
+      if (accepted) {
+        const note = notes.get(id);
+        known.set(id, {
+          ...base,
+          phone: person.phone,
+          email: person.email,
+          address: person.address,
+          status: note?.status ?? 'Active',
+          conditions: note?.conditions ?? [],
+          summary: note?.summary ?? '',
+          since: toDateKey(new Date(accepted)),
+        });
+      } else if (asking.has(id)) {
+        known.set(id, {
+          ...base,
+          phone: '',
+          email: '',
+          address: '',
+          status: 'Active',
+          conditions: [],
+          summary: '',
+          since: '',
+        });
+      }
+    });
+    return {
+      visits,
+      patients: [...known.values()].filter((patient) => patient.since),
+      patientById: (id: string) => known.get(id),
+      records: authorizedRecords(clinic, doctorId).map<SharedRecord>(({ record, share }) => ({
+        ...record,
+        permission: share.permission,
+      })),
+      activity: clinic.activity.filter((item) => item.doctorId === doctorId),
     };
+  }, [clinic, doctorId, minute]);
 
-    const reply = (question: AssistantMessage, answer: Reply): boolean => {
-      if (replyTimer.current !== null) return false;
+  const { preferences } = state;
+  const notifications = useMemo(
+    () =>
+      clinic.notices.filter(
+        (item) => item.userId === doctorId && preferences[TOPIC_PREFERENCE[item.topic]] !== false,
+      ),
+    [clinic, doctorId, preferences],
+  );
+  const profile = clinic.doctors.find((doctor) => doctor.id === doctorId)!;
+
+  const actions = useMemo(
+    () => ({
+      approveVisit: (id: string) => appointmentService.acceptAppointment(doctorId, id),
+      setVisitStatus: (id: string, status: StatusChange) =>
+        appointmentService.setAppointmentStatus(doctorId, id, status),
+      bookVisit: (booking: Parameters<DoctorStore['bookVisit']>[0]) =>
+        appointmentService.bookForPatient(doctorId, booking),
+      rescheduleVisit: (id: string, date: string, time: string) =>
+        appointmentService.rescheduleAppointment(doctorId, id, date, time),
+      saveNote: (...[patientId, changes]: Parameters<DoctorStore['saveNote']>) =>
+        people.saveCareNote(doctorId, patientId, changes),
+      loadFile: (recordId: string) => getFileForDoctor(doctorId, recordId),
+      getDownloadable: () => downloadableRecords(doctorId),
+      saveAvailability: (schedule: Availability) => people.saveSchedule(doctorId, schedule),
+      saveProfile: (changes: Partial<DoctorDetails>) => people.saveDoctorDetails(doctorId, changes),
+      markNotificationRead: (id: string) => people.markNoticesRead(doctorId, id),
+      markAllNotificationsRead: () => people.markNoticesRead(doctorId),
+    }),
+    [doctorId],
+  );
+
+  const { patientById } = own;
+  const downloadRecord = useCallback(
+    async (record: MedicalRecord) => {
+      const name = patientById(record.patientId)?.name ?? '';
+      notify((await downloadForDoctor(doctorId, record.id, name)) ?? 'Record downloaded.');
+    },
+    [doctorId, notify, patientById],
+  );
+
+  const ask = useCallback(
+    (text: string, fileName?: string): boolean => {
+      const clean = text.trim();
+      if ((!clean && !fileName) || replyTimer.current !== null) return false;
+      const previous = [...state.messages].reverse().find((item) => item.from === 'assistant');
+      const answer = fileName ? summarizeUpload(fileName) : answerFor(clean, previous);
+      const question = message('doctor', { text: clean || 'Summarize this report', fileName });
       setState((current) => ({ ...current, messages: [...current.messages, question] }));
       setTyping(true);
       replyTimer.current = window.setTimeout(() => {
         replyTimer.current = null;
         setTyping(false);
-        setState((current) => {
-          const next = {
-            ...current,
-            messages: [...current.messages, message('assistant', answer)],
-          };
-          return answer.fileName
-            ? withNotice(
-                next,
-                'assistantNotifications',
-                `The summary of "${answer.fileName}" is ready.`,
-              )
-            : next;
-        });
+        setState((current) => ({
+          ...current,
+          messages: [...current.messages, message('assistant', answer)],
+        }));
+        if (fileName) {
+          updateClinic((data) =>
+            withNotice(data, doctorId, 'assistant', `The summary of "${fileName}" is ready.`),
+          );
+        }
       }, REPLY_DELAY_MS);
       return true;
-    };
-
-    return {
-      patientById,
-
-      approveVisit(id: string): string | null {
-        const visit = visits.find((item) => item.id === id);
-        if (!visit || visit.status !== 'Pending') return 'This request was already answered.';
-        if (slotTaken(visits, visit.date, visit.time, id)) {
-          return 'You already have a confirmed appointment at this time. Reschedule or reject the request.';
-        }
-        const when = `${formatDay(visit.date)} at ${visit.time}`;
-        setState((current) =>
-          withNotice(
-            withActivity(
-              withVisit(current, id, { status: 'Confirmed' }),
-              'appointment',
-              'Appointment approved',
-              `for ${nameOf(visit.patientId)}`,
-              visit.patientId,
-            ),
-            'appointmentReminders',
-            `Appointment with ${nameOf(visit.patientId)} confirmed for ${when}.`,
-          ),
-        );
-        return null;
-      },
-
-      setVisitStatus(id: string, status: 'Rejected' | 'Cancelled' | 'Completed' | 'No-show') {
-        const visit = visits.find((item) => item.id === id);
-        if (!visit) return;
-        const label = status === 'No-show' ? 'marked as no-show' : status.toLowerCase();
-        setState((current) =>
-          withActivity(
-            withVisit(current, id, { status }),
-            'appointment',
-            `Appointment ${label}`,
-            `for ${nameOf(visit.patientId)}`,
-            visit.patientId,
-          ),
-        );
-      },
-
-      bookVisit(patientId: string, date: string, time: string, type: VisitType): string | null {
-        if (!patientById(patientId)) return 'Choose a patient.';
-        const problem = slotProblem(date, time);
-        if (problem) return problem;
-        const visit: Visit = {
-          id: createId('visit'),
-          patientId,
-          date,
-          time,
-          type,
-          status: 'Confirmed',
-        };
-        setState((current) =>
-          withNotice(
-            withActivity(
-              { ...current, visits: [visit, ...current.visits] },
-              'appointment',
-              'Appointment booked',
-              `for ${nameOf(patientId)}`,
-              patientId,
-            ),
-            'appointmentReminders',
-            `Appointment with ${nameOf(patientId)} booked for ${formatDay(date)} at ${time}.`,
-          ),
-        );
-        return null;
-      },
-
-      rescheduleVisit(id: string, date: string, time: string): string | null {
-        const visit = visits.find((item) => item.id === id);
-        if (!visit) return 'This appointment no longer exists.';
-        const problem = slotProblem(date, time, id);
-        if (problem) return problem;
-        setState((current) =>
-          withNotice(
-            withActivity(
-              withVisit(current, id, { date, time, status: 'Confirmed' }),
-              'appointment',
-              'Appointment rescheduled',
-              `for ${nameOf(visit.patientId)}`,
-              visit.patientId,
-            ),
-            'appointmentReminders',
-            `Appointment with ${nameOf(visit.patientId)} moved to ${formatDay(date)} at ${time}.`,
-          ),
-        );
-        return null;
-      },
-
-      savePatient(draft: PatientDraft, id?: string): string {
-        if (id) {
-          setState((current) => ({
-            ...current,
-            patients: current.patients.map((patient) =>
-              patient.id === id ? { ...patient, ...draft } : patient,
-            ),
-          }));
-          return id;
-        }
-        const highest = Math.max(0, ...patients.map((item) => Number(item.pid.slice(3)) || 0));
-        const patient: DoctorPatient = {
-          ...draft,
-          id: createId('pat'),
-          pid: `MV-${String(highest + 1).padStart(5, '0')}`,
-          summary: `${draft.name} was added on ${formatDay(todayKey())}. No medical summary is available yet.`,
-          lastVisit: '',
-          registeredOn: todayKey(),
-        };
-        setState((current) =>
-          withActivity(
-            { ...current, patients: [patient, ...current.patients] },
-            'patient',
-            'New patient registered',
-            patient.name,
-            patient.id,
-          ),
-        );
-        return patient.id;
-      },
-
-      addShare(share: Omit<RecordShare, 'id' | 'sharedOn'>): 'added' | 'updated' {
-        const existing = shares.find(
-          (item) => item.patientId === share.patientId && item.doctorName === share.doctorName,
-        );
-        setState((current) =>
-          withNotice(
-            withActivity(
-              {
-                ...current,
-                shares: existing
-                  ? current.shares.map((item) =>
-                      item.id === existing.id ? { ...item, permission: share.permission } : item,
-                    )
-                  : [{ ...share, id: createId('dshare'), sharedOn: todayKey() }, ...current.shares],
-              },
-              'access',
-              existing ? 'Record access updated' : 'Record access granted',
-              `to ${share.doctorName}`,
-              share.patientId,
-            ),
-            'recordAlerts',
-            `${share.doctorName} can access the records of ${nameOf(share.patientId)}.`,
-          ),
-        );
-        return existing ? 'updated' : 'added';
-      },
-
-      removeShare(id: string) {
-        const share = shares.find((item) => item.id === id);
-        if (!share) return;
-        setState((current) =>
-          withActivity(
-            { ...current, shares: current.shares.filter((item) => item.id !== id) },
-            'access',
-            'Record access removed',
-            `for ${share.doctorName}`,
-            share.patientId,
-          ),
-        );
-      },
-
-      ask(text: string, fileName?: string): boolean {
-        const clean = text.trim();
-        if (!clean && !fileName) return false;
-        const previous = [...state.messages].reverse().find((item) => item.from === 'assistant');
-        return reply(
-          message('doctor', { text: clean || 'Summarize this report', fileName }),
-          fileName ? summarizeUpload(fileName) : answerFor(clean, previous),
-        );
-      },
-
-      askAboutRecord(recordId: string): boolean {
-        const record = records.find((item) => item.id === recordId);
-        const patient = record && patientById(record.patientId);
-        if (!record || !patient) return false;
-        return reply(
-          message('doctor', {
-            text: `Summarize this report of ${patient.name}`,
-            fileName: record.title,
-          }),
-          state.preferences.assistantUsesRecords
-            ? summarizeRecord(record, patient)
-            : {
-                text: 'The assistant is not allowed to use record details. Turn on "Allow assistant to use record metadata" in Account Settings to summarize patient records.',
-              },
-        );
-      },
-    };
-  }, [state]);
+    },
+    [doctorId, state.messages],
+  );
 
   const value = useMemo<DoctorStore>(
     () => ({
       ...state,
+      ...own,
       ...actions,
-      saveAvailability: (availability) => setState((current) => ({ ...current, availability })),
-      saveProfile: (changes) =>
-        setState((current) => ({ ...current, profile: { ...current.profile, ...changes } })),
+      profile,
+      availability: profile.schedule,
+      notifications,
+      downloadRecord,
+      ask,
       setPreference: (key, on) =>
         setState((current) => ({
           ...current,
@@ -445,18 +360,6 @@ export function DoctorProvider({ children }: { children: ReactNode }) {
         setState((current) => ({ ...current, preferences: DEFAULT_PREFERENCES }));
         setTheme('light');
       },
-      markNotificationRead: (id) =>
-        setState((current) => ({
-          ...current,
-          notifications: current.notifications.map((item) =>
-            item.id === id ? { ...item, read: true } : item,
-          ),
-        })),
-      markAllNotificationsRead: () =>
-        setState((current) => ({
-          ...current,
-          notifications: current.notifications.map((item) => ({ ...item, read: true })),
-        })),
       typing,
       clearChat: () => {
         cancelReply();
@@ -472,7 +375,23 @@ export function DoctorProvider({ children }: { children: ReactNode }) {
       theme,
       setTheme,
     }),
-    [state, actions, typing, cancelReply, modal, closeModal, toasts, notify, collapsed, theme],
+    [
+      state,
+      own,
+      actions,
+      profile,
+      notifications,
+      downloadRecord,
+      ask,
+      typing,
+      cancelReply,
+      modal,
+      closeModal,
+      toasts,
+      notify,
+      collapsed,
+      theme,
+    ],
   );
   return <DoctorContext.Provider value={value}>{children}</DoctorContext.Provider>;
 }

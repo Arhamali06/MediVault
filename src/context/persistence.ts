@@ -1,97 +1,32 @@
-import { DOCTORS, INITIAL_RECORDS, type FileType, type RecordStatus } from '../data/mockData';
-import type { Appointment, PatientProfile, PersistedState, SharedAccess } from '../types/patient';
+import { PATIENT_ARHAM, createSampleClinic, refreshSampleVisits } from '../data/clinicSeed';
+import type {
+  Appointment,
+  Availability,
+  CareState,
+  ClinicDoctor,
+  ClinicPatient,
+  ClinicState,
+  DaySchedule,
+  FileType,
+  HistoryKind,
+  MedicalRecord,
+  RecordShare,
+  RecordStatus,
+  TimeRange,
+  Verification,
+} from '../types/clinic';
+import { recordDateKey } from '../utils/dates';
 import { createId } from '../utils/id';
 
-export const STORAGE_KEY = 'medivault-state';
+/** The data both dashboards share. */
+export const CLINIC_KEY = 'medivault-clinic';
 export const THEME_KEY = 'medivault-theme';
-const LEGACY_STORAGE_KEY = 'medivault-demo-state';
+/** Where earlier versions kept the patient's and the doctor's separate copies. */
+const OLD_PATIENT_KEYS = ['medivault-state', 'medivault-demo-state'];
+export const DOCTOR_STORAGE_KEY = 'medivault-doctor-state';
 
-const DEFAULT_PROFILE: PatientProfile = {
-  fullName: 'Arham Ali',
-  displayName: '',
-  email: 'arham@example.com',
-  phone: '+92 300 0000000',
-  dateOfBirth: '2000-03-14',
-  gender: 'Male',
-  bloodGroup: 'B+',
-  address: 'Gujrat, Punjab, Pakistan',
-};
-
-const DOCTOR_SEED = (id: string) => {
-  const doctor = DOCTORS.find((item) => item.id === id)!;
-  return {
-    doctorId: doctor.id,
-    doctorName: doctor.name,
-    specialty: doctor.specialty,
-    hospital: doctor.hospital,
-  };
-};
-
-const INITIAL_APPOINTMENTS: Appointment[] = [
-  {
-    id: 'apt-1',
-    ...DOCTOR_SEED('doc-2'),
-    date: '2026-12-18',
-    time: '11:30 AM',
-    fee: 3000,
-    status: 'Confirmed',
-  },
-  {
-    id: 'apt-2',
-    ...DOCTOR_SEED('doc-1'),
-    date: '2026-12-22',
-    time: '04:00 PM',
-    fee: 2000,
-    status: 'Confirmed',
-  },
-  {
-    id: 'apt-3',
-    ...DOCTOR_SEED('doc-2'),
-    date: '2026-11-12',
-    time: '10:00 AM',
-    fee: 3000,
-    status: 'Confirmed',
-  },
-  {
-    id: 'apt-4',
-    ...DOCTOR_SEED('doc-4'),
-    date: '2026-12-13',
-    time: '10:00 AM',
-    fee: 2500,
-    status: 'Cancelled',
-  },
-];
-
-const INITIAL_SHARES: SharedAccess[] = [
-  {
-    id: 'share-1',
-    ...DOCTOR_SEED('doc-1'),
-    recordIds: ['rec-1', 'rec-2'],
-    permission: 'View Only',
-    expiresAt: '2027-01-10',
-    createdAt: '2026-12-10',
-    status: 'Active',
-  },
-  {
-    id: 'share-2',
-    ...DOCTOR_SEED('doc-2'),
-    recordIds: ['rec-1'],
-    permission: 'View and Download',
-    expiresAt: '2027-02-05',
-    createdAt: '2026-12-05',
-    status: 'Active',
-  },
-  {
-    id: 'share-3',
-    ...DOCTOR_SEED('doc-4'),
-    recordIds: ['rec-3'],
-    permission: 'View Only',
-    expiresAt: '2027-01-01',
-    createdAt: '2026-12-01',
-    status: 'Active',
-  },
-];
-
+const DATE_KEY = /^\d{4}-\d{2}-\d{2}$/;
+const TIME = /^\d{2}:\d{2} (AM|PM)$/;
 const FILE_TYPES: readonly FileType[] = ['PDF', 'JPG', 'PNG', 'XLS'];
 const RECORD_STATUSES: readonly RecordStatus[] = [
   'Processed',
@@ -99,10 +34,34 @@ const RECORD_STATUSES: readonly RecordStatus[] = [
   'Failed',
   'Not Processed',
 ];
-const RENAMED_CATEGORIES: Record<string, string> = {
-  Radiology: 'Reports',
-  Discharge: 'Discharge Summaries',
+const VISIT_STATUSES = ['Requested', 'Confirmed', 'Rejected', 'Cancelled', 'Completed', 'No-show'];
+const HISTORY_KINDS: readonly HistoryKind[] = [
+  'diagnosis',
+  'allergy',
+  'current-medication',
+  'past-medication',
+];
+const CARE_STATES: readonly CareState[] = ['Active', 'Follow-up', 'Inactive'];
+const VERIFICATIONS: readonly Verification[] = ['Pending', 'Verified', 'Rejected'];
+
+export const readRaw = (key: string): string | null => {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null; // storage blocked
+  }
 };
+
+export function readEntry(raw: string | null): Entry | null {
+  if (!raw) return null;
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (isEntry(parsed)) return parsed;
+  } catch (error) {
+    console.error('Unable to read saved MediVault data.', error);
+  }
+  return null;
+}
 
 type Entry = Record<string, unknown>;
 
@@ -130,78 +89,312 @@ export function readList<T extends { id: string }>(
   });
 }
 
-function readProfile(value: unknown): PatientProfile {
-  const profile = { ...DEFAULT_PROFILE };
-  if (!isEntry(value)) return profile;
-  (Object.keys(profile) as (keyof PatientProfile)[]).forEach((key) => {
-    const saved = value[key];
-    if (typeof saved === 'string') profile[key] = saved;
+/** Copies the known keys of `defaults` that `value` holds with the same type. */
+export function readFields<T extends object>(value: unknown, defaults: T): T {
+  const result = { ...defaults };
+  if (!isEntry(value)) return result;
+  (Object.keys(defaults) as (keyof T & string)[]).forEach((key) => {
+    if (typeof value[key] === typeof defaults[key]) result[key] = value[key] as T[typeof key];
   });
-  return profile;
+  return result;
+}
+
+const isRange = (value: unknown): value is TimeRange =>
+  isEntry(value) &&
+  typeof value.from === 'number' &&
+  typeof value.to === 'number' &&
+  value.from < value.to;
+
+function readAvailability(value: unknown, defaults: Availability): Availability {
+  if (!isEntry(value)) return defaults;
+  const saved: unknown[] = Array.isArray(value.week) ? value.week : [];
+  const week = defaults.week.map<DaySchedule>((day, index) => {
+    const entry = saved[index];
+    if (!isEntry(entry) || typeof entry.enabled !== 'boolean' || !Array.isArray(entry.slots)) {
+      return day;
+    }
+    return { day: day.day, enabled: entry.enabled, slots: entry.slots.filter(isRange) };
+  });
+  const vacation = readFields(value.vacation, defaults.vacation);
+  return {
+    week,
+    unavailableOn: typeof value.unavailableOn === 'string' ? value.unavailableOn : '',
+    message: typeof value.message === 'string' ? value.message : defaults.message,
+    vacation:
+      DATE_KEY.test(vacation.from) && DATE_KEY.test(vacation.to) ? vacation : defaults.vacation,
+  };
+}
+
+function readDoctors(value: unknown, sample: ClinicDoctor[]): ClinicDoctor[] {
+  const saved: unknown[] = Array.isArray(value) ? value : [];
+  return sample.map((doctor) => {
+    const entry = saved.find((item) => isEntry(item) && item.id === doctor.id);
+    if (!isEntry(entry)) return doctor;
+    const { schedule, ...details } = doctor;
+    const read = readFields(entry, details);
+    return {
+      ...read,
+      // An unreadable value must never count as verified.
+      verification: VERIFICATIONS.includes(read.verification) ? read.verification : 'Pending',
+      schedule: readAvailability(entry.schedule, schedule),
+    };
+  });
 }
 
 /** Reads saved data; anything missing or damaged falls back to the sample data. */
-export function parseState(raw: string | null): PersistedState {
-  let saved: Entry = {};
-  try {
-    const parsed: unknown = raw ? JSON.parse(raw) : null;
-    if (isEntry(parsed)) saved = parsed;
-  } catch (error) {
-    console.error('Unable to read saved MediVault data.', error);
-  }
-  const visit = ['id', 'doctorId', 'doctorName', 'specialty', 'hospital'];
+export function parseClinic(raw: string | null): ClinicState {
+  const sample = createSampleClinic();
+  const saved = readEntry(raw);
+  if (!saved) return sample;
+
+  const patients = readList(
+    saved.patients,
+    'pat',
+    (entry) =>
+      hasText(entry, ['id', 'pid', 'name', 'displayName', 'gender', 'dateOfBirth']) &&
+      hasText(entry, ['bloodGroup', 'phone', 'email', 'address']) &&
+      isTextList(entry.savedDoctorIds),
+    sample.patients,
+  );
+  const doctors = readDoctors(saved.doctors, sample.doctors);
+  const patientIds = new Set(patients.map((patient) => patient.id));
+  const doctorIds = new Set(doctors.map((doctor) => doctor.id));
+  // Everybody who can sign in must exist, so without them the saved data was unreadable.
+  if (!patientIds.has(PATIENT_ARHAM)) return sample;
+  const knownPatient = (item: { patientId: string }) => patientIds.has(item.patientId);
+  const knownPeople = (item: { patientId: string; doctorId: string }) =>
+    knownPatient(item) && doctorIds.has(item.doctorId);
+
   return {
-    records: readList(
-      saved.records,
-      'rec',
-      (entry) =>
-        hasText(entry, ['id', 'title', 'provider', 'date', 'category', 'summary']) &&
-        FILE_TYPES.includes(entry.fileType as FileType) &&
-        RECORD_STATUSES.includes(entry.status as RecordStatus) &&
-        isTextList(entry.findings),
-      INITIAL_RECORDS,
-    ).map((record) => ({
-      ...record,
-      category: RENAMED_CATEGORIES[record.category] ?? record.category,
-      uploaded: record.uploaded === true || record.provider === 'Uploaded by you',
-    })),
+    sampleDay: typeof saved.sampleDay === 'string' ? saved.sampleDay : '',
+    doctors,
+    patients,
     appointments: readList(
       saved.appointments,
       'appointment',
       (entry) =>
-        hasText(entry, [...visit, 'date', 'time']) &&
+        hasText(entry, ['id', 'patientId', 'doctorId', 'type', 'reason']) &&
+        hasText(entry, ['createdAt', 'acceptedAt']) &&
+        DATE_KEY.test(String(entry.date)) &&
+        TIME.test(String(entry.time)) &&
         (entry.fee === null || typeof entry.fee === 'number') &&
-        (entry.status === 'Confirmed' || entry.status === 'Cancelled'),
-      INITIAL_APPOINTMENTS,
-    ),
-    shares: readList(
+        typeof entry.hiddenForPatient === 'boolean' &&
+        VISIT_STATUSES.includes(String(entry.status)),
+      sample.appointments,
+    ).filter(knownPeople),
+    records: readList(
+      saved.records,
+      'rec',
+      (entry) =>
+        hasText(entry, ['id', 'patientId', 'title', 'provider', 'category', 'description']) &&
+        hasText(entry, ['uploadedAt', 'fileName', 'summary']) &&
+        DATE_KEY.test(String(entry.recordDate)) &&
+        typeof entry.sizeBytes === 'number' &&
+        typeof entry.uploaded === 'boolean' &&
+        FILE_TYPES.includes(entry.fileType as FileType) &&
+        RECORD_STATUSES.includes(entry.status as RecordStatus) &&
+        isTextList(entry.findings),
+      sample.records,
+    ).filter(knownPatient),
+    // A damaged list must not bring back permissions the patient may have revoked.
+    shares: readList<RecordShare>(
       saved.shares,
       'share',
       (entry) =>
-        hasText(entry, [...visit, 'permission', 'expiresAt', 'createdAt']) &&
+        hasText(entry, ['id', 'patientId', 'doctorId', 'permission', 'createdAt']) &&
+        DATE_KEY.test(String(entry.expiresAt)) &&
         isTextList(entry.recordIds) &&
         (entry.status === 'Active' || entry.status === 'Revoked'),
-      INITIAL_SHARES,
-    ),
-    profile: readProfile(saved.profile),
-    notifications: readList(
-      saved.notifications,
-      'notification',
-      (entry) => hasText(entry, ['id', 'text', 'createdAt']),
       [],
+    ).filter(knownPeople),
+    history: readList(
+      saved.history,
+      'history',
+      (entry) =>
+        hasText(entry, ['id', 'patientId', 'title', 'detail', 'verifiedBy', 'updatedAt']) &&
+        HISTORY_KINDS.includes(entry.kind as HistoryKind),
+      sample.history,
+    ).filter(knownPatient),
+    careNotes: readList(
+      saved.careNotes,
+      'care',
+      (entry) =>
+        hasText(entry, ['id', 'patientId', 'doctorId', 'summary']) &&
+        CARE_STATES.includes(entry.status as CareState) &&
+        isTextList(entry.conditions),
+      sample.careNotes,
+    ).filter(knownPeople),
+    notices: readList(
+      saved.notices,
+      'notice',
+      (entry) => hasText(entry, ['id', 'userId', 'topic', 'text', 'createdAt']),
+      sample.notices,
     ),
-    savedDoctorIds: isTextList(saved.savedDoctorIds) ? saved.savedDoctorIds : [],
+    activity: readList(
+      saved.activity,
+      'act',
+      (entry) => hasText(entry, ['id', 'doctorId', 'kind', 'title', 'detail', 'at']),
+      sample.activity,
+    ),
   };
 }
 
-export function loadState(): PersistedState {
-  let raw: string | null = null;
+/* ---- Data saved by earlier versions ---- */
+
+const RENAMED_CATEGORIES: Record<string, string> = {
+  Radiology: 'Reports',
+  Discharge: 'Discharge Summaries',
+};
+const text = (value: unknown): string => (typeof value === 'string' ? value : '');
+const noon = (key: string): string => new Date(`${key}T12:00:00`).toISOString();
+
+/** Takes over what the demo patient had saved: records, appointments, shares and profile. */
+function withOldPatientData(sample: ClinicState, old: Entry): ClinicState {
+  const patientId = PATIENT_ARHAM;
+  const others = <T extends { patientId: string }>(list: T[]): T[] =>
+    list.filter((item) => item.patientId !== patientId);
+  const known = new Map(sample.records.map((record) => [record.id, record]));
+  const mine = <T extends { patientId: string }>(list: T[]): T[] =>
+    list.filter((item) => item.patientId === patientId);
+
+  const records = readList<{ id: string } & Entry>(
+    old.records,
+    'rec',
+    (entry) =>
+      hasText(entry, ['id', 'title', 'provider', 'date', 'category', 'summary']) &&
+      FILE_TYPES.includes(entry.fileType as FileType) &&
+      recordDateKey(String(entry.date)) !== '',
+    [],
+  ).map<MedicalRecord>((entry) => {
+    const recordDate = recordDateKey(text(entry.date));
+    const sampled = known.get(entry.id);
+    return {
+      id: entry.id,
+      patientId,
+      title: text(entry.title),
+      provider: text(entry.provider),
+      category: RENAMED_CATEGORIES[text(entry.category)] ?? text(entry.category),
+      recordDate,
+      // Earlier versions did not keep the moment of the upload; the record date is the best guess.
+      uploadedAt: sampled?.uploadedAt ?? noon(recordDate),
+      description: '',
+      fileType: entry.fileType as FileType,
+      fileName: sampled?.fileName ?? text(entry.title),
+      sizeBytes: sampled?.sizeBytes ?? 0,
+      status: RECORD_STATUSES.includes(entry.status as RecordStatus)
+        ? (entry.status as RecordStatus)
+        : 'Not Processed',
+      summary: text(entry.summary),
+      findings: isTextList(entry.findings) ? entry.findings : [],
+      uploaded: entry.uploaded === true || entry.provider === 'Uploaded by you',
+    };
+  });
+  const appointments = readList<{ id: string } & Entry>(
+    old.appointments,
+    'appointment',
+    (entry) =>
+      hasText(entry, ['id', 'doctorId']) &&
+      DATE_KEY.test(String(entry.date)) &&
+      TIME.test(String(entry.time)),
+    [],
+  ).map<Appointment>((entry) => ({
+    id: entry.id,
+    patientId,
+    doctorId: text(entry.doctorId),
+    date: text(entry.date),
+    time: text(entry.time),
+    type: 'Consultation',
+    reason: sample.appointments.find((item) => item.id === entry.id)?.reason ?? '',
+    fee: typeof entry.fee === 'number' ? entry.fee : null,
+    status: entry.status === 'Cancelled' ? 'Cancelled' : 'Confirmed',
+    createdAt: noon(text(entry.date)),
+    acceptedAt: noon(text(entry.date)), // bookings used to be confirmed at once
+    hiddenForPatient: false,
+  }));
+  const shares = readList<{ id: string } & Entry>(
+    old.shares,
+    'share',
+    (entry) =>
+      hasText(entry, ['id', 'doctorId', 'expiresAt', 'createdAt']) && isTextList(entry.recordIds),
+    [],
+  ).map<RecordShare>((entry) => ({
+    id: entry.id,
+    patientId,
+    doctorId: text(entry.doctorId),
+    recordIds: entry.recordIds as string[],
+    permission: entry.permission === 'View and Download' ? 'View and Download' : 'View Only',
+    expiresAt: text(entry.expiresAt),
+    createdAt: text(entry.createdAt),
+    status: entry.status === 'Active' ? 'Active' : 'Revoked',
+  }));
+  const profile = isEntry(old.profile) ? old.profile : {};
+  return {
+    ...sample,
+    patients: sample.patients.map<ClinicPatient>((patient) =>
+      patient.id === patientId
+        ? {
+            ...readFields(profile, patient),
+            id: patientId,
+            name: text(profile.fullName) || patient.name,
+            savedDoctorIds: isTextList(old.savedDoctorIds) ? old.savedDoctorIds : [],
+          }
+        : patient,
+    ),
+    records: [
+      ...(Array.isArray(old.records) ? records : mine(sample.records)),
+      ...others(sample.records),
+    ],
+    appointments: [
+      ...(Array.isArray(old.appointments) ? appointments : mine(sample.appointments)),
+      ...others(sample.appointments),
+    ],
+    shares: [
+      ...(Array.isArray(old.shares) ? shares : mine(sample.shares)),
+      ...others(sample.shares),
+    ],
+  };
+}
+
+/** Takes over the profile and schedule the demo doctor had saved. */
+function withOldDoctorData(sample: ClinicState, old: Entry): ClinicState {
+  const profile = isEntry(old.profile) ? old.profile : {};
+  const doctorId = 'doc-7';
+  return {
+    ...sample,
+    doctors: sample.doctors.map((doctor) => {
+      if (doctor.id !== doctorId) return doctor;
+      const { schedule, verification, ...details } = doctor;
+      return {
+        ...readFields(profile, details),
+        id: doctorId,
+        name: text(profile.fullName) || doctor.name,
+        specialty: text(profile.specialization) || doctor.specialty,
+        experience: Number.parseInt(text(profile.experience), 10) || doctor.experience,
+        verification,
+        schedule: readAvailability(old.availability, schedule),
+      };
+    }),
+  };
+}
+
+export function loadClinic(): ClinicState {
+  const raw = readRaw(CLINIC_KEY);
+  if (raw) return refreshSampleVisits(parseClinic(raw));
+  let clinic = createSampleClinic();
+  const oldPatient = readEntry(OLD_PATIENT_KEYS.map(readRaw).find(Boolean) ?? null);
+  if (oldPatient) clinic = withOldPatientData(clinic, oldPatient);
+  const oldDoctor = readEntry(readRaw(DOCTOR_STORAGE_KEY));
+  if (oldDoctor?.profile) clinic = withOldDoctorData(clinic, oldDoctor);
+  return clinic;
+}
+
+/** Call once the shared data is stored, so a later reset does not bring the old copies back. */
+export function removeOldData(): void {
   try {
-    raw = localStorage.getItem(STORAGE_KEY) ?? localStorage.getItem(LEGACY_STORAGE_KEY);
+    OLD_PATIENT_KEYS.forEach((key) => localStorage.removeItem(key));
   } catch {
-    /* storage blocked: start from the sample data */
+    /* storage blocked: there is nothing to remove */
   }
-  return parseState(raw);
 }
 
 export function loadTheme(): 'light' | 'dark' {

@@ -32,3 +32,14 @@ export function recordDateKey(value: string): string {
 /** Display format used by medical records. */
 export const formatRecordDate = (date: Date): string =>
   date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+
+/** Display text for a record's date key, such as "12 Nov 2026". */
+export const showDay = (key: string): string => (key ? formatRecordDate(fromDateKey(key)) : '-');
+
+/** Display text for a moment, such as "12 Nov 2026, 09:15 am". */
+export const showMoment = (iso: string): string => {
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime())
+    ? '-'
+    : `${formatRecordDate(date)}, ${date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: true })}`;
+};

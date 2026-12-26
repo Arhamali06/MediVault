@@ -71,7 +71,7 @@ export default function OverviewPage() {
   const upcoming = visits.filter(isUpcomingVisit);
   const requests = visits.filter(isOpenRequest);
   const newPatients = (days: number) =>
-    patients.filter((patient) => patient.registeredOn > dateKeyFromToday(-days)).length;
+    patients.filter((patient) => patient.since > dateKeyFromToday(-days)).length;
 
   const completed = visits.filter((visit) => statusOf(visit) === 'Completed').length;
   const cancelled = visits.filter((visit) => visit.status === 'Cancelled').length;
@@ -90,7 +90,7 @@ export default function OverviewPage() {
       <Banner
         heading
         icon={<BannerIcon name="person" />}
-        title={`Welcome back, ${profile.displayName || profile.fullName}!`}
+        title={`Welcome back, ${profile.displayName || profile.name}!`}
         text="Care starts with connection."
       >
         <div className="d-day">
@@ -171,7 +171,7 @@ export default function OverviewPage() {
           </div>
           <div>
             <b className="d-num">{requests.length}</b>
-            <small>Pending Requests</small>
+            <small>Appointment Requests</small>
             <span className="d-trend wa">
               {requests.length ? '↗ Requires action' : 'All answered'}
             </span>
@@ -236,18 +236,19 @@ export default function OverviewPage() {
         <div className="d-profile">
           <DoctorPhoto className="d-profile-photo" />
           <h3>
-            {profile.fullName} <Icon name="seal" />
+            {profile.name} {profile.verification === 'Verified' && <Icon name="seal" />}
           </h3>
-          <p>{profile.specialization}</p>
+          <p>{profile.specialty}</p>
+          <p>{profile.qualifications}</p>
           <ul>
             <li>
               <Icon name="pin" /> {profile.address}
             </li>
             <li>
-              <span className="d-star">★</span> 4.9 (124 reviews)
+              <span className="d-star">★</span> {profile.rating} ({profile.reviews} reviews)
             </li>
             <li>
-              <Icon name="case" /> {profile.experience} Experience
+              <Icon name="case" /> {profile.experience} Years Experience
             </li>
           </ul>
           <button type="button" onClick={() => navigate(DOCTOR_ROUTES.settings)}>

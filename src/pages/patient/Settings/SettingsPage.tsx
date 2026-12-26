@@ -141,7 +141,7 @@ export default function SettingsPage() {
       kind: 'confirm',
       title: 'Clear all data?',
       message:
-        'This clears your medical records and uploaded files, appointments, sharing entries, notifications, and chat from this browser. Your profile, emergency contact, saved doctors, and preferences stay.',
+        'This clears your medical records and uploaded files, appointments, sharing entries, notifications, and chat from this browser. Doctors keep the appointments they accepted; upcoming ones are cancelled. Your profile, medical history, emergency contact, saved doctors, and preferences stay.',
       confirmLabel: 'Clear data',
       danger: true,
       onConfirm: () => {
@@ -151,9 +151,17 @@ export default function SettingsPage() {
     });
   const downloadRecords = () => {
     const rows = [
-      'Title,Provider,Date,Category,Status',
+      'Title,Provider,Record date,Uploaded,Category,Description,Status',
       ...records.map((record) =>
-        [record.title, record.provider, record.date, record.category, record.status]
+        [
+          record.title,
+          record.provider,
+          record.recordDate,
+          record.uploadedAt,
+          record.category,
+          record.description,
+          record.status,
+        ]
           .map((value) => `"${value.replace(/"/g, '""')}"`)
           .join(','),
       ),

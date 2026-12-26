@@ -1,12 +1,18 @@
 import { useEffect, useState } from 'react';
-import type { MedicalRecord } from '../data/mockData';
+import type { MedicalRecord } from '../types/clinic';
 import { getFile } from '../utils/fileStore';
 
 type StoredFile =
   { status: 'loading' | 'none' | 'missing'; url: null } | { status: 'ready'; url: string };
 
-/** Loads an uploaded record's file and exposes a temporary preview URL for it. */
-export function useStoredFile(record: MedicalRecord | undefined): StoredFile {
+/**
+ * Loads an uploaded record's file and exposes a temporary preview URL for it. Doctors pass their own
+ * `load`, which checks the permission first.
+ */
+export function useStoredFile(
+  record: MedicalRecord | undefined,
+  load: (id: string) => Promise<File | null> = getFile,
+): StoredFile {
   const id = record?.uploaded ? record.id : null;
   const [state, setState] = useState<StoredFile>({ status: id ? 'loading' : 'none', url: null });
 
@@ -18,7 +24,7 @@ export function useStoredFile(record: MedicalRecord | undefined): StoredFile {
     let active = true;
     let url: string | null = null;
     setState({ status: 'loading', url: null });
-    void getFile(id).then((file) => {
+    void load(id).then((file) => {
       if (!active) return;
       if (!file) {
         setState({ status: 'missing', url: null });
@@ -31,7 +37,7 @@ export function useStoredFile(record: MedicalRecord | undefined): StoredFile {
       active = false;
       if (url) URL.revokeObjectURL(url);
     };
-  }, [id]);
+  }, [id, load]);
 
   return state;
 }

@@ -5,6 +5,7 @@ import { useApp } from '../../../context/AppStore';
 import { useLogoutRequest } from '../../../hooks/useLogoutRequest';
 import { Icon } from '../icons/Icon';
 import { PATIENT_ROUTES } from '../../../routes/paths';
+import { showDay } from '../../../utils/dates';
 import { getInitials } from '../../../utils/initials';
 
 interface HeaderProps {
@@ -79,7 +80,7 @@ export function Header({ route, onMenuClick }: HeaderProps) {
         })),
       ...records
         .filter((record) =>
-          `${record.title} ${record.provider} ${record.category} ${record.date}`
+          `${record.title} ${record.provider} ${record.category} ${showDay(record.recordDate)} ${record.description}`
             .toLowerCase()
             .includes(term),
         )

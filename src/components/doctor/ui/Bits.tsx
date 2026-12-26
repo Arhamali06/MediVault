@@ -48,7 +48,7 @@ export const PatientStatusTag = ({ status }: { status: PatientStatus }) => (
 );
 
 const VISIT_TONES: Record<ReturnType<typeof statusOf>, string> = {
-  Pending: 'wa dot',
+  Requested: 'wa dot',
   Confirmed: 'ok',
   Completed: 'info',
   Cancelled: 'er',

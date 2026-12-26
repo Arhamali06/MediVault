@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useApp } from '../../../context/AppStore';
 import { CATEGORIES } from '../../../data/mockData';
-import { formatRecordDate, fromDateKey, recordDateKey, todayKey } from '../../../utils/dates';
+import { showMoment, todayKey } from '../../../utils/dates';
 import { Dropdown } from '../ui/Dropdown';
 import { Modal } from '../ui/Modal';
 
@@ -10,28 +10,22 @@ export function EditRecordModal({ id }: { id: string }) {
   const record = records.find((item) => item.id === id);
   const [title, setTitle] = useState(record?.title ?? '');
   const [provider, setProvider] = useState(record?.provider ?? '');
-  const [date, setDate] = useState(record ? recordDateKey(record.date) : '');
+  const [date, setDate] = useState(record?.recordDate ?? '');
   const [category, setCategory] = useState(record?.category ?? CATEGORIES[0]);
+  const [description, setDescription] = useState(record?.description ?? '');
   const [error, setError] = useState('');
   if (!record) return null;
 
   const backToRecord = () => openModal({ kind: 'record', id });
   const save = (event: FormEvent) => {
     event.preventDefault();
-    if (!title.trim() || !provider.trim()) {
-      setError('Enter a title and a hospital or provider.');
+    const problem = provider.trim()
+      ? updateRecord(id, { title, provider, category, recordDate: date, description })
+      : 'Enter a hospital or provider.';
+    if (problem) {
+      setError(problem);
       return;
     }
-    if (!date || date > todayKey()) {
-      setError('Choose a record date that is not in the future.');
-      return;
-    }
-    updateRecord(id, {
-      title: title.trim(),
-      provider: provider.trim(),
-      date: formatRecordDate(fromDateKey(date)),
-      category,
-    });
     notify('Record updated.');
     backToRecord();
   };
@@ -48,7 +42,7 @@ export function EditRecordModal({ id }: { id: string }) {
           <input value={provider} onChange={(event) => setProvider(event.target.value)} />
         </label>
         <label className="m-field">
-          Date
+          Record date
           <input
             type="date"
             max={todayKey()}
@@ -66,6 +60,16 @@ export function EditRecordModal({ id }: { id: string }) {
             onChange={setCategory}
           />
         </div>
+        <label className="m-field">
+          Description (optional)
+          <textarea
+            rows={3}
+            maxLength={500}
+            value={description}
+            onChange={(event) => setDescription(event.target.value)}
+          />
+        </label>
+        <p className="m-meta">Uploaded: {showMoment(record.uploadedAt)} (cannot be changed)</p>
         {error && (
           <p className="form-error" role="alert">
             {error}

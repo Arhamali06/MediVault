@@ -1,10 +1,16 @@
-import type { Availability, DoctorPatient, TimeRange, Visit, VisitStatus } from '../types/doctor';
-import { isPastSlot } from './careStatus';
+import type { Appointment, Availability, TimeRange } from '../types/clinic';
+import { VISIT_MINUTES, bySoonest, isPastSlot, isUpcoming, statusOf } from './careStatus';
 import { dateKeyFromToday, fromDateKey, todayKey } from './dates';
 
-/** Calendar rules of the doctor dashboard, shared by every page and dialog. */
+/** Calendar rules, shared by both dashboards and the appointment service. */
 
-export const VISIT_MINUTES = 30;
+export {
+  VISIT_MINUTES,
+  bySoonest as byTime,
+  isOpenRequest,
+  isUpcoming as isUpcomingVisit,
+  statusOf,
+} from './careStatus';
 
 /** Minutes after midnight -> "09:30 AM". */
 export function formatTime(minutes: number): string {
@@ -23,7 +29,7 @@ export function parseTime(time: string): number {
 export const formatRange = (range: TimeRange): string =>
   `${formatTime(range.from)} – ${formatTime(range.to)}`;
 
-export const visitRange = (visit: Visit): string => {
+export const visitRange = (visit: Appointment): string => {
   const from = parseTime(visit.time);
   return formatRange({ from, to: from + VISIT_MINUTES });
 };
@@ -46,7 +52,9 @@ export function formatAgo(iso: string): string {
   return `${Math.floor(minutes / 1440)}d ago`;
 }
 
-export function ageOf(dateOfBirth: string): number {
+/** Age in years, or '–' when the date of birth is not filled in. */
+export function ageOf(dateOfBirth: string): number | string {
+  if (!dateOfBirth) return '–';
   const born = fromDateKey(dateOfBirth);
   const now = new Date();
   const hadBirthday =
@@ -55,30 +63,14 @@ export function ageOf(dateOfBirth: string): number {
   return now.getFullYear() - born.getFullYear() - (hadBirthday ? 0 : 1);
 }
 
-export const byTime = (a: Visit, b: Visit): number =>
-  a.date.localeCompare(b.date) || parseTime(a.time) - parseTime(b.time);
+/** Date key of the patient's last completed visit ('' = none). */
+export const lastVisitOf = (patientId: string, visits: Appointment[]): string =>
+  visits
+    .filter((visit) => visit.patientId === patientId && statusOf(visit) === 'Completed')
+    .reduce((latest, visit) => (visit.date > latest ? visit.date : latest), '');
 
-/** Status to show: a confirmed visit is completed once its time has passed; an unanswered request expires. */
-export function statusOf(visit: Visit): VisitStatus | 'Expired' {
-  if (visit.status === 'Confirmed') {
-    const end = formatTime(parseTime(visit.time) + VISIT_MINUTES);
-    return isPastSlot(visit.date, end) ? 'Completed' : 'Confirmed';
-  }
-  if (visit.status === 'Pending' && isPastSlot(visit.date, visit.time)) return 'Expired';
-  return visit.status;
-}
-
-export const isUpcomingVisit = (visit: Visit): boolean => statusOf(visit) === 'Confirmed';
-export const isOpenRequest = (visit: Visit): boolean => statusOf(visit) === 'Pending';
-
-export function lastVisitOf(patient: DoctorPatient, visits: Visit[]): string {
-  return visits
-    .filter((visit) => visit.patientId === patient.id && statusOf(visit) === 'Completed')
-    .reduce((latest, visit) => (visit.date > latest ? visit.date : latest), patient.lastVisit);
-}
-
-export const nextVisitOf = (patientId: string, visits: Visit[]): Visit | undefined =>
-  visits.filter((visit) => visit.patientId === patientId && isUpcomingVisit(visit)).sort(byTime)[0];
+export const nextVisitOf = (patientId: string, visits: Appointment[]): Appointment | undefined =>
+  visits.filter((visit) => visit.patientId === patientId && isUpcoming(visit)).sort(bySoonest)[0];
 
 /** Why the doctor cannot be booked on a day, or '' when the day is open. */
 export function closedReason(availability: Availability, date: string): string {
@@ -101,7 +93,7 @@ export interface OpenSlot {
 /** Every slot of a day, marked free or not (past, or taken by a visit other than `ignoreId`). */
 export function slotsOn(
   availability: Availability,
-  visits: Visit[],
+  visits: Appointment[],
   date: string,
   ignoreId?: string,
 ): OpenSlot[] {
@@ -120,8 +112,12 @@ export function slotsOn(
   return result;
 }
 
+/** Statuses that keep a time slot occupied. An open request holds its slot until it is answered. */
+const HOLDS_SLOT = ['Requested', 'Confirmed', 'Completed'];
+
+/** Pass the appointments of one doctor. */
 export const slotTaken = (
-  visits: Visit[],
+  visits: Appointment[],
   date: string,
   time: string,
   ignoreId?: string,
@@ -131,14 +127,22 @@ export const slotTaken = (
       visit.id !== ignoreId &&
       visit.date === date &&
       visit.time === time &&
-      (visit.status === 'Confirmed' || visit.status === 'Completed'),
+      HOLDS_SLOT.includes(statusOf(visit)),
   );
 
 /** First day with a free slot in the next two months ('' if there is none). */
-export function firstOpenDay(availability: Availability, visits: Visit[]): string {
+export function firstOpenDay(availability: Availability, visits: Appointment[]): string {
   for (let day = 0; day < 60; day += 1) {
     const key = dateKeyFromToday(day);
     if (slotsOn(availability, visits, key).some((slot) => slot.free)) return key;
   }
   return '';
+}
+
+/** "Today", "Tomorrow", "In 3 Days" or "Fully booked", for the doctor list. */
+export function availabilityLabel(availability: Availability, visits: Appointment[]): string {
+  const day = firstOpenDay(availability, visits);
+  if (!day) return 'Fully booked';
+  const days = Math.round((fromDateKey(day).getTime() - fromDateKey(todayKey()).getTime()) / 864e5);
+  return days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : `In ${days} Days`;
 }

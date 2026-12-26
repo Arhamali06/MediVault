@@ -10,6 +10,8 @@ export type AccountStatus = 'active' | 'pending';
 
 export interface User {
   id: string;
+  /** Id of this person in the shared clinic data (types/clinic.ts). */
+  profileId: string;
   role: Role;
   status: AccountStatus;
   fullName: string;

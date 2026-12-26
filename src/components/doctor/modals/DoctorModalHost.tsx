@@ -6,7 +6,7 @@ import { ActivityList } from '../ui/ActivityList';
 import { CalendarModal } from './CalendarModal';
 import { PatientFormModal } from './PatientFormModal';
 import { PasswordModal, ProfileModal } from './ProfileModals';
-import { RecordModal, ShareModal } from './RecordModals';
+import { RecordModal } from './RecordModals';
 import { BookModal, RescheduleModal, VisitModal } from './VisitModals';
 
 export function DoctorModalHost() {
@@ -25,8 +25,6 @@ export function DoctorModalHost() {
       return <PatientFormModal id={modal.id} />;
     case 'record':
       return <RecordModal id={modal.id} />;
-    case 'share':
-      return <ShareModal patientId={modal.patientId} />;
     case 'edit-profile':
       return <ProfileModal />;
     case 'password':

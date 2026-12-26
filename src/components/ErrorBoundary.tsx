@@ -1,7 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
-import { DOCTOR_STORAGE_KEY } from '../context/doctorPersistence';
-import { STORAGE_KEY } from '../context/persistence';
-import { DOCTOR_BASE } from '../routes/paths';
+import { CLINIC_KEY, DOCTOR_STORAGE_KEY } from '../context/persistence';
 
 /** Shows a recovery screen instead of a blank page when something in the app crashes. */
 export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
@@ -17,12 +15,14 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: 
 
   private reset = () => {
     const sure = window.confirm(
-      'Reset this dashboard (records, appointments and profile) to the sample data? This cannot be undone.',
+      'Reset both dashboards (records, appointments, sharing and profiles) to the sample data? This cannot be undone.',
     );
     if (!sure) return;
     try {
-      const onDoctorSide = window.location.pathname.startsWith(DOCTOR_BASE);
-      localStorage.removeItem(onDoctorSide ? DOCTOR_STORAGE_KEY : STORAGE_KEY);
+      localStorage.removeItem(CLINIC_KEY);
+      Object.keys(localStorage)
+        .filter((key) => key.startsWith(DOCTOR_STORAGE_KEY))
+        .forEach((key) => localStorage.removeItem(key));
     } catch {
       /* storage blocked: reloading is all we can do */
     }

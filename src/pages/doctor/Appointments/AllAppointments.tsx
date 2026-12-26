@@ -11,7 +11,7 @@ import { byTime, formatDay, statusOf } from '../../../utils/schedule';
 
 const STATUSES = [
   'All statuses',
-  'Pending',
+  'Requested',
   'Confirmed',
   'Completed',
   'Cancelled',
@@ -31,7 +31,7 @@ export function AllAppointments({ pendingOnly, onBack }: AllAppointmentsProps) {
   const { visits, patientById } = useDoctor();
   const { menuFor } = useVisitActions();
   const [query, setQuery] = useState('');
-  const [status, setStatus] = useState(pendingOnly ? 'Pending' : STATUSES[0]);
+  const [status, setStatus] = useState(pendingOnly ? 'Requested' : STATUSES[0]);
   const [page, setPage] = useState(1);
 
   const term = query.trim().toLowerCase();
@@ -40,7 +40,7 @@ export function AllAppointments({ pendingOnly, onBack }: AllAppointmentsProps) {
       const patient = patientById(visit.patientId);
       return (
         (status === STATUSES[0] || statusOf(visit) === status) &&
-        `${patient?.name} ${patient?.pid} ${visit.type} ${formatDay(visit.date)}`
+        `${patient?.name} ${patient?.pid} ${visit.type} ${visit.reason} ${formatDay(visit.date)}`
           .toLowerCase()
           .includes(term)
       );
@@ -99,6 +99,7 @@ export function AllAppointments({ pendingOnly, onBack }: AllAppointmentsProps) {
                     <span>
                       <Icon name="steth" /> {visit.type}
                     </span>
+                    {visit.reason && <span className="d-reason">Reason: {visit.reason}</span>}
                   </div>
                   <VisitStatusTag visit={visit} />
                   <div className="d-visit-actions">

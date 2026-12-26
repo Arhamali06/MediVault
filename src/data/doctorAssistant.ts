@@ -1,5 +1,6 @@
-import type { AssistantMessage, DoctorPatient, PatientRecord } from '../types/doctor';
 import type { IconName } from '../components/patient/icons/iconNames';
+import { AI_DISCLAIMER } from '../services/clinic/summarizer';
+import type { AssistantMessage } from '../types/doctor';
 
 /** Prepared answers for the simulated assistant. No AI service is connected. */
 
@@ -144,14 +145,6 @@ export function answerFor(question: string, previous?: AssistantMessage): Reply 
   );
 }
 
-/** Built from the record itself, so the text always matches what the record says. */
-export const summarizeRecord = (record: PatientRecord, patient: DoctorPatient): Reply => ({
-  text: `Summary of ${record.title} for ${patient.name} (${patient.pid}): ${record.summary}`,
-  bullets: record.findings,
-  closing: `Known conditions: ${patient.conditions.join(', ') || 'none recorded'}. Please review the full record before making a decision.`,
-  fileName: record.title,
-});
-
 /** Uploaded files are not read by anything yet, so the reply says clearly that it is an example. */
 export const summarizeUpload = (fileName: string): Reply => ({
   text: 'Sample summary. No AI service is connected yet, so the contents of your file were not read. A real summary would look like this:',
@@ -161,7 +154,7 @@ export const summarizeUpload = (fileName: string): Reply => ({
     'Needs attention: Vitamin D 18 ng/mL (low)',
     'Suggested next step: Discuss a supplement and repeat the test in 8–12 weeks',
   ],
-  closing: 'These values are examples and do not come from your file.',
+  closing: `These values are examples and do not come from your file. ${AI_DISCLAIMER}`,
   fileName,
 });
 

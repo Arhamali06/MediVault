@@ -7,15 +7,18 @@ import { DoctorModalHost } from '../components/doctor/modals/DoctorModalHost';
 import { IconSprite } from '../components/patient/icons/IconSprite';
 import { ALL_DOCTOR_ROUTES } from '../config/doctorNavigation';
 import { DoctorProvider, useDoctor } from '../context/DoctorStore';
+import { useAuth } from '../hooks/useAuth';
 import { usePatientDocumentScope } from '../hooks/usePatientDocumentScope';
 
-/** Doctor Dashboard shell. Same frame and design tokens as the Patient Dashboard, separate data. */
+/** Doctor Dashboard shell. Same frame and design tokens as the Patient Dashboard. */
 export default function DoctorLayout() {
+  const { user } = useAuth();
   const { pathname, search, hash } = useLocation();
   const standard = pathname.replace(/\/+$/, '').toLowerCase();
   if (standard !== pathname) return <Navigate to={standard + search + hash} replace />;
+  if (!user) return null;
   return (
-    <DoctorProvider>
+    <DoctorProvider key={user.profileId} doctorId={user.profileId}>
       <DoctorShell />
     </DoctorProvider>
   );

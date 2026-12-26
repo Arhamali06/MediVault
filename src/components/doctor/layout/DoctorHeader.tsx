@@ -203,8 +203,8 @@ export function DoctorHeader({ route, onMenuClick }: DoctorHeaderProps) {
         >
           <DoctorPhoto size={44} />
           <span className="user-name">
-            <b>{profile.displayName || profile.fullName}</b>
-            <small>{profile.specialization}</small>
+            <b>{profile.displayName || profile.name}</b>
+            <small>{profile.specialty}</small>
           </span>
           <Icon name="down" style={{ width: 16, marginLeft: 8 }} />
         </button>

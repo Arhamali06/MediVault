@@ -23,7 +23,7 @@ export function PatientPanel({ patient }: { patient: DoctorPatient }) {
   const [tab, setTab] = useState<Tab>('profile');
   const own = records
     .filter((record) => record.patientId === patient.id)
-    .sort((a, b) => b.date.localeCompare(a.date));
+    .sort((a, b) => b.recordDate.localeCompare(a.recordDate));
   const past = visits
     .filter((visit) => visit.patientId === patient.id && statusOf(visit) === 'Completed')
     .sort((a, b) => byTime(b, a));
@@ -55,7 +55,7 @@ export function PatientPanel({ patient }: { patient: DoctorPatient }) {
             <Icon name="cal" /> {ageOf(patient.dateOfBirth)} Years • {patient.gender}
           </p>
           <p>
-            <Icon name="pin" /> {patient.city}
+            <Icon name="pin" /> {patient.address || '-'}
           </p>
         </div>
       </div>
@@ -80,7 +80,7 @@ export function PatientPanel({ patient }: { patient: DoctorPatient }) {
       {tab === 'history' && (
         <>
           <div className="d-block">
-            <h3>Medical Conditions</h3>
+            <h3>Conditions (your notes)</h3>
             <div className="d-chips">
               {patient.conditions.map((item) => (
                 <span key={item}>{item}</span>
@@ -96,19 +96,13 @@ export function PatientPanel({ patient }: { patient: DoctorPatient }) {
                 <Icon name="steth" /> {formatDay(visit.date)} – {visit.type}
               </p>
             ))}
-            {!past.length && (
-              <p>
-                {patient.lastVisit
-                  ? `Last visit on ${formatDay(patient.lastVisit)}`
-                  : 'No visits recorded yet.'}
-              </p>
-            )}
+            {!past.length && <p>No visits recorded yet.</p>}
           </div>
         </>
       )}
       {tab === 'records' && (
         <div className="d-block">
-          <h3>Recent Records</h3>
+          <h3>Records shared with you</h3>
           <div className="d-mini-records">
             {own.slice(0, 5).map((record) => (
               <button
@@ -120,14 +114,14 @@ export function PatientPanel({ patient }: { patient: DoctorPatient }) {
                 <span>
                   <b>{record.title}</b>
                   <small>
-                    {record.category} • {formatDay(record.date)}
+                    {record.category} • {formatDay(record.recordDate)}
                   </small>
                 </span>
                 <Icon name="chv" />
               </button>
             ))}
           </div>
-          {!own.length && <p>No records for this patient yet.</p>}
+          {!own.length && <p>This patient has not shared any records with you.</p>}
         </div>
       )}
 

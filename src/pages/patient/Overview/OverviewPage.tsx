@@ -4,12 +4,24 @@ import { STATUS_CLASS } from '../../../data/mockData';
 import { Icon } from '../../../components/patient/icons/Icon';
 import { images } from '../../../assets';
 import { PATIENT_ROUTES } from '../../../routes/paths';
-import { bySoonest, isPastAppointment, isShareActive, isUpcoming } from '../../../utils/careStatus';
+import {
+  bySoonest,
+  isOpenRequest,
+  isPastAppointment,
+  isShareActive,
+  isUpcoming,
+  statusOf,
+} from '../../../utils/careStatus';
+import { showDay } from '../../../utils/dates';
+import { doctorPhoto } from '../../../utils/doctorPhoto';
 
 export default function OverviewPage() {
   const { records, appointments, shares, profile, doctors, openModal } = useApp();
   const navigate = useNavigate();
   const upcoming = appointments.filter(isUpcoming).sort(bySoonest);
+  const planned = appointments
+    .filter((item) => isUpcoming(item) || isOpenRequest(item))
+    .sort(bySoonest);
   const previous = appointments.filter(isPastAppointment);
   const activeShares = shares.filter(isShareActive);
   const completedProfileFields = [
@@ -125,7 +137,7 @@ export default function OverviewPage() {
               <div className="t">
                 <b>{record.title}</b>
                 <small>
-                  {record.provider} • {record.date}
+                  {record.provider} • {showDay(record.recordDate)}
                 </small>
               </div>
               <span className={`pill ${STATUS_CLASS[record.status]}`}>{record.status}</span>
@@ -151,7 +163,7 @@ export default function OverviewPage() {
                 View All <Icon name="arr" style={{ width: '14px', height: '14px' }} />
               </button>
             </div>
-            {upcoming.slice(0, 3).map((appointment) => {
+            {planned.slice(0, 3).map((appointment) => {
               const doctor = doctors.find((item) => item.id === appointment.doctorId);
               return (
                 <button
@@ -163,7 +175,7 @@ export default function OverviewPage() {
                     )
                   }
                 >
-                  <img src={doctor ? images[doctor.avatar] : images.doctor1} alt="" />
+                  <img src={doctorPhoto(doctor)} alt="" />
                   <span className="d">
                     <b>{appointment.doctorName}</b>
                     <small>{appointment.specialty}</small>
@@ -176,11 +188,11 @@ export default function OverviewPage() {
                     <Icon name="clock" />
                     {appointment.time}
                   </span>
-                  <span className="tag">{appointment.status}</span>
+                  <span className="tag">{statusOf(appointment)}</span>
                 </button>
               );
             })}
-            {!upcoming.length && (
+            {!planned.length && (
               <p className="empty">No upcoming appointments. Book one when you are ready.</p>
             )}
           </div>

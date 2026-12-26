@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useDoctor } from '../../../context/DoctorStore';
-import { monthLabel } from '../../../data/doctorSeed';
+import { monthLabel } from '../../../data/clinicSeed';
 import { fromDateKey, toDateKey, todayKey } from '../../../utils/dates';
 import { byTime, closedReason, formatDay, statusOf } from '../../../utils/schedule';
 import { Icon } from '../../patient/icons/Icon';
@@ -22,7 +22,7 @@ export function CalendarModal() {
     toDateKey(new Date(first.getFullYear(), first.getMonth(), index + 1)),
   );
   const shown = visits.filter((visit) =>
-    ['Confirmed', 'Completed', 'Pending'].includes(statusOf(visit)),
+    ['Confirmed', 'Completed', 'Requested'].includes(statusOf(visit)),
   );
   const move = (step: number) =>
     setMonth(toDateKey(new Date(first.getFullYear(), first.getMonth() + step, 1)));

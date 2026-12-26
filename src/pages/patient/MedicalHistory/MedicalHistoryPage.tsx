@@ -2,15 +2,25 @@ import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Icon } from '../../../components/patient/icons/Icon';
 import { Dropdown } from '../../../components/patient/ui/Dropdown';
-import { MEDICAL_HISTORY as history } from '../../../data/mockData';
 import { useApp } from '../../../context/AppStore';
 import { images } from '../../../assets';
 import { PATIENT_ROUTES } from '../../../routes/paths';
+import type { IconName } from '../../../components/patient/icons/iconNames';
+import type { HistoryEntry, HistoryKind } from '../../../types/clinic';
 import { isPastAppointment } from '../../../utils/careStatus';
-import { fromDateKey, recordDateKey } from '../../../utils/dates';
+import { fromDateKey } from '../../../utils/dates';
+import './MedicalHistoryPage.css';
+
+const GROUPS: { kind: HistoryKind; title: string; icon: IconName }[] = [
+  { kind: 'diagnosis', title: 'Diagnoses', icon: 'steth' },
+  { kind: 'allergy', title: 'Allergies', icon: 'warn' },
+  { kind: 'current-medication', title: 'Current Medications', icon: 'pill' },
+  { kind: 'past-medication', title: 'Past Medications', icon: 'clock' },
+];
 
 export default function MedicalHistoryPage() {
-  const { records, appointments, openModal } = useApp();
+  const { records, history, appointments, doctors, openModal, removeHistoryEntry, notify } =
+    useApp();
   const navigate = useNavigate();
   const [selectedType, setType] = useState('All records');
   const categories = [...new Set(records.map((record) => record.category))];
@@ -20,21 +30,34 @@ export default function MedicalHistoryPage() {
     () =>
       records
         .filter((record) => type === 'All records' || record.category === type)
-        .map((record) => ({ record, dateKey: recordDateKey(record.date) }))
+        .map((record) => ({ record, dateKey: record.recordDate }))
         .sort((a, b) => b.dateKey.localeCompare(a.dateKey)),
     [records, type],
   );
   const pastConsultations = appointments.filter(isPastAppointment);
+  const entriesOf = (kind: HistoryKind) => history.filter((entry) => entry.kind === kind);
+  const askDelete = (entry: HistoryEntry) =>
+    openModal({
+      kind: 'confirm',
+      title: 'Delete this entry?',
+      message: `"${entry.title}" will be removed from your medical history.`,
+      confirmLabel: 'Delete entry',
+      danger: true,
+      onConfirm: () => {
+        removeHistoryEntry(entry.id);
+        notify('Entry deleted.');
+      },
+    });
 
   return (
     <>
       <section className="stats">
         {[
-          { title: 'Diagnoses', count: history.diagnoses.length, icon: 'steth' as const },
-          { title: 'Allergies', count: history.allergies.length, icon: 'heart' as const },
+          { title: 'Diagnoses', count: entriesOf('diagnosis').length, icon: 'steth' as const },
+          { title: 'Allergies', count: entriesOf('allergy').length, icon: 'heart' as const },
           {
             title: 'Medications',
-            count: history.currentMedications.length + history.pastMedications.length,
+            count: entriesOf('current-medication').length + entriesOf('past-medication').length,
             icon: 'pill' as const,
           },
           { title: 'Past consultations', count: pastConsultations.length, icon: 'cal' as const },
@@ -75,16 +98,12 @@ export default function MedicalHistoryPage() {
             {timeline.map(({ record, dateKey }) => (
               <div className="ti" key={record.id}>
                 <i />
-                {dateKey ? (
-                  <div className="dd">
-                    <b>{fromDateKey(dateKey).getDate()}</b>
-                    {fromDateKey(dateKey).toLocaleDateString(undefined, { month: 'short' })}
-                    <br />
-                    {fromDateKey(dateKey).getFullYear()}
-                  </div>
-                ) : (
-                  <div className="dd">{record.date}</div>
-                )}
+                <div className="dd">
+                  <b>{fromDateKey(dateKey).getDate()}</b>
+                  {fromDateKey(dateKey).toLocaleDateString(undefined, { month: 'short' })}
+                  <br />
+                  {fromDateKey(dateKey).getFullYear()}
+                </div>
                 <div className="tc">
                   <div>
                     <span className="tgx">{record.category}</span>
@@ -109,56 +128,60 @@ export default function MedicalHistoryPage() {
           </div>
         </div>
         <div className="history-side">
-          {[
-            {
-              title: 'Diagnoses',
-              icon: 'steth',
-              items: history.diagnoses.map((d) => ({
-                key: d.id,
-                label: `${d.title} · ${d.detail}`,
-              })),
-            },
-            {
-              title: 'Allergies',
-              icon: 'heart',
-              warn: true,
-              items: history.allergies.map((a) => ({ key: a, label: a })),
-            },
-            {
-              title: 'Current Medications',
-              icon: 'pill',
-              items: history.currentMedications.map((m) => ({
-                key: m.id,
-                label: `${m.name} · ${m.detail}`,
-              })),
-            },
-            {
-              title: 'Past Medications',
-              icon: 'clock',
-              items: history.pastMedications.map((m) => ({
-                key: m.id,
-                label: `${m.name} (${m.detail})`,
-              })),
-            },
-            {
-              title: 'Medical Conditions',
-              icon: 'heart',
-              items: history.conditions.map((c) => ({ key: c, label: c })),
-            },
-          ].map((group) => (
-            <div className="card sc" key={group.title}>
+          {GROUPS.map((group) => (
+            <div className="card sc" key={group.kind}>
               <div className="h">
-                <Icon name={group.icon as 'heart'} />
+                <Icon name={group.icon} />
                 <h3>{group.title}</h3>
+                <button
+                  type="button"
+                  className="va"
+                  aria-label={`Add to ${group.title}`}
+                  onClick={() => openModal({ kind: 'history', entry: group.kind })}
+                >
+                  <Icon name="plus" /> Add
+                </button>
               </div>
-              <div className="chips">
-                {group.items.map((item) => (
-                  <span className={group.warn ? 'chip or' : 'chip'} key={item.key}>
-                    {group.warn && <Icon name="warn" />}
-                    {item.label}
-                  </span>
+              <ul className="history-list">
+                {entriesOf(group.kind).map((entry) => (
+                  <li key={entry.id}>
+                    <div>
+                      <b>{entry.title}</b>
+                      {entry.detail && <small>{entry.detail}</small>}
+                      {entry.verifiedBy ? (
+                        <span className="history-source verified">
+                          <Icon name="seal" /> Verified by{' '}
+                          {doctors.find((doctor) => doctor.id === entry.verifiedBy)?.name ??
+                            'a doctor'}
+                        </span>
+                      ) : (
+                        <span className="history-source">
+                          <Icon name="user" /> Entered by you, not verified
+                        </span>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      className="icon-action"
+                      aria-label={`Edit ${entry.title}`}
+                      onClick={() =>
+                        openModal({ kind: 'history', entry: group.kind, id: entry.id })
+                      }
+                    >
+                      <Icon name="pen" />
+                    </button>
+                    <button
+                      type="button"
+                      className="icon-action danger-text"
+                      aria-label={`Delete ${entry.title}`}
+                      onClick={() => askDelete(entry)}
+                    >
+                      <Icon name="trash" />
+                    </button>
+                  </li>
                 ))}
-              </div>
+              </ul>
+              {!entriesOf(group.kind).length && <p className="empty">Nothing added yet.</p>}
             </div>
           ))}
         </div>
