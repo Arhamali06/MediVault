@@ -11,7 +11,7 @@ import PasswordStrengthMeter from '../../components/auth/ui/PasswordStrengthMete
 import SelectField from '../../components/auth/ui/SelectField';
 import TextField from '../../components/auth/ui/TextField';
 import { illustrations } from '../../assets/auth';
-import { EXPERIENCE_RANGES, SPECIALIZATIONS } from '../../config/formOptions';
+import { SPECIALIZATIONS } from '../../config/formOptions';
 import { useAuth } from '../../hooks/useAuth';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { useForm } from '../../hooks/useForm';
@@ -54,7 +54,7 @@ export default function DoctorRegistrationPage() {
           <SelectField {...form.field('specialization')} label="Medical Specialization" icon="stethoscope" required placeholder="Select specialization" options={SPECIALIZATIONS} />
           <TextField {...form.field('licenseNumber')} label="Medical License / Registration No." icon="idCard" required placeholder="Enter license number" />
           <TextField {...form.field('qualifications')} label="Qualifications" icon="cap" required placeholder="e.g. MBBS, FCPS" />
-          <SelectField {...form.field('experience')} label="Years of Experience" icon="bag" required placeholder="Select experience" options={EXPERIENCE_RANGES} />
+          <TextField {...form.field('experience')} label="Years of Experience" icon="bag" required placeholder="e.g. 5" inputMode="numeric" maxLength={2} />
           <TextField {...form.field('hospital')} label="Hospital / Clinic Affiliation" icon="building" placeholder="Enter hospital name (optional)" />
           <PasswordField {...form.field('password')} label="Password" icon="lock" required placeholder="Create a strong password" autoComplete="new-password" />
           <PasswordField {...form.field('confirmPassword')} label="Confirm Password" icon="lock" required placeholder="Confirm your password" autoComplete="new-password" />

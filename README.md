@@ -28,8 +28,8 @@ Use a current Node LTS (Vite 8 needs Node 20.19+ / 22.12+).
 | Doctor  | `doctor2@medivault.com` | `Doctor@123`  | `/doctor`  |
 | Admin   | `admin@medivault.com`   | `Admin@123`   | `/admin`   |
 
-The second accounts exist to try the rules between several patients and doctors. There is one administrator, who uses
-the same Login screen as everyone else. An administrator cannot register.
+Or create your own account on the Sign Up screen. The second accounts exist to try the rules between several
+patients and doctors. There is one administrator, who uses the same Login screen as everyone else. An administrator cannot register.
 
 Defined in one place: [`src/config/mockAuth.ts`](src/config/mockAuth.ts). The email is case-insensitive.
 
@@ -51,13 +51,15 @@ Logout (sidebar or Settings) ─► confirm dialog ─► AuthContext.logout() �
 - **Session**: kept in `sessionStorage` (ends with the tab), or `localStorage` when "Remember me" is ticked.
   The stored user is re-built from config on reload, so edited storage cannot change the role.
   This is a client-side mock: anyone can forge storage in DevTools. Real protection arrives with Supabase.
-- **Patient sign-up**: full validation (required fields, email, phone, password strength/match, Terms),
-  password visibility, loading and result states. **No account is created or saved**; the success panel
-  says account creation will be enabled once backend authentication is integrated. (Registering with the
-  demo email shows the "already exists" error so that error path can be seen.)
-- **Doctor sign-up**: full validation including specialization, license, qualifications and experience.
-  A valid form opens the **Verification Pending** screen with a "demo mode" notice. Nobody is registered or
-  approved. "Check approval status" always reports *pending* for now.
+- **Patient sign-up**: creates an account that can sign in at once and starts empty. The Admin sees the new patient
+  and gets a notification.
+- **Doctor sign-up**: creates an account that is *Pending* and sends the application to the Admin (Doctor Management).
+  The doctor cannot sign in and is hidden from patients until it is approved; a rejected doctor is told the reason when
+  signing in. "Check approval status" shows the current state. The form does not ask for document files yet.
+- **Where accounts live**: only in the browser they were created in (`services/clinic/registration.ts`), so another
+  computer does not know them. An email can be used once. The sign-in email stays the one used to register. Passwords are
+  stored as a salted PBKDF2 hash under `medivault-credentials`, apart from the shared data. Hashing needs https or
+  localhost. This is still a mock and not real protection.
 - **Forgot password**: validates the email and shows an honest "no email was sent" message.
 
 ## Routes
@@ -101,9 +103,9 @@ src/
     doctor/            Overview, Appointments (+ Availability), Patients, Records, AiAssistant, Settings
     admin/             Overview, Users, Doctors, Patients, Appointments, Activity, Notifications, Analytics, Settings
   routes/              AppRoutes.tsx, guards.tsx, paths.ts
-  services/auth/       authService.ts (contract), mockAuthService.ts, mockSession.ts, index.ts (swap point)
+  services/auth/       authService.ts (contract), mockAuthService.ts, mockSession.ts, mockCredentials.ts, index.ts (swap point)
   services/clinic/     shared data and rules: clinicStore, access, appointments, records, requests, people, summarizer,
-                       accounts (who may sign in), admin (admin actions), adminView (what an admin may see), events
+                       accounts (who may sign in), registration (sign-up), admin (admin actions), adminView (what an admin may see), events
   styles/
     auth/              tokens, base, layout, forms, status
     patient/           global, interactions, responsive (shared by both dashboards)
@@ -138,7 +140,7 @@ Everything the UI needs goes through the `AuthService` interface in `src/service
 4. Resolve the **role** and doctor **status** (`active` / `pending`) from your profiles table inside `signIn`.
    Add each finished dashboard to `config/roles.ts` and `ROLE_HOME` in `routes/paths.ts`; the guards then
    route people to the right place.
-5. Delete `src/config/mockAuth.ts`, `mockAuthService.ts` and `mockSession.ts`.
+5. Delete `src/config/mockAuth.ts`, `mockAuthService.ts`, `mockCredentials.ts` and `mockSession.ts`.
 6. Replace the bodies of the functions in `src/services/clinic/` with API calls and enforce the same rules on the server
    (for example with row level security). Accounts are linked to their data by `profileId`.
 
@@ -185,6 +187,6 @@ rewritten by script, no other line changes). Pages, components, data and `respon
 - Three auth icons (`lock`, `medical-cross`, `pill`) are provided but not referenced by any screen yet.
 - The clinic data is in `localStorage` (`medivault-clinic`) and uploaded
   files in IndexedDB (`medivault-files`, see `src/utils/fileStore.ts`); settings and chat use
-  `medivault-preferences`, `medivault-theme`, `medivault-doctor-state`, `medivault-doctor-theme`, `medivault-admin-state`
+  `medivault-preferences` (one per patient), `medivault-credentials`, `medivault-theme`, `medivault-doctor-state`, `medivault-doctor-theme`, `medivault-admin-state`
   and `medivault-admin-theme`. Older saved data
   (`medivault-state`) is moved over once. Logging out does not clear them.

@@ -1,5 +1,5 @@
 import type {
-  AccountStatus,
+  DoctorApprovalStatus,
   DoctorValues,
   LoginValues,
   PasswordResetResult,
@@ -26,7 +26,7 @@ export interface AuthService {
   registerPatient(values: PatientValues): Promise<RegistrationResult>;
   registerDoctor(values: DoctorValues): Promise<RegistrationResult>;
   requestPasswordReset(email: string): Promise<PasswordResetResult>;
-  getDoctorVerificationStatus(email: string): Promise<AccountStatus>;
+  getDoctorVerificationStatus(email: string): Promise<DoctorApprovalStatus>;
   /** Email to pre-fill on the login form when "Remember me" was used. */
   getRememberedEmail(): string;
 }

@@ -37,7 +37,7 @@ export const validateDoctor = (v: DoctorValues): FormErrors<DoctorValues> =>
     specialization: rule.required(v.specialization, 'Specialization'),
     licenseNumber: rule.licenseNumber(v.licenseNumber),
     qualifications: rule.required(v.qualifications, 'Qualifications'),
-    experience: rule.required(v.experience, 'Years of experience'),
+    experience: rule.experience(v.experience),
     password: rule.password(v.password),
     confirmPassword: rule.confirmPassword(v.password, v.confirmPassword),
     acceptTerms: rule.mustAccept(v.acceptTerms),

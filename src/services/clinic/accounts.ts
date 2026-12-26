@@ -18,12 +18,17 @@ export function signInProblem(
   { role, profileId }: Pick<User, 'role' | 'profileId'>,
 ): string | null {
   if (role === 'admin') return null;
-  if (accountOf(state, profileId)?.status !== 'Active') {
+  const account = accountOf(state, profileId);
+  if (!account) return 'This account no longer exists.';
+  if (account.status !== 'Active') {
     return 'Your account has been suspended. Please contact the MediVault administrator.';
   }
   if (role === 'doctor') {
     const doctor = state.doctors.find((item) => item.id === profileId);
-    if (doctor?.verification === 'Rejected') return 'Your application as a doctor was rejected.';
+    if (doctor?.verification === 'Rejected') {
+      const { reason } = state.applications.find((item) => item.id === profileId) ?? {};
+      return `Your application as a doctor was rejected.${reason ? ` Reason: ${reason}` : ''}`;
+    }
     if (doctor?.verification !== 'Verified') {
       return 'Your account is waiting for verification by an administrator.';
     }
@@ -43,9 +48,10 @@ export const noteSignIn = (id: string): void =>
       : state,
   );
 
-/** Someone entered the right password for an account that may not sign in. */
+/** Someone entered the right password of a suspended account. A waiting doctor who tries is normal. */
 export const noteBlockedSignIn = (id: string): void =>
   updateClinic((state) => {
+    if (accountOf(state, id)?.status !== 'Suspended') return state;
     const name = [...state.patients, ...state.doctors].find((item) => item.id === id)?.name ?? '';
     const text = `${name} tried to sign in to an account that is not allowed to.`;
     return withAdminNotice(

@@ -9,6 +9,7 @@ import type {
   ClinicDoctor,
   ClinicPatient,
   ClinicState,
+  DoctorDetails,
   HistoryEntry,
   MedicalRecord,
   Notice,
@@ -64,6 +65,30 @@ export const createAvailability = (): Availability => ({
   message:
     'I am unavailable today due to an emergency. Please select another available date. Sorry for the inconvenience.',
   vacation: { enabled: false, from: dateKeyFromToday(14), to: dateKeyFromToday(18) },
+});
+
+/** A doctor who has just registered: not verified, no reviews, and default working hours. */
+export const newDoctor = (id: string, details: Partial<DoctorDetails>): ClinicDoctor => ({
+  id,
+  name: '',
+  displayName: '',
+  specialty: '',
+  qualifications: '',
+  experience: 0,
+  about: '',
+  hospital: '',
+  licenseNumber: '',
+  phone: '',
+  email: '',
+  address: '',
+  photo: '',
+  ...details,
+  fee: null,
+  rating: 0,
+  reviews: 0,
+  avatar: 'none',
+  verification: 'Pending',
+  schedule: createDefaultAvailability(),
 });
 
 /** Hours of the doctors whose own schedule is not part of the sample. */

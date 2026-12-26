@@ -49,14 +49,14 @@ export default function PatientRegistrationPage() {
     >
       {result ? (
         <StatusPanel
-          icon="check" title={result.accountCreated ? 'Your account is ready' : 'Registration details verified'}
+          icon="check" title="Your account is ready"
           actions={
             <Button type="button" onClick={() => navigate(AUTH_ROUTES.login)}>
-              {result.accountCreated ? 'Continue to Sign In' : 'Back to Sign In'}
+              Continue to Sign In
             </Button>
           }
         >
-          Thanks! Your details for <strong>{result.email}</strong> passed validation. {result.message}
+          Welcome to MediVault! Your account <strong>{result.email}</strong> was created. {result.message}
         </StatusPanel>
       ) : (
         <>

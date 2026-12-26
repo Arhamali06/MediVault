@@ -183,7 +183,12 @@ export const createApplications = (state: ClinicBase): DoctorApplication[] =>
       stage: ['doc-8', 'doc-9', 'doc-11'].includes(doctor.id) ? 'New' : 'Under Review',
       reviewedAt: doctor.verification === 'Pending' ? '' : before(submittedAt, -DAY),
       reason: doctor.verification === 'Rejected' ? REJECTION : '',
-      documents: doctor.id === 'doc-11' ? documents.filter((_, i) => i !== 1) : documents,
+      // Only the sample doctors have (sample) documents: the sign-up form does not ask for files yet.
+      documents: !DOCTOR_AGE[doctor.id]
+        ? []
+        : doctor.id === 'doc-11'
+          ? documents.filter((_, i) => i !== 1)
+          : documents,
     };
   });
 

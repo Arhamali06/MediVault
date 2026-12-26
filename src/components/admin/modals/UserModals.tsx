@@ -197,7 +197,7 @@ export function EditUserModal({ id }: { id: string }) {
   return (
     <ContactModal
       title={`Edit ${user.role.toLowerCase()}`}
-      note="Contact details only. The demo sign-in email and password do not change."
+      note="Contact details only. The email and password used to sign in do not change."
       start={{ name, email, phone, address }}
       onSave={(form) => {
         const problem = editUser(id, { ...form, address: form.address ?? '' });
@@ -214,7 +214,7 @@ export function AdminProfileModal() {
   return (
     <ContactModal
       title="Edit profile"
-      note="Shown in the Admin Dashboard. The demo sign-in email does not change."
+      note="Shown in the Admin Dashboard. The email used to sign in does not change."
       start={{ name, email, phone }}
       onSave={(form) => {
         const problem =

@@ -1,6 +1,8 @@
 import { ProfileForm } from '../../../components/patient/profile/ProfileForm';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useApp } from '../../../context/AppStore';
+import { PATIENT_ARHAM } from '../../../data/clinicSeed';
+import { useAuth } from '../../../hooks/useAuth';
 import { useLogoutRequest } from '../../../hooks/useLogoutRequest';
 import { Icon } from '../../../components/patient/icons/Icon';
 import { images } from '../../../assets';
@@ -27,10 +29,13 @@ const DEFAULT_PREFERENCES: Preferences = {
   emergencyPhone: '',
 };
 const PREF_KEY = 'medivault-preferences';
+/** Every patient has their own; the first demo patient keeps the key of earlier versions. */
+const preferenceKey = (patientId = ''): string =>
+  patientId === PATIENT_ARHAM ? PREF_KEY : `${PREF_KEY}-${patientId}`;
 
-function readPreferences(): Preferences {
+function readPreferences(key: string): Preferences {
   try {
-    const raw = localStorage.getItem(PREF_KEY);
+    const raw = localStorage.getItem(key);
     return raw
       ? { ...DEFAULT_PREFERENCES, ...(JSON.parse(raw) as Partial<Preferences>) }
       : DEFAULT_PREFERENCES;
@@ -43,8 +48,9 @@ function readPreferences(): Preferences {
 export default function SettingsPage() {
   const { profile, saveProfile, theme, setTheme, notify, openModal, clearAllData, records } =
     useApp();
+  const prefKey = preferenceKey(useAuth().user?.profileId);
   const [displayName, setDisplayName] = useState(profile.displayName);
-  const [preferences, setPreferences] = useState(readPreferences);
+  const [preferences, setPreferences] = useState(() => readPreferences(prefKey));
   // Edited as a draft; only "Save Emergency Contact" stores it.
   const [emergency, setEmergency] = useState({
     name: preferences.emergencyName,
@@ -80,18 +86,18 @@ export default function SettingsPage() {
 
   useEffect(() => {
     try {
-      localStorage.setItem(PREF_KEY, JSON.stringify(preferences));
+      localStorage.setItem(prefKey, JSON.stringify(preferences));
     } catch (error) {
       console.error('Unable to save MediVault preferences.', error);
       notify('Preferences could not be saved in this browser.');
     }
-  }, [preferences, notify]);
+  }, [preferences, prefKey, notify]);
 
   // Changed in another tab: use the newer values instead of overwriting them later.
   useEffect(() => {
     const onStorage = (event: StorageEvent) => {
-      if (event.key !== PREF_KEY || !event.newValue) return;
-      const next = readPreferences();
+      if (event.key !== prefKey || !event.newValue) return;
+      const next = readPreferences(prefKey);
       setPreferences(next);
       setEmergency({ name: next.emergencyName, phone: next.emergencyPhone });
     };

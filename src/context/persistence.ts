@@ -6,7 +6,12 @@ import {
   withAdminData,
 } from '../data/adminSeed';
 import { AUDIT_KINDS } from '../data/adminOptions';
-import { PATIENT_ARHAM, createSampleClinic, refreshSampleVisits } from '../data/clinicSeed';
+import {
+  PATIENT_ARHAM,
+  createSampleClinic,
+  newDoctor,
+  refreshSampleVisits,
+} from '../data/clinicSeed';
 import type { ClinicBase } from '../data/adminSeed';
 import type {
   Account,
@@ -141,19 +146,31 @@ function readAvailability(value: unknown, defaults: Availability): Availability 
 }
 
 function readDoctors(value: unknown, sample: ClinicDoctor[]): ClinicDoctor[] {
-  const saved: unknown[] = Array.isArray(value) ? value : [];
-  return sample.map((doctor) => {
-    const entry = saved.find((item) => isEntry(item) && item.id === doctor.id);
-    if (!isEntry(entry)) return doctor;
+  const saved = (Array.isArray(value) ? value : []).filter(isEntry);
+  const read = (entry: Entry, doctor: ClinicDoctor): ClinicDoctor => {
     const { schedule, ...details } = doctor;
-    const read = readFields(entry, details);
+    const result = readFields(entry, details);
     return {
-      ...read,
+      ...result,
       // An unreadable value must never count as verified.
-      verification: VERIFICATIONS.includes(read.verification) ? read.verification : 'Pending',
+      verification: VERIFICATIONS.includes(result.verification) ? result.verification : 'Pending',
       schedule: readAvailability(entry.schedule, schedule),
     };
-  });
+  };
+  const sampleIds = new Set(sample.map((doctor) => doctor.id));
+  const registered = readList<{ id: string } & Entry>(
+    saved.filter((entry) => !sampleIds.has(String(entry.id))),
+    'doc',
+    (entry) => hasText(entry, ['id', 'name', 'email', 'specialty', 'licenseNumber']),
+    [],
+  );
+  return [
+    ...sample.map((doctor) => {
+      const entry = saved.find((item) => item.id === doctor.id);
+      return entry ? read(entry, doctor) : doctor;
+    }),
+    ...registered.map((entry) => read(entry, newDoctor(entry.id, {}))),
+  ];
 }
 
 const isMoment = (value: unknown): boolean =>

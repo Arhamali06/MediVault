@@ -130,9 +130,7 @@ export default function SettingsPage() {
           <h2>
             {profile.name} {profile.verification === 'Verified' && <Icon name="seal" />}
           </h2>
-          <b>
-            {profile.specialty} • {profile.address}
-          </b>
+          <b>{[profile.specialty, profile.address].filter(Boolean).join(' • ')}</b>
           <p>Manage your professional profile and customize your MediVault experience.</p>
         </div>
         <button

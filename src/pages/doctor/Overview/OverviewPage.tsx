@@ -242,10 +242,13 @@ export default function OverviewPage() {
           <p>{profile.qualifications}</p>
           <ul>
             <li>
-              <Icon name="pin" /> {profile.address}
+              <Icon name="pin" /> {profile.address || 'Address not provided'}
             </li>
             <li>
-              <span className="d-star">★</span> {profile.rating} ({profile.reviews} reviews)
+              <span className="d-star">★</span>{' '}
+              {profile.reviews
+                ? `${profile.rating} (${profile.reviews} reviews)`
+                : 'No reviews yet'}
             </li>
             <li>
               <Icon name="case" /> {profile.experience} Years Experience

@@ -52,5 +52,11 @@ export function licenseNumber(value: string): Rule {
   return /^[A-Za-z0-9][A-Za-z0-9\s/-]{3,29}$/.test(v) ? undefined : 'Enter a valid license number (4–30 characters)';
 }
 
+export function experience(value: string): Rule {
+  const v = value.trim();
+  if (!v) return 'Years of experience is required';
+  return /^\d{1,2}$/.test(v) && Number(v) <= 70 ? undefined : 'Enter whole years, such as 5';
+}
+
 export const mustAccept = (checked: boolean): Rule =>
   checked ? undefined : 'You must accept the Terms and Privacy Policy to continue';
