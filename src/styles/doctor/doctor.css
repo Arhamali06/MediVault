@@ -479,6 +479,31 @@
 .d-timeline .d-head h3 {
   margin: 0;
 }
+.d-history {
+  margin-top: 14px;
+}
+.d-history h4 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 14px;
+}
+.d-history h4 .i {
+  width: 17px;
+  height: 17px;
+  color: var(--pri2);
+}
+.d-history > div {
+  display: grid;
+  gap: 2px;
+  margin-bottom: 8px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.d-history small {
+  color: var(--mute);
+}
 .d-block .d-summary {
   display: block;
   margin-top: 14px;

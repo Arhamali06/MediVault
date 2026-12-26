@@ -23,6 +23,8 @@ export interface AuthService {
   getCurrentUser(): User | null;
   signIn(values: LoginValues): Promise<User>;
   signOut(): Promise<void>;
+  /** Changes the password of the signed-in user. Rejects when `current` is wrong. */
+  changePassword(current: string, next: string): Promise<void>;
   registerPatient(values: PatientValues): Promise<RegistrationResult>;
   registerDoctor(values: DoctorValues): Promise<RegistrationResult>;
   requestPasswordReset(email: string): Promise<PasswordResetResult>;

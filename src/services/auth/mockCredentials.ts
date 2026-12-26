@@ -1,7 +1,9 @@
+import type { User } from '../../types/auth';
 import { readJson, writeJson } from '../../utils/storage';
 
 /**
- * Mock-only: the sign-in details of people who registered in this browser. They have their own
+ * Mock-only: the sign-in details of people who registered in this browser, and the new password of a
+ * demo account that changed it. They have their own
  * storage key, so the dashboards (which read the clinic data) never see them. Passwords are stored as
  * a salted PBKDF2 hash. That is still no real protection, because the check runs in the browser.
  * Supabase Auth replaces this file.
@@ -12,7 +14,7 @@ const ITERATIONS = 210000;
 export interface Credential {
   /** Id of the person in the shared clinic data. */
   profileId: string;
-  role: 'patient' | 'doctor';
+  role: User['role'];
   /** Lower case. */
   email: string;
   salt: string;
@@ -57,8 +59,7 @@ export function loadCredentials(): Credential[] {
     (item): item is Credential =>
       Boolean(item) &&
       FIELDS.every((key) => typeof item[key] === 'string') &&
-      // Nobody can register as an administrator.
-      (item.role === 'patient' || item.role === 'doctor'),
+      ['patient', 'doctor', 'admin'].includes(String(item.role)),
   );
 }
 
@@ -66,5 +67,5 @@ export function loadCredentials(): Credential[] {
 export function saveCredential(credential: Credential): boolean {
   const others = loadCredentials().filter((item) => item.email !== credential.email);
   writeJson('local', CREDENTIALS_KEY, [...others, credential]);
-  return loadCredentials().some((item) => item.profileId === credential.profileId);
+  return loadCredentials().some((item) => item.hash === credential.hash);
 }

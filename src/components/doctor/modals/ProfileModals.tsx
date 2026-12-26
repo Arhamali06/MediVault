@@ -6,6 +6,7 @@ import {
   experienceProblem,
   toOptions,
 } from '../../../data/doctorOptions';
+import { usePasswordChange } from '../../../hooks/usePasswordChange';
 import * as rule from '../../../utils/validation/rules';
 import { Dropdown } from '../../patient/ui/Dropdown';
 import { Modal } from '../../patient/ui/Modal';
@@ -143,32 +144,16 @@ const PASSWORD_FIELDS = [
 
 export function PasswordModal({ field }: { field: 'current' | 'next' | 'confirm' }) {
   const { closeModal, notify } = useDoctor();
-  const [form, setForm] = useState({ current: '', next: '', confirm: '' });
-  const [error, setError] = useState('');
-
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    const problem =
-      (form.current ? undefined : 'Enter your current password') ??
-      rule.password(form.next) ??
-      (form.next === form.current
-        ? 'The new password must be different from the current one'
-        : undefined) ??
-      rule.confirmPassword(form.next, form.confirm);
-    if (problem) {
-      setError(problem);
-      return;
-    }
+  const { form, set, error, saving, submit } = usePasswordChange(() => {
     closeModal();
-    notify('Demo mode: the form is valid, but your sign-in password was not changed.');
-  };
+    notify('Password changed. Use the new one the next time you sign in.');
+  });
 
   return (
     <Modal title="Change password" onClose={closeModal}>
       <form onSubmit={submit} noValidate>
         <p className="m-text">
-          Changing the password needs an account service, which is not connected yet. Your sign-in
-          password stays the same.
+          Use at least 8 characters. You need the new password the next time you sign in.
         </p>
         {PASSWORD_FIELDS.map(({ key, label, autoComplete }) => (
           <label className="m-field" key={key}>
@@ -178,10 +163,7 @@ export function PasswordModal({ field }: { field: 'current' | 'next' | 'confirm'
               autoComplete={autoComplete}
               autoFocus={key === field}
               value={form[key]}
-              onChange={(event) => {
-                setForm((current) => ({ ...current, [key]: event.target.value }));
-                setError('');
-              }}
+              onChange={(event) => set(key, event.target.value)}
             />
           </label>
         ))}
@@ -194,8 +176,8 @@ export function PasswordModal({ field }: { field: 'current' | 'next' | 'confirm'
           <button type="button" className="m-btn" onClick={closeModal}>
             Cancel
           </button>
-          <button type="submit" className="m-btn primary">
-            Change password
+          <button type="submit" className="m-btn primary" disabled={saving}>
+            {saving ? 'Changing...' : 'Change password'}
           </button>
         </div>
       </form>

@@ -2,8 +2,12 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../../../context/AppStore';
 import { PATIENT_ROUTES } from '../../../routes/paths';
-import { MAX_REQUEST_TEXT, REQUEST_CLOSED } from '../../../services/clinic/requests';
-import { requestStatusOf } from '../../../utils/careStatus';
+import {
+  HISTORY_CATEGORY,
+  MAX_REQUEST_TEXT,
+  REQUEST_CLOSED,
+} from '../../../services/clinic/requests';
+import { MEDICAL_HISTORY, requestStatusOf } from '../../../utils/careStatus';
 import { dateKeyFromToday, showDay } from '../../../utils/dates';
 import { Dropdown } from '../ui/Dropdown';
 import { Modal } from '../ui/Modal';
@@ -19,14 +23,29 @@ interface ShareModalProps {
 }
 
 export function ShareModal({ recordId, doctorId: chosenId, requestId, selected }: ShareModalProps) {
-  const { records, myDoctors, requests, appointments, addShare, openModal, closeModal, notify } =
-    useApp();
+  const {
+    records,
+    history,
+    myDoctors,
+    requests,
+    appointments,
+    addShare,
+    openModal,
+    closeModal,
+    notify,
+  } = useApp();
   const navigate = useNavigate();
   const request = requests.find((item) => item.id === requestId);
   const [doctorId, setDoctorId] = useState(request?.doctorId ?? chosenId ?? myDoctors[0]?.id ?? '');
   const [selectedIds, setSelectedIds] = useState<string[]>(
     selected ?? (recordId ? [recordId] : []),
   );
+  const toggle = (id: string, checked: boolean) => {
+    setError('');
+    setSelectedIds((current) =>
+      checked ? [...current, id] : current.filter((item) => item !== id),
+    );
+  };
   const [permission, setPermission] = useState<'View Only' | 'View and Download'>('View Only');
   const [expiresAt, setExpiresAt] = useState(() => dateKeyFromToday(30));
   const [error, setError] = useState('');
@@ -38,7 +57,7 @@ export function ShareModal({ recordId, doctorId: chosenId, requestId, selected }
     }
     notify(
       result.updated
-        ? 'These records were already shared with this doctor. The sharing settings were updated.'
+        ? 'This was already shared with this doctor. The sharing settings were updated.'
         : 'Record access shared.',
     );
     closeModal();
@@ -109,20 +128,31 @@ export function ShareModal({ recordId, doctorId: chosenId, requestId, selected }
         </div>
       )}
       <fieldset className="share-record-options">
-        <legend>Select records</legend>
+        <legend>Select what to share</legend>
+        <label>
+          <input
+            type="checkbox"
+            disabled={!history.length}
+            checked={selectedIds.includes(MEDICAL_HISTORY)}
+            onChange={(event) => toggle(MEDICAL_HISTORY, event.target.checked)}
+          />
+          <span>
+            My medical history{' '}
+            <small>
+              {history.length
+                ? '(diagnoses, allergies and medications, including later changes)'
+                : '(nothing added yet)'}
+              {asked(HISTORY_CATEGORY) && ' • asked for'}
+            </small>
+          </span>
+        </label>
         {listed.length ? (
           listed.map((record) => (
             <label key={record.id}>
               <input
                 type="checkbox"
                 checked={selectedIds.includes(record.id)}
-                onChange={(event) => {
-                  const { checked } = event.target;
-                  setError('');
-                  setSelectedIds((current) =>
-                    checked ? [...current, record.id] : current.filter((id) => id !== record.id),
-                  );
-                }}
+                onChange={(event) => toggle(record.id, event.target.checked)}
               />
               <span>
                 {record.title} ({showDay(record.recordDate)})
@@ -182,13 +212,18 @@ export function ShareModal({ recordId, doctorId: chosenId, requestId, selected }
       )}
       <p className="m-text">
         {!request && 'Only doctors who accepted an appointment with you are listed. '}
-        The doctor sees only the records you select, and you can revoke access at any time.
+        The doctor sees only what you select, and you can revoke access at any time.
       </p>
       <div className="m-actions">
         <button type="button" className="m-btn" onClick={closeModal}>
           Cancel
         </button>
-        <button type="button" className="m-btn primary" disabled={!records.length} onClick={submit}>
+        <button
+          type="button"
+          className="m-btn primary"
+          disabled={!records.length && !history.length}
+          onClick={submit}
+        >
           Confirm sharing
         </button>
       </div>

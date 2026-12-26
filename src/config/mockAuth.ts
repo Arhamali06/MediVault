@@ -101,5 +101,6 @@ export const MOCK_AUTH_DELAYS_MS = {
   signIn: 900,
   register: 1100,
   passwordReset: 1000,
+  passwordChange: 600,
   statusCheck: 800,
 } as const;

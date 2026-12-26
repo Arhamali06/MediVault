@@ -60,6 +60,9 @@ Logout (sidebar or Settings) ─► confirm dialog ─► AuthContext.logout() �
   computer does not know them. An email can be used once. The sign-in email stays the one used to register. Passwords are
   stored as a salted PBKDF2 hash under `medivault-credentials`, apart from the shared data. Hashing needs https or
   localhost. This is still a mock and not real protection.
+- **Change password** (Settings of every role): checks the current password and stores the new one as a hash in this
+  browser. This also works for the demo accounts; removing `medivault-credentials` from the browser storage brings their
+  passwords from the table back, but also deletes the sign-in details of accounts registered there.
 - **Forgot password**: validates the email and shows an honest "no email was sent" message.
 
 ## Routes
@@ -132,7 +135,7 @@ src/
 Everything the UI needs goes through the `AuthService` interface in `src/services/auth/authService.ts`.
 
 1. Add `@supabase/supabase-js` and create `supabaseAuthService.ts` implementing `AuthService`
-   (`signIn`, `signOut`, `registerPatient`, `registerDoctor`, `requestPasswordReset`,
+   (`signIn`, `signOut`, `changePassword`, `registerPatient`, `registerDoctor`, `requestPasswordReset`,
    `getDoctorVerificationStatus`, `getCurrentUser`, `getRememberedEmail`).
 2. Change the single export in `src/services/auth/index.ts` to use it.
 3. `getCurrentUser()` is synchronous because the mock reads browser storage. Supabase restores sessions
@@ -159,7 +162,8 @@ request made by a patient appears on the doctor side with the same status.
   chooses which records to share, or declines. A request gives no access and does not show the doctor which records exist.
   One request can be open per doctor and patient; it expires when its appointment is over or cancelled (`requests.ts`).
 - **AI Report Summarizer:** checks access again right before it summarizes. The output is a labelled sample; files are not read.
-- **Medical history:** entries made by the patient are never marked as verified.
+- **Medical history:** entries made by the patient are never marked as verified. A doctor sees them only while the
+  patient shares "My medical history", with the same rules, expiry and revoking as records. Doctors can ask for it.
 - **Doctor verification** can only be changed by an administrator, and a rejection needs a reason. Verification and
   account status are separate. Patients only find and book doctors who are verified and not suspended.
 - **Suspending** an account blocks signing in and deletes nothing. Existing appointments stay.
@@ -172,7 +176,7 @@ request made by a patient appears on the doctor side with the same status.
 > behaviour but do not protect real medical data. That needs a server.
 
 The sample data has 247 patients for the first doctor and appointments that are placed around today's date.
-The AI Assistant gives prepared answers (`src/data/doctorAssistant.ts`), and changing the password is simulated.
+The AI Assistant gives prepared answers (`src/data/doctorAssistant.ts`).
 
 ## Changes made to the Patient Dashboard
 

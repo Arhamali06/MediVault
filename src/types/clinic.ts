@@ -61,6 +61,7 @@ export interface RecordShare {
   id: string;
   patientId: string;
   doctorId: string;
+  /** Ids of records; MEDICAL_HISTORY (utils/careStatus.ts) stands for the patient's medical history. */
   recordIds: string[];
   permission: SharePermission;
   expiresAt: string;

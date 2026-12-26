@@ -1,5 +1,5 @@
-import type { ClinicState, MedicalRecord, RecordShare } from '../../types/clinic';
-import { isShareActive } from '../../utils/careStatus';
+import type { ClinicState, HistoryEntry, MedicalRecord, RecordShare } from '../../types/clinic';
+import { MEDICAL_HISTORY, isShareActive } from '../../utils/careStatus';
 import { saveRecord } from '../../utils/downloadRecord';
 import { getFile } from '../../utils/fileStore';
 import { getClinic } from './clinicStore';
@@ -11,6 +11,7 @@ import { getClinic } from './clinicStore';
  * 2. Being someone's doctor gives no access to their records.
  * 3. A record may be opened when the patient shared that record with this doctor, the permission is
  *    still active, and the patient is one of the doctor's patients.
+ * 4. The same goes for the medical history a patient keeps: it is shared separately from the records.
  */
 
 export const isAssociated = (state: ClinicState, doctorId: string, patientId: string): boolean =>
@@ -34,16 +35,41 @@ export interface RecordAccess {
   share: RecordShare;
 }
 
+/** The permissions a doctor can use right now. */
+function usableShares(state: ClinicState, doctorId: string): RecordShare[] {
+  const patients = patientsOf(state, doctorId);
+  return state.shares.filter(
+    (share) => share.doctorId === doctorId && isShareActive(share) && patients.has(share.patientId),
+  );
+}
+
+export type SharedHistoryEntry = HistoryEntry & { verifiedByName: string };
+
+/** Patient id -> medical history, for patients who share it with this doctor right now. */
+export function sharedHistories(
+  state: ClinicState,
+  doctorId: string,
+): Map<string, SharedHistoryEntry[]> {
+  const nameOf = (id: string) =>
+    id && (state.doctors.find((doctor) => doctor.id === id)?.name ?? 'a doctor');
+  return new Map(
+    usableShares(state, doctorId)
+      .filter((share) => share.recordIds.includes(MEDICAL_HISTORY))
+      .map(({ patientId }) => [
+        patientId,
+        state.history
+          .filter((entry) => entry.patientId === patientId)
+          .map((entry) => ({ ...entry, verifiedByName: nameOf(entry.verifiedBy) })),
+      ]),
+  );
+}
+
 /** Everything a doctor may open right now. */
 export function authorizedRecords(state: ClinicState, doctorId: string): RecordAccess[] {
-  const patients = patientsOf(state, doctorId);
   const shareOf = new Map<string, RecordShare>();
-  state.shares.forEach((share) => {
-    if (share.doctorId !== doctorId || !isShareActive(share) || !patients.has(share.patientId)) {
-      return;
-    }
-    share.recordIds.forEach((id) => shareOf.set(id, share));
-  });
+  usableShares(state, doctorId).forEach((share) =>
+    share.recordIds.forEach((id) => shareOf.set(id, share)),
+  );
   return state.records.flatMap((record) => {
     const share = shareOf.get(record.id);
     // The permission must come from the owner of the record.

@@ -10,6 +10,7 @@ import {
 } from '../../../components/doctor/ui/Bits';
 import { Pagination, paginate } from '../../../components/doctor/ui/Pagination';
 import { RecordRequests } from '../../../components/doctor/ui/RecordRequests';
+import { SharedHistory } from '../../../components/doctor/ui/SharedHistory';
 import { Timeline } from '../../../components/doctor/ui/Timeline';
 import { Icon } from '../../../components/patient/icons/Icon';
 import type { IconName } from '../../../components/patient/icons/iconNames';
@@ -88,7 +89,7 @@ export default function RecordsPage() {
         heading
         icon={<BannerIcon name="folder" />}
         title="Patient Records"
-        text="Only records that patients have shared with you are shown."
+        text="Only what patients have shared with you is shown."
       >
         <div className="d-total">
           <Icon name="file" />
@@ -246,7 +247,7 @@ function RecordList({ patient, category, since }: RecordListProps) {
         {(
           [
             ['records', 'Records', 'folder'],
-            ['history', 'Visits and Notes', 'pulse'],
+            ['history', 'Medical History', 'pulse'],
           ] as const
         ).map(([id, label, icon]) => (
           <button
@@ -313,6 +314,7 @@ function RecordList({ patient, category, since }: RecordListProps) {
           <RecordRequests patientId={patient.id} />
         </>
       )}
+      {tab === 'history' && <SharedHistory patientId={patient.id} />}
       {tab === 'history' && (
         <div className="d-block">
           <h3>Conditions (your notes)</h3>

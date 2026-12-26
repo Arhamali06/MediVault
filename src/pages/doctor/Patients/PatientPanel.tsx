@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { PatientAvatar } from '../../../components/doctor/ui/Avatars';
 import { PatientStatusTag } from '../../../components/doctor/ui/Bits';
 import { RecordRequests } from '../../../components/doctor/ui/RecordRequests';
+import { SharedHistory } from '../../../components/doctor/ui/SharedHistory';
 import { Timeline } from '../../../components/doctor/ui/Timeline';
 import { Icon } from '../../../components/patient/icons/Icon';
 import type { IconName } from '../../../components/patient/icons/iconNames';
@@ -89,6 +90,7 @@ export function PatientPanel({ patient }: { patient: DoctorPatient }) {
       )}
       {tab === 'history' && (
         <>
+          <SharedHistory patientId={patient.id} />
           <div className="d-block">
             <h3>Conditions (your notes)</h3>
             <div className="d-chips">

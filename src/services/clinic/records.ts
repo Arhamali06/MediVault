@@ -1,5 +1,5 @@
 import type { ClinicState, MedicalRecord, RecordShare, SharePermission } from '../../types/clinic';
-import { isShareActive, statusOf } from '../../utils/careStatus';
+import { MEDICAL_HISTORY, describeShared, isShareActive, statusOf } from '../../utils/careStatus';
 import { todayKey } from '../../utils/dates';
 import { deleteFile } from '../../utils/fileStore';
 import { createId } from '../../utils/id';
@@ -131,12 +131,14 @@ export function shareRecords(
     return fail(REQUEST_CLOSED);
   }
   const recordIds = [...new Set(request.recordIds)].filter((id) =>
-    state.records.some((record) => record.id === id && record.patientId === patientId),
+    id === MEDICAL_HISTORY
+      ? state.history.some((entry) => entry.patientId === patientId)
+      : state.records.some((record) => record.id === id && record.patientId === patientId),
   );
   if (!isAssociated(state, doctorId, patientId)) {
     return fail('You can share records after this doctor has accepted an appointment with you.');
   }
-  if (!recordIds.length) return fail('Select at least one record.');
+  if (!recordIds.length) return fail('Select at least one record or your medical history.');
   if (!expiresAt || expiresAt <= todayKey()) return fail('Choose an expiry date after today.');
 
   const current = (share: RecordShare) =>
@@ -149,12 +151,12 @@ export function shareRecords(
   );
   const doctorName = nameOfDoctor(state, doctorId);
   const name = nameOfPatient(state, patientId);
-  const answer = `${name} answered your request and shared medical records with you.`;
+  const answer = `${name} answered your request and shared ${describeShared(recordIds)} with you.`;
   updateClinic((data) => {
     const latest = withAudit(
       requestId ? withRequestShared(data, requestId) : data,
       'access-granted',
-      `${name} gave ${doctorName} access to ${recordIds.length} medical record${recordIds.length === 1 ? '' : 's'}.`,
+      `${name} gave ${doctorName} access to ${describeShared(recordIds)}.`,
       patientId,
       doctorId,
     );
@@ -187,15 +189,20 @@ export function shareRecords(
       ...latest,
       shares: [share, ...withoutRecords(latest.shares, recordIds, current)],
     };
-    next = withNotice(next, patientId, 'record', `Medical records shared with ${doctorName}.`);
+    next = withNotice(
+      next,
+      patientId,
+      'record',
+      `You shared ${describeShared(recordIds)} with ${doctorName}.`,
+    );
     next = withNotice(
       next,
       doctorId,
       'record',
-      requestId ? answer : `${name} shared medical records with you.`,
+      requestId ? answer : `${name} shared ${describeShared(recordIds)} with you.`,
       requestId,
     );
-    return withActivity(next, doctorId, 'access', 'Medical records shared', `by ${name}`);
+    return withActivity(next, doctorId, 'access', 'Medical information shared', `by ${name}`);
   });
   return { error: null, updated: Boolean(same) };
 }
@@ -226,14 +233,19 @@ export function revokeShare(patientId: string, shareId: string, recordId?: strin
       patientId,
       'record',
       single
-        ? `${nameOfDoctor(state, doctorId)} can no longer open one of your records.`
+        ? `${nameOfDoctor(state, doctorId)} can no longer open ${recordId === MEDICAL_HISTORY ? 'your medical history' : 'one of your records'}.`
         : `Access for ${nameOfDoctor(state, doctorId)} was revoked.`,
     );
-    next = withNotice(next, doctorId, 'record', `${name} ended your access to medical records.`);
+    next = withNotice(
+      next,
+      doctorId,
+      'record',
+      `${name} ended your access to ${describeShared(ended)}.`,
+    );
     next = withAudit(
       next,
       'access-ended',
-      `${name} ended access of ${nameOfDoctor(state, doctorId)} to medical records.`,
+      `${name} ended access of ${nameOfDoctor(state, doctorId)} to ${describeShared(ended)}.`,
       patientId,
       doctorId,
     );

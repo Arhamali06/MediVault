@@ -3,7 +3,13 @@ import { useSearchParams } from 'react-router-dom';
 import { Icon } from '../../../components/patient/icons/Icon';
 import { useApp } from '../../../context/AppStore';
 import type { SharedAccess } from '../../../types/patient';
-import { isShareActive, isShareExpired, requestStatusOf } from '../../../utils/careStatus';
+import {
+  MEDICAL_HISTORY,
+  describeShared,
+  isShareActive,
+  isShareExpired,
+  requestStatusOf,
+} from '../../../utils/careStatus';
 import { doctorPhoto } from '../../../utils/doctorPhoto';
 import { RequestList } from './RequestList';
 
@@ -47,7 +53,9 @@ export default function SharedRecordsPage() {
   const activeShares = shares.filter(isShareActive);
   const activeCount = activeShares.length;
   const expiredCount = shares.filter(isShareExpired).length;
-  const totalRecordsShared = new Set(activeShares.flatMap((share) => share.recordIds)).size;
+  const totalRecordsShared = new Set(
+    activeShares.flatMap((share) => share.recordIds).filter((id) => id !== MEDICAL_HISTORY),
+  ).size;
 
   return (
     <>
@@ -64,8 +72,8 @@ export default function SharedRecordsPage() {
         <div>
           <b>You control who can access your medical records</b>
           <p>
-            A doctor can open only the records you select, and only until you revoke access or it
-            expires.
+            A doctor can open only the records and medical history you select, and only until you
+            revoke access or it expires.
           </p>
         </div>
         <button className="btn" onClick={() => openModal({ kind: 'share' })}>
@@ -112,8 +120,7 @@ export default function SharedRecordsPage() {
                       </div>
                       <div className="mt">
                         <span>
-                          <Icon name="folder" /> {share.recordIds.length} record
-                          {share.recordIds.length === 1 ? '' : 's'}
+                          <Icon name="folder" /> {describeShared(share.recordIds)}
                         </span>
                         <span>
                           <Icon name="cal" /> Shared{' '}
@@ -147,7 +154,7 @@ export default function SharedRecordsPage() {
                             openModal({
                               kind: 'confirm',
                               title: 'Revoke record access?',
-                              message: `${share.doctorName} will no longer be able to view, download or summarize these records.`,
+                              message: `${share.doctorName} will no longer be able to view, download or summarize what you shared.`,
                               confirmLabel: 'Revoke access',
                               danger: true,
                               onConfirm: () => {
@@ -163,17 +170,20 @@ export default function SharedRecordsPage() {
                     </div>
                     {detailsId === share.id && (
                       <div className="share-detail">
-                        <b>Shared documents</b>
+                        <b>Shared with this doctor</b>
                         {share.recordIds.map((id) => (
                           <span key={id} className="share-record">
-                            {records.find((record) => record.id === id)?.title ?? 'Removed record'}
+                            {id === MEDICAL_HISTORY
+                              ? 'Medical history (diagnoses, allergies, medications)'
+                              : (records.find((record) => record.id === id)?.title ??
+                                'Removed record')}
                             {isShareActive(share) && share.recordIds.length > 1 && (
                               <button
                                 type="button"
                                 className="text-button danger-text"
                                 onClick={() => {
                                   revokeShare(share.id, id);
-                                  notify(`${share.doctorName} can no longer open this record.`);
+                                  notify(`${share.doctorName} can no longer open this.`);
                                 }}
                               >
                                 Stop sharing

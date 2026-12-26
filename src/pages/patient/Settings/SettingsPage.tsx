@@ -1,9 +1,10 @@
 import { ProfileForm } from '../../../components/patient/profile/ProfileForm';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState } from 'react';
 import { useApp } from '../../../context/AppStore';
 import { PATIENT_ARHAM } from '../../../data/clinicSeed';
 import { useAuth } from '../../../hooks/useAuth';
 import { useLogoutRequest } from '../../../hooks/useLogoutRequest';
+import { usePasswordChange } from '../../../hooks/usePasswordChange';
 import { Icon } from '../../../components/patient/icons/Icon';
 import { images } from '../../../assets';
 import * as rule from '../../../utils/validation/rules';
@@ -75,8 +76,9 @@ export default function SettingsPage() {
     storeEmergency(emergency.name.trim(), emergency.phone.trim());
     notify('Emergency contact saved in this browser.');
   };
-  const [password, setPassword] = useState({ current: '', next: '', confirm: '' });
-  const [passwordError, setPasswordError] = useState('');
+  const password = usePasswordChange(() =>
+    notify('Password changed. Use the new one the next time you sign in.'),
+  );
   const updatePreference = (key: keyof Preferences, value: string | boolean) =>
     setPreferences((current) => ({ ...current, [key]: value }));
 
@@ -105,24 +107,6 @@ export default function SettingsPage() {
     return () => window.removeEventListener('storage', onStorage);
   }, []);
 
-  const submitPassword = (event: FormEvent) => {
-    event.preventDefault();
-    if (!password.current) {
-      setPasswordError('Enter your current password.');
-      return;
-    }
-    if (password.next.length < 8) {
-      setPasswordError('New password must be at least 8 characters.');
-      return;
-    }
-    if (password.next !== password.confirm) {
-      setPasswordError('New password and confirmation do not match.');
-      return;
-    }
-    setPasswordError('');
-    setPassword({ current: '', next: '', confirm: '' });
-    notify('Password changes are unavailable because authentication is not configured.');
-  };
   const askDeleteAccount = () =>
     openModal({
       kind: 'confirm',
@@ -270,19 +254,17 @@ export default function SettingsPage() {
               </div>
               <div>
                 <h3>Security</h3>
-                <small>Password update requires a configured authentication service.</small>
+                <small>Use at least 8 characters.</small>
               </div>
             </div>
-            <form className="password-form" onSubmit={submitPassword}>
+            <form className="password-form" onSubmit={password.submit} noValidate>
               <label className="m-field">
                 Current password
                 <input
                   type="password"
                   autoComplete="current-password"
-                  value={password.current}
-                  onChange={(event) =>
-                    setPassword((current) => ({ ...current, current: event.target.value }))
-                  }
+                  value={password.form.current}
+                  onChange={(event) => password.set('current', event.target.value)}
                 />
               </label>
               <label className="m-field">
@@ -290,10 +272,8 @@ export default function SettingsPage() {
                 <input
                   type="password"
                   autoComplete="new-password"
-                  value={password.next}
-                  onChange={(event) =>
-                    setPassword((current) => ({ ...current, next: event.target.value }))
-                  }
+                  value={password.form.next}
+                  onChange={(event) => password.set('next', event.target.value)}
                 />
               </label>
               <label className="m-field">
@@ -301,19 +281,17 @@ export default function SettingsPage() {
                 <input
                   type="password"
                   autoComplete="new-password"
-                  value={password.confirm}
-                  onChange={(event) =>
-                    setPassword((current) => ({ ...current, confirm: event.target.value }))
-                  }
+                  value={password.form.confirm}
+                  onChange={(event) => password.set('confirm', event.target.value)}
                 />
               </label>
-              {passwordError && (
+              {password.error && (
                 <p className="form-error" role="alert">
-                  {passwordError}
+                  {password.error}
                 </p>
               )}
-              <button className="sv" type="submit">
-                Change Password
+              <button className="sv" type="submit" disabled={password.saving}>
+                {password.saving ? 'Changing...' : 'Change Password'}
               </button>
             </form>
           </div>

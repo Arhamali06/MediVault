@@ -65,3 +65,17 @@ export const isShareActive = (share: RecordShare): boolean =>
 
 export const isShareExpired = (share: RecordShare): boolean =>
   share.status === 'Active' && share.expiresAt < todayKey();
+
+/** Used in RecordShare.recordIds when the patient shares their medical history. */
+export const MEDICAL_HISTORY = 'medical-history';
+
+/** "2 medical records and medical history", for messages about a share. */
+export function describeShared(ids: string[]): string {
+  const count = ids.filter((id) => id !== MEDICAL_HISTORY).length;
+  return [
+    count > 0 && `${count} medical record${count === 1 ? '' : 's'}`,
+    count < ids.length && 'medical history',
+  ]
+    .filter(Boolean)
+    .join(' and ');
+}

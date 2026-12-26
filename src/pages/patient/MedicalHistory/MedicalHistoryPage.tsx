@@ -7,7 +7,7 @@ import { images } from '../../../assets';
 import { PATIENT_ROUTES } from '../../../routes/paths';
 import type { IconName } from '../../../components/patient/icons/iconNames';
 import type { HistoryEntry, HistoryKind } from '../../../types/clinic';
-import { isPastAppointment } from '../../../utils/careStatus';
+import { MEDICAL_HISTORY, isPastAppointment, isShareActive } from '../../../utils/careStatus';
 import { fromDateKey } from '../../../utils/dates';
 import './MedicalHistoryPage.css';
 
@@ -19,7 +19,7 @@ const GROUPS: { kind: HistoryKind; title: string; icon: IconName }[] = [
 ];
 
 export default function MedicalHistoryPage() {
-  const { records, history, appointments, doctors, openModal, removeHistoryEntry, notify } =
+  const { records, history, appointments, doctors, shares, openModal, removeHistoryEntry, notify } =
     useApp();
   const navigate = useNavigate();
   const [selectedType, setType] = useState('All records');
@@ -35,6 +35,9 @@ export default function MedicalHistoryPage() {
     [records, type],
   );
   const pastConsultations = appointments.filter(isPastAppointment);
+  const sharedWith = shares
+    .filter((share) => isShareActive(share) && share.recordIds.includes(MEDICAL_HISTORY))
+    .map((share) => share.doctorName);
   const entriesOf = (kind: HistoryKind) => history.filter((entry) => entry.kind === kind);
   const askDelete = (entry: HistoryEntry) =>
     openModal({
@@ -128,6 +131,35 @@ export default function MedicalHistoryPage() {
           </div>
         </div>
         <div className="history-side">
+          <div className="card sc">
+            <div className="h">
+              <Icon name="share" />
+              <h3>Sharing</h3>
+              <button
+                type="button"
+                className="va"
+                aria-label="Share your medical history"
+                disabled={!history.length}
+                onClick={() => openModal({ kind: 'share', selected: [MEDICAL_HISTORY] })}
+              >
+                <Icon name="share" /> Share
+              </button>
+            </div>
+            <p className="history-shared">
+              {sharedWith.length
+                ? `${sharedWith.join(', ')} can see the diagnoses, allergies and medications below.`
+                : 'No doctor can see the diagnoses, allergies and medications below until you share them.'}
+              {sharedWith.length > 0 && (
+                <button
+                  type="button"
+                  className="text-button"
+                  onClick={() => navigate(PATIENT_ROUTES.shared)}
+                >
+                  Manage access
+                </button>
+              )}
+            </p>
+          </div>
           {GROUPS.map((group) => (
             <div className="card sc" key={group.kind}>
               <div className="h">

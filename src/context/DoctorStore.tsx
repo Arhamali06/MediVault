@@ -16,6 +16,8 @@ import {
   downloadableRecords,
   getFileForDoctor,
   patientsOf,
+  sharedHistories,
+  type SharedHistoryEntry,
 } from '../services/clinic/access';
 import * as appointmentService from '../services/clinic/appointments';
 import { isClinicSaved, updateClinic, useClinic } from '../services/clinic/clinicStore';
@@ -86,6 +88,8 @@ interface DoctorStore extends DoctorState {
   patients: DoctorPatient[];
   /** Only records that are shared with this doctor right now. */
   records: SharedRecord[];
+  /** Medical history by patient id, only while the patient shares it with this doctor. */
+  histories: Map<string, SharedHistoryEntry[]>;
   visits: Visit[];
   /** Records this doctor asked patients for; see requestStatusOf for the status to show. */
   requests: RecordRequest[];
@@ -277,6 +281,7 @@ export function DoctorProvider({ doctorId, children }: { doctorId: string; child
         ...record,
         permission: share.permission,
       })),
+      histories: sharedHistories(clinic, doctorId),
       requests: clinic.requests.filter((item) => item.doctorId === doctorId),
       activity: clinic.activity.filter((item) => item.doctorId === doctorId),
     };

@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useDoctor } from '../../../context/DoctorStore';
-import { CATEGORIES } from '../../../data/mockData';
-import { MAX_REQUEST_TEXT } from '../../../services/clinic/requests';
+import { MAX_REQUEST_TEXT, REQUEST_CATEGORIES } from '../../../services/clinic/requests';
 import { byTime, formatDay, statusOf } from '../../../utils/schedule';
 import { Dropdown } from '../../patient/ui/Dropdown';
 import { Modal } from '../../patient/ui/Modal';
@@ -46,7 +45,7 @@ export function RequestRecordsModal({
         </p>
         <fieldset className="share-record-options">
           <legend>Types of records (required)</legend>
-          {CATEGORIES.map((category) => (
+          {REQUEST_CATEGORIES.map((category) => (
             <label key={category}>
               <input
                 type="checkbox"

@@ -13,6 +13,9 @@ import { nameOfDoctor, nameOfPatient, withActivity, withAudit, withNotice } from
  */
 
 export const MAX_REQUEST_TEXT = 300;
+export const HISTORY_CATEGORY = 'Medical History';
+/** What a doctor can ask for. */
+export const REQUEST_CATEGORIES: readonly string[] = [...CATEGORIES, HISTORY_CATEGORY];
 
 export interface RequestDraft {
   patientId: string;
@@ -45,7 +48,7 @@ export const REQUEST_CLOSED = 'This request is no longer open.';
 export function askForRecords(doctorId: string, draft: RequestDraft): string | null {
   const { patientId, appointmentId } = draft;
   const state = getClinic();
-  const categories = CATEGORIES.filter((item) => draft.categories.includes(item));
+  const categories = REQUEST_CATEGORIES.filter((item) => draft.categories.includes(item));
   const detail = draft.detail.trim();
   const reason = draft.reason.trim();
   if (!isAssociated(state, doctorId, patientId)) {

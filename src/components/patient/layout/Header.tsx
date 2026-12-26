@@ -5,6 +5,7 @@ import { useApp } from '../../../context/AppStore';
 import { useLogoutRequest } from '../../../hooks/useLogoutRequest';
 import { Icon } from '../icons/Icon';
 import { PATIENT_ROUTES } from '../../../routes/paths';
+import { MEDICAL_HISTORY } from '../../../utils/careStatus';
 import { showDay } from '../../../utils/dates';
 import { getInitials } from '../../../utils/initials';
 
@@ -63,7 +64,10 @@ export function Header({ route, onMenuClick }: HeaderProps) {
   const matches = useMemo(() => {
     const term = query.trim().toLowerCase();
     if (!term) return [];
-    const titleOf = (id: string) => records.find((record) => record.id === id)?.title ?? '';
+    const titleOf = (id: string) =>
+      id === MEDICAL_HISTORY
+        ? 'Medical History'
+        : (records.find((record) => record.id === id)?.title ?? '');
     return [
       ...(onSharedPage ? shares : [])
         .filter((share) =>

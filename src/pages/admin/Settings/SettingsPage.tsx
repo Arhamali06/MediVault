@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AdminPhoto } from '../../../components/admin/ui/AdminPhoto';
 import { CardHead, Switch } from '../../../components/doctor/ui/Bits';
@@ -8,10 +8,10 @@ import { ROWS_PER_PAGE } from '../../../context/adminPersistence';
 import { useAdmin } from '../../../context/AdminStore';
 import { useAdminActions } from '../../../hooks/useAdminActions';
 import { IDLE_MINUTES } from '../../../hooks/useIdleSignOut';
+import { usePasswordChange } from '../../../hooks/usePasswordChange';
 import { ADMIN_ROUTES } from '../../../routes/paths';
 import type { AdminPreferences } from '../../../types/admin';
 import { resizePhoto } from '../../../utils/resizePhoto';
-import * as rule from '../../../utils/validation/rules';
 
 type Toggle = {
   [K in keyof AdminPreferences]: AdminPreferences[K] extends boolean ? K : never;
@@ -249,28 +249,12 @@ export default function SettingsPage() {
   );
 }
 
-/** Checks the form like a real change would. The demo password itself is fixed. */
 function PasswordCard() {
   const { notify } = useAdmin();
-  const empty = { current: '', next: '', confirm: '' };
-  const [form, setForm] = useState(empty);
   const [visible, setVisible] = useState(false);
-  const [error, setError] = useState('');
-
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    const problem =
-      (form.current ? undefined : 'Enter your current password') ??
-      rule.password(form.next) ??
-      (form.next === form.current
-        ? 'The new password must be different from the current one'
-        : undefined) ??
-      rule.confirmPassword(form.next, form.confirm);
-    setError(problem ?? '');
-    if (problem) return;
-    setForm(empty);
-    notify('Demo mode: the form is valid, but your sign-in password was not changed.');
-  };
+  const { form, set, error, saving, submit } = usePasswordChange(() =>
+    notify('Password changed. Use the new one the next time you sign in.'),
+  );
 
   return (
     <form className="card d-pad" onSubmit={submit} noValidate>
@@ -284,10 +268,7 @@ function PasswordCard() {
               type={visible ? 'text' : 'password'}
               autoComplete={autoComplete}
               value={form[key]}
-              onChange={(event) => {
-                setForm({ ...form, [key]: event.target.value });
-                setError('');
-              }}
+              onChange={(event) => set(key, event.target.value)}
             />
           </span>
         </label>
@@ -307,12 +288,9 @@ function PasswordCard() {
           {error}
         </p>
       )}
-      <button type="submit" className="btn d-save a-gap">
-        Change Password
+      <button type="submit" className="btn d-save a-gap" disabled={saving}>
+        {saving ? 'Changing...' : 'Change Password'}
       </button>
-      <p className="a-hint">
-        Changing the password needs an account service, which is not connected yet.
-      </p>
     </form>
   );
 }

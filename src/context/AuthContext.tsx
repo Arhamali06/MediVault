@@ -7,6 +7,7 @@ export interface AuthContextValue {
   user: User | null;
   login: (values: LoginValues) => Promise<User>;
   logout: () => Promise<void>;
+  changePassword: AuthService['changePassword'];
   registerPatient: AuthService['registerPatient'];
   registerDoctor: AuthService['registerDoctor'];
   requestPasswordReset: AuthService['requestPasswordReset'];
@@ -29,7 +30,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const signedIn = await authService.signIn(values);
     if (!isRoleImplemented(signedIn.role)) {
       await authService.signOut();
-      throw new AuthError('ROLE_NOT_AVAILABLE', `The ${signedIn.role} dashboard is not available yet.`);
+      throw new AuthError(
+        'ROLE_NOT_AVAILABLE',
+        `The ${signedIn.role} dashboard is not available yet.`,
+      );
     }
     setUser(signedIn);
     return signedIn;
@@ -48,6 +52,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user,
       login,
       logout,
+      changePassword: authService.changePassword,
       registerPatient: authService.registerPatient,
       registerDoctor: authService.registerDoctor,
       requestPasswordReset: authService.requestPasswordReset,
