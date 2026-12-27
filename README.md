@@ -1,11 +1,11 @@
 # MediVault
 
 Healthcare coordination and medical-records app. This repository is the **merged** application: the
-Authentication screens, the Patient Dashboard and the Doctor Dashboard live in one React + Vite + TypeScript project with
+Authentication screens and the Patient, Doctor and Admin Dashboards live in one React + Vite + TypeScript project with
 one router.
 
-> **Status: front-end only.** There is no backend yet. Sign-in uses two hardcoded Patient accounts and
-> two hardcoded Doctor accounts, and registration only validates forms. Supabase is planned (see [Moving to Supabase](#moving-to-supabase)).
+> **Status: front-end only.** There is no backend yet. Sign-in uses the demo accounts below and accounts created on
+> the Sign Up screen, and all data stays in the browser. See [Connecting a backend](#connecting-a-backend).
 
 ## Quick start
 
@@ -50,7 +50,7 @@ Logout (sidebar or Settings) ─► confirm dialog ─► AuthContext.logout() �
   signed in ends that session (`src/services/clinic/accounts.ts`).
 - **Session**: kept in `sessionStorage` (ends with the tab), or `localStorage` when "Remember me" is ticked.
   The stored user is re-built from config on reload, so edited storage cannot change the role.
-  This is a client-side mock: anyone can forge storage in DevTools. Real protection arrives with Supabase.
+  This is a client-side mock: anyone can forge storage in DevTools. Real protection needs a backend.
 - **Patient sign-up**: creates an account that can sign in at once and starts empty. The Admin sees the new patient
   and gets a notification.
 - **Doctor sign-up**: creates an account that is *Pending* and sends the application to the Admin (Doctor Management).
@@ -111,7 +111,7 @@ src/
                        accounts (who may sign in), registration (sign-up), admin (admin actions), adminView (what an admin may see), events
   styles/
     auth/              tokens, base, layout, forms, status
-    patient/           global, interactions, responsive (shared by both dashboards)
+    patient/           global, interactions, responsive (shared by all dashboards)
     doctor/            doctor, responsive (every class starts with `d-` or is under `.doc`)
     admin/             admin (every class starts with `a-` or is under `.adm`)
   types/               auth.ts, clinic.ts (shared data), patient.ts, doctor.ts, admin.ts
@@ -133,22 +133,21 @@ src/
   so new styles should use those variables. The dark theme's own gradients, buttons and pictures are in
   `styles/dark.css` and `assets/dark/`. Printed reports are always light.
 
-## Moving to Supabase
+## Connecting a backend
 
 Everything the UI needs goes through the `AuthService` interface in `src/services/auth/authService.ts`.
 
-1. Add `@supabase/supabase-js` and create `supabaseAuthService.ts` implementing `AuthService`
+1. Create a service that calls the backend and implements `AuthService`
    (`signIn`, `signOut`, `changePassword`, `registerPatient`, `registerDoctor`, `requestPasswordReset`,
    `getDoctorVerificationStatus`, `getCurrentUser`, `getRememberedEmail`).
 2. Change the single export in `src/services/auth/index.ts` to use it.
-3. `getCurrentUser()` is synchronous because the mock reads browser storage. Supabase restores sessions
+3. `getCurrentUser()` is synchronous because the mock reads browser storage. A backend is asked
    asynchronously: make it async and add an `isLoading` flag to `AuthContext` so the guards wait.
-4. Resolve the **role** and doctor **status** (`active` / `pending`) from your profiles table inside `signIn`.
-   Add each finished dashboard to `config/roles.ts` and `ROLE_HOME` in `routes/paths.ts`; the guards then
-   route people to the right place.
+4. Resolve the **role** and doctor **status** (`active` / `pending`) on the server inside `signIn`. The guards
+   then send people to the right dashboard.
 5. Delete `src/config/mockAuth.ts`, `mockAuthService.ts`, `mockCredentials.ts` and `mockSession.ts`.
-6. Replace the bodies of the functions in `src/services/clinic/` with API calls and enforce the same rules on the server
-   (for example with row level security). Accounts are linked to their data by `profileId`.
+6. Replace the bodies of the functions in `src/services/clinic/` with API calls and enforce the same rules on the
+   server. Accounts are linked to their data by `profileId`.
 
 ## Shared clinic data and rules
 

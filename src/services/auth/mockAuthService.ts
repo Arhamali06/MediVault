@@ -217,7 +217,7 @@ export const mockAuthService: AuthService = {
     await wait(MOCK_AUTH_DELAYS_MS.passwordReset);
     return {
       emailSent: false,
-      message: `Password reset by email will be available once backend authentication (Supabase) is integrated. No email was sent to ${email.trim()}.`,
+      message: `Password reset by email will be available once a backend is connected. No email was sent to ${email.trim()}.`,
     };
   },
 

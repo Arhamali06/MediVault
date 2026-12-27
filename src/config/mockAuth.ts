@@ -6,7 +6,7 @@ import { ADMIN_ID } from './roles';
  *
  * MediVault does not have a backend yet, so sign-in is checked against the hardcoded demo
  * accounts below (two Patients, two Doctors, one Admin). This file is the ONLY place the credentials live, and only
- * services/auth/mockAuthService.ts imports it, so removing it is part of the Supabase swap.
+ * services/auth/mockAuthService.ts imports it, so removing it is part of connecting a backend.
  *
  * Never put real credentials here; anything in this file ships to the browser.
  */

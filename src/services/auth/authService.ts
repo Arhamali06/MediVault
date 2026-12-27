@@ -10,13 +10,13 @@ import type {
 
 /**
  * The contract the UI depends on. Components and context never talk to a backend directly, they
- * only use this interface (through AuthContext). To move to Supabase, write a class/object that
- * implements it (supabaseAuthService.ts) and change the one export in services/auth/index.ts.
+ * only use this interface (through AuthContext). To connect a backend, write a class/object that
+ * implements it and change the one export in services/auth/index.ts.
  *
- * Notes for the Supabase implementation:
- *  - `getCurrentUser` is synchronous here because the mock reads browser storage. Supabase restores
- *    sessions asynchronously, so make it a Promise and add an `isLoading` flag to AuthContext.
- *  - `signIn` must resolve the user's role (e.g. from a `profiles` table) and doctor `status`.
+ * Notes for the backend implementation:
+ *  - `getCurrentUser` is synchronous here because the mock reads browser storage. A backend is
+ *    asked asynchronously, so make it a Promise and add an `isLoading` flag to AuthContext.
+ *  - `signIn` must resolve the user's role and doctor `status`.
  *  - Registration should return `accountCreated: true` (or an email-confirmation message).
  */
 export interface AuthService {

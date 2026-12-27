@@ -6,7 +6,7 @@ import { readJson, writeJson } from '../../utils/storage';
  * demo account that changed it. They have their own
  * storage key, so the dashboards (which read the clinic data) never see them. Passwords are stored as
  * a salted PBKDF2 hash. That is still no real protection, because the check runs in the browser.
- * Supabase Auth replaces this file.
+ * The backend replaces this file.
  */
 export const CREDENTIALS_KEY = 'medivault-credentials';
 const ITERATIONS = 210000;

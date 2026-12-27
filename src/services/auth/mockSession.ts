@@ -6,7 +6,7 @@ const REMEMBER_KEY = 'medivault.rememberedEmail';
 
 /**
  * Mock-only session persistence. "Remember me" keeps the session in localStorage; otherwise it ends
- * with the browser tab. Supabase manages its own session storage, so this file goes away with the mock.
+ * with the browser tab. This file goes away with the mock.
  */
 export function saveSession(user: User, remember: boolean): void {
   clearSession();
