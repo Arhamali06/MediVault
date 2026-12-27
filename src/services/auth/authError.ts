@@ -2,6 +2,7 @@ export type AuthErrorCode =
   | 'INVALID_CREDENTIALS'
   | 'EMAIL_TAKEN'
   | 'ACCOUNT_BLOCKED'
+  | 'CHANGES_REQUESTED'
   | 'ROLE_NOT_AVAILABLE'
   | 'UNKNOWN';
 

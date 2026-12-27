@@ -12,6 +12,8 @@ export interface AuthContextValue {
   registerDoctor: AuthService['registerDoctor'];
   requestPasswordReset: AuthService['requestPasswordReset'];
   getDoctorVerificationStatus: AuthService['getDoctorVerificationStatus'];
+  getDoctorCorrection: AuthService['getDoctorCorrection'];
+  submitDoctorCorrection: AuthService['submitDoctorCorrection'];
   getRememberedEmail: AuthService['getRememberedEmail'];
 }
 
@@ -57,6 +59,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       registerDoctor: authService.registerDoctor,
       requestPasswordReset: authService.requestPasswordReset,
       getDoctorVerificationStatus: authService.getDoctorVerificationStatus,
+      getDoctorCorrection: authService.getDoctorCorrection,
+      submitDoctorCorrection: authService.submitDoctorCorrection,
       getRememberedEmail: authService.getRememberedEmail,
     }),
     [user, login, logout],

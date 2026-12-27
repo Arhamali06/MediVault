@@ -11,6 +11,7 @@ import AdminOverviewPage from '../pages/admin/Overview/OverviewPage';
 import AdminPatientsPage from '../pages/admin/Patients/PatientsPage';
 import AdminSettingsPage from '../pages/admin/Settings/SettingsPage';
 import AdminUsersPage from '../pages/admin/Users/UsersPage';
+import DoctorCorrectionPage from '../pages/auth/DoctorCorrectionPage';
 import DoctorPendingPage from '../pages/auth/DoctorPendingPage';
 import DoctorRegistrationPage from '../pages/auth/DoctorRegistrationPage';
 import ForgotPasswordPage from '../pages/auth/ForgotPasswordPage';
@@ -55,6 +56,7 @@ export default function AppRoutes() {
         <Route path={AUTH_ROUTES.signupDoctor} element={<DoctorRegistrationPage />} />
         <Route path={AUTH_ROUTES.forgotPassword} element={<ForgotPasswordPage />} />
         <Route path={AUTH_ROUTES.doctorPending} element={<DoctorPendingPage />} />
+        <Route path={AUTH_ROUTES.doctorCorrection} element={<DoctorCorrectionPage />} />
       </Route>
 
       {/* Patient Dashboard (requires a signed-in patient). */}

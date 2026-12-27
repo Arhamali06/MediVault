@@ -1,12 +1,18 @@
+import { CHECKS, missingDocuments } from '../../config/doctorDocuments';
 import { ADMIN_ID } from '../../config/roles';
 import type {
   Account,
   AccountState,
   AuditKind,
+  CheckId,
+  ClinicDoctor,
   ClinicState,
   DoctorApplication,
+  DocumentKind,
   Verification,
 } from '../../types/clinic';
+import { todayKey } from '../../utils/dates';
+import { getFile } from '../../utils/fileStore';
 import * as rule from '../../utils/validation/rules';
 import { accountOf } from './accounts';
 import { getClinic, updateClinic } from './clinicStore';
@@ -174,15 +180,97 @@ export function startReview(doctorId: string): void {
   );
 }
 
-export const approveDoctor = (doctorId: string): string | null =>
-  decide(
+const changeApplication = (
+  state: ClinicState,
+  id: string,
+  changes: Partial<DoctorApplication>,
+): ClinicState => ({
+  ...state,
+  applications: state.applications.map((item) => (item.id === id ? { ...item, ...changes } : item)),
+});
+
+export const isLicenseExpired = ({ details }: DoctorApplication): boolean =>
+  Boolean(details.licenseExpiry) && details.licenseExpiry < todayKey();
+
+/** Why this doctor cannot be approved yet, or null. */
+export function approvalProblem(
+  { specialty }: Pick<ClinicDoctor, 'specialty'>,
+  application: DoctorApplication,
+): string | null {
+  const missing = missingDocuments(specialty, application);
+  if (missing.length) return `Still missing: ${missing.join(', ')}.`;
+  if (isLicenseExpired(application)) return 'The license has expired. Ask for a renewed one.';
+  return CHECKS.every(({ id }) => application.checks.includes(id))
+    ? null
+    : 'Confirm every point of the checklist first.';
+}
+
+export function setCheck(doctorId: string, check: CheckId, on: boolean): void {
+  updateClinic((state) => {
+    const doctor = state.doctors.find((item) => item.id === doctorId);
+    const application = state.applications.find((item) => item.id === doctorId);
+    if (!application || doctor?.verification !== 'Pending') return state;
+    const others = application.checks.filter((id) => id !== check);
+    return changeApplication(state, doctorId, { checks: on ? [...others, check] : others });
+  });
+}
+
+export function approveDoctor(doctorId: string): string | null {
+  const { doctors, applications } = getClinic();
+  const doctor = doctors.find((item) => item.id === doctorId);
+  const application = applications.find((item) => item.id === doctorId);
+  if (!doctor || !application) return 'This application no longer exists.';
+  const problem = approvalProblem(doctor, application);
+  if (problem) return problem;
+  return decide(
     doctorId,
     'Verified',
-    { stage: 'Under Review', reviewedAt: new Date().toISOString(), reason: '' },
+    {
+      stage: 'Under Review',
+      reviewedAt: new Date().toISOString(),
+      reason: '',
+      requested: [],
+    },
     'doctor-approved',
     'approved',
     'Doctor application approved',
   );
+}
+
+/** Sends the application back to the doctor, who then hands in these documents again. */
+export function requestChanges(
+  doctorId: string,
+  requested: DocumentKind[],
+  text: string,
+): string | null {
+  const reason = text.trim();
+  if (!requested.length) return 'Choose at least one document.';
+  if (!reason) return 'Tell the doctor what has to change.';
+  if (reason.length > MAX_REJECTION_REASON) {
+    return `Keep the message under ${MAX_REJECTION_REASON} characters.`;
+  }
+  const doctor = getClinic().doctors.find((item) => item.id === doctorId);
+  if (!doctor) return 'This application no longer exists.';
+  if (doctor.verification !== 'Pending') {
+    return `This application is ${doctor.verification.toLowerCase()} and cannot be changed this way.`;
+  }
+  updateClinic((state) =>
+    withAudit(
+      changeApplication(state, doctorId, { stage: 'Changes Requested', requested, reason }),
+      'changes-requested',
+      `${doctor.name} was asked to send documents again.`,
+      ADMIN_ID,
+      doctorId,
+    ),
+  );
+  return null;
+}
+
+/** The file of an application document, for the Admin only. */
+export const loadApplicationFile = async (fileId: string): Promise<File | null> =>
+  getClinic().applications.some(({ documents }) => documents.some((item) => item.fileId === fileId))
+    ? getFile(fileId)
+    : null;
 
 export function rejectDoctor(doctorId: string, text: string): string | null {
   const reason = text.trim();
@@ -193,7 +281,7 @@ export function rejectDoctor(doctorId: string, text: string): string | null {
   return decide(
     doctorId,
     'Rejected',
-    { stage: 'Under Review', reviewedAt: new Date().toISOString(), reason },
+    { stage: 'Under Review', reviewedAt: new Date().toISOString(), reason, requested: [] },
     'doctor-rejected',
     'rejected',
     'Doctor application rejected',

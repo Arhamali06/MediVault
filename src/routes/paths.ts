@@ -8,6 +8,7 @@ export const AUTH_ROUTES = {
   signupDoctor: '/signup/doctor',
   forgotPassword: '/forgot-password',
   doctorPending: '/doctor/pending',
+  doctorCorrection: '/doctor/documents',
 } as const;
 
 /**
@@ -26,7 +27,7 @@ export const PATIENT_ROUTES = {
   settings: `${PATIENT_BASE}/settings`,
 } as const;
 
-/** Doctor Dashboard. (`/doctor/pending` is a public sign-up screen, see AUTH_ROUTES.) */
+/** Doctor Dashboard. (`/doctor/pending` and `/doctor/documents` are public screens, see AUTH_ROUTES.) */
 export const DOCTOR_BASE = '/doctor';
 export const DOCTOR_ROUTES = {
   home: DOCTOR_BASE,

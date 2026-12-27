@@ -23,6 +23,18 @@ export const AUDIT_KINDS: Record<
   'doctor-approved': { title: 'Doctor Approved', category: VERIFICATION, icon: 'okc', tone: 'g' },
   'doctor-rejected': { title: 'Doctor Rejected', category: VERIFICATION, icon: 'ban', tone: 'r' },
   'review-reopened': { title: 'Review Reopened', category: VERIFICATION, icon: 'hist', tone: 'o' },
+  'changes-requested': {
+    title: 'Changes Requested',
+    category: VERIFICATION,
+    icon: 'pen',
+    tone: 'o',
+  },
+  'documents-updated': {
+    title: 'Documents Updated',
+    category: VERIFICATION,
+    icon: 'file',
+    tone: 'b',
+  },
   'account-suspended': { title: 'Account Suspended', category: ACCOUNT, icon: 'ban', tone: 'r' },
   'account-reactivated': {
     title: 'Account Reactivated',

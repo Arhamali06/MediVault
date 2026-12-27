@@ -57,6 +57,7 @@ export const RoleTag = ({ role }: { role: AdminUser['role'] }) => (
 const APPLICATION_TONES: Record<ApplicationStatus, string> = {
   New: 'info dot',
   'Under Review': 'wa dot',
+  'Changes Requested': 'a-violet',
   Approved: 'ok',
   Rejected: 'er',
 };

@@ -93,7 +93,6 @@ const EDITABLE: readonly (keyof DoctorDetails)[] = [
   'experience',
   'about',
   'hospital',
-  'licenseNumber',
   'phone',
   'email',
   'address',

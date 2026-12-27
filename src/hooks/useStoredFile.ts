@@ -10,7 +10,7 @@ type StoredFile =
  * `load`, which checks the permission first.
  */
 export function useStoredFile(
-  record: MedicalRecord | undefined,
+  record: Pick<MedicalRecord, 'id' | 'uploaded'> | undefined,
   load: (id: string) => Promise<File | null> = getFile,
 ): StoredFile {
   const id = record?.uploaded ? record.id : null;

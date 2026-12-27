@@ -1,5 +1,13 @@
 import { newDoctor } from '../../data/clinicSeed';
-import type { ClinicPatient, ClinicState } from '../../types/clinic';
+import { DOCUMENTS } from '../../config/doctorDocuments';
+import type {
+  ApplicantDetails,
+  ClinicPatient,
+  ClinicState,
+  DoctorApplication,
+  DoctorDocument,
+} from '../../types/clinic';
+import { deleteFile } from '../../utils/fileStore';
 import { createId } from '../../utils/id';
 import { getClinic, isClinicSaved, updateClinic } from './clinicStore';
 import { withAdminNotice, withAudit } from './events';
@@ -24,6 +32,12 @@ export interface NewDoctor {
   qualifications: string;
   experience: number;
   hospital: string;
+  /** Where the doctor works. Patients can see it. */
+  city: string;
+  photo: string;
+  /** Only for the Admin. */
+  details: ApplicantDetails;
+  documents: DoctorDocument[];
 }
 
 /** The sign-up form asks for the field; everywhere else a doctor is shown by title. */
@@ -46,6 +60,21 @@ export const isEmailInUse = (email: string): boolean => {
   const wanted = email.trim().toLowerCase();
   return [...patients, ...doctors].some((person) => person.email.trim().toLowerCase() === wanted);
 };
+
+const compact = (value: string): string => value.replace(/[^a-z0-9]/gi, '').toLowerCase();
+
+/** True when another doctor already registered with this CNIC number. */
+export const isCnicInUse = (cnic: string, exceptId = ''): boolean =>
+  getClinic().applications.some(
+    (item) =>
+      item.id !== exceptId && item.details.cnic && compact(item.details.cnic) === compact(cnic),
+  );
+
+/** True when another doctor already registered with this PMDC number. */
+export const isLicenseInUse = (license: string, exceptId = ''): boolean =>
+  getClinic().doctors.some(
+    (item) => item.id !== exceptId && compact(item.licenseNumber) === compact(license),
+  );
 
 /** Saves a new person together with an active account, or changes nothing. */
 function register(
@@ -92,7 +121,7 @@ export function registerPatient(details: NewPatient): string | null {
 /** The doctor starts as Pending: hidden from patients and unable to sign in until an Admin decides. */
 export function registerDoctor(details: NewDoctor): string | null {
   const id = createId('doc');
-  const { specialization, hospital, ...rest } = details;
+  const { specialization, hospital, city, details: applicant, documents, ...rest } = details;
   const name = /^dr\b/i.test(rest.name) ? rest.name : `Dr. ${rest.name}`;
   return register(id, (state, now) =>
     withAdminNotice(
@@ -107,11 +136,23 @@ export function registerDoctor(details: NewDoctor): string | null {
               displayName: name,
               specialty: SPECIALTY_OF[specialization] ?? specialization,
               hospital: hospital || 'Not provided',
+              address: `${city}, Pakistan`,
             }),
           ],
           applications: [
             ...state.applications,
-            { id, submittedAt: now, stage: 'New', reviewedAt: '', reason: '', documents: [] },
+            {
+              id,
+              submittedAt: now,
+              stage: 'New',
+              reviewedAt: '',
+              reason: '',
+              updatedAt: '',
+              details: applicant,
+              documents,
+              requested: [],
+              checks: [],
+            },
           ],
         },
         'doctor-registered',
@@ -124,4 +165,77 @@ export function registerDoctor(details: NewDoctor): string | null {
       id,
     ),
   );
+}
+
+/* ---- Corrections the Admin asked for ---- */
+
+/** The open request for this doctor, or null when there is nothing to change. */
+export function openCorrection(doctorId: string): DoctorApplication | null {
+  const { applications, doctors } = getClinic();
+  const application = applications.find((item) => item.id === doctorId);
+  const isPending = doctors.find((item) => item.id === doctorId)?.verification === 'Pending';
+  return isPending && application?.stage === 'Changes Requested' ? application : null;
+}
+
+export interface Correction {
+  documents: DoctorDocument[];
+  cnic: string;
+  licenseNumber: string;
+  licenseExpiry: string;
+}
+
+/** Replaces the requested documents. The Admin has to check everything again. */
+export function correctApplication(doctorId: string, changes: Correction): string | null {
+  const application = openCorrection(doctorId);
+  if (!application) return 'This request is no longer open. Sign in again to see your application.';
+  const sent = new Set(changes.documents.map(({ kind }) => kind));
+  if (application.requested.some((kind) => !sent.has(kind))) {
+    return 'Add every document the administrator asked for.';
+  }
+  const before = getClinic();
+  const now = new Date().toISOString();
+  updateClinic((state) => {
+    const name = state.doctors.find((item) => item.id === doctorId)?.name ?? '';
+    const next: ClinicState = {
+      ...state,
+      doctors: state.doctors.map((item) =>
+        item.id === doctorId ? { ...item, licenseNumber: changes.licenseNumber } : item,
+      ),
+      applications: state.applications.map((item) =>
+        item.id === doctorId
+          ? {
+              ...item,
+              stage: 'Under Review',
+              reason: '',
+              updatedAt: now,
+              details: {
+                ...item.details,
+                cnic: changes.cnic,
+                licenseExpiry: changes.licenseExpiry,
+              },
+              documents: DOCUMENTS.flatMap(({ kind }) =>
+                (sent.has(kind) ? changes : item).documents.filter((doc) => doc.kind === kind),
+              ),
+              requested: [],
+              checks: [],
+            }
+          : item,
+      ),
+    };
+    return withAdminNotice(
+      withAudit(next, 'documents-updated', `${name} sent the requested documents.`, doctorId),
+      'verification',
+      'Doctor sent new documents',
+      `${name} sent the documents you asked for.`,
+      doctorId,
+    );
+  });
+  if (!isClinicSaved()) {
+    updateClinic(() => before);
+    return 'Your documents could not be saved in this browser. Free up storage and try again.';
+  }
+  application.documents
+    .filter(({ kind, fileId }) => fileId && sent.has(kind))
+    .forEach(({ fileId }) => void deleteFile(fileId));
+  return null;
 }

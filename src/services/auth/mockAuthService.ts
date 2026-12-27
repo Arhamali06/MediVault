@@ -1,6 +1,16 @@
 import { MOCK_ACCOUNTS, MOCK_AUTH_DELAYS_MS } from '../../config/mockAuth';
-import type { DoctorApprovalStatus, RegistrationResult, User } from '../../types/auth';
-import { noteBlockedSignIn, noteSignIn, signInProblem } from '../clinic/accounts';
+import { DOCUMENTS } from '../../config/doctorDocuments';
+import type {
+  DoctorApprovalStatus,
+  DocumentValues,
+  RegistrationResult,
+  User,
+} from '../../types/auth';
+import type { DoctorDocument } from '../../types/clinic';
+import { deleteFile, saveFile } from '../../utils/fileStore';
+import { createId } from '../../utils/id';
+import { resizePhoto } from '../../utils/resizePhoto';
+import { accountOf, noteBlockedSignIn, noteSignIn, signInProblem } from '../clinic/accounts';
 import { getClinic, updateClinic } from '../clinic/clinicStore';
 import * as registration from '../clinic/registration';
 import { AuthError } from './authError';
@@ -81,6 +91,41 @@ function assertEmailFree(email: string): void {
   }
 }
 
+/** One CNIC and one PMDC number belong to one doctor. */
+function assertDoctorIsNew(cnic: string, license: string, exceptId = ''): void {
+  const fields: Record<string, string> = {};
+  if (registration.isCnicInUse(cnic, exceptId)) {
+    fields.cnic = 'A doctor with this CNIC is already registered';
+  }
+  if (registration.isLicenseInUse(license, exceptId)) {
+    fields.licenseNumber = 'A doctor with this PMDC number is already registered';
+  }
+  const [message] = Object.values(fields);
+  if (message) throw new AuthError('UNKNOWN', message, fields);
+}
+
+const dropFiles = (documents: DoctorDocument[]) =>
+  Promise.all(documents.map(({ fileId }) => deleteFile(fileId)));
+
+/** Keeps the chosen files. All of them are stored, or none. */
+async function storeDocuments(values: DocumentValues): Promise<DoctorDocument[]> {
+  const chosen = DOCUMENTS.flatMap(({ kind, field }) => {
+    const file = values[field];
+    return file ? [{ file, kind, fileName: file.name, fileId: createId('file') }] : [];
+  });
+  const stored = await Promise.all(chosen.map(({ fileId, file }) => saveFile(fileId, file)));
+  const documents = chosen.map(({ kind, fileName, fileId }) => ({ kind, fileName, fileId }));
+  if (stored.every(Boolean)) return documents;
+  await dropFiles(documents);
+  throw new AuthError(
+    'UNKNOWN',
+    'Your documents could not be saved in this browser. Free up storage and try again.',
+  );
+}
+
+/** The doctor who entered the right password and has to send documents. Forgotten on a reload. */
+let correctingId = '';
+
 /** Checks the email, stores the person and then the sign-in details. */
 async function createAccount(
   values: { email: string; password: string },
@@ -135,9 +180,15 @@ export const mockAuthService: AuthService = {
     if (!user) {
       throw new AuthError('INVALID_CREDENTIALS', 'Incorrect email or password. Please try again.');
     }
+    correctingId = '';
     const problem = signInProblem(getClinic(), user);
     if (problem) {
       noteBlockedSignIn(user.profileId);
+      const suspended = accountOf(getClinic(), user.profileId)?.status !== 'Active';
+      if (user.role === 'doctor' && !suspended && registration.openCorrection(user.profileId)) {
+        correctingId = user.profileId;
+        throw new AuthError('CHANGES_REQUESTED', problem);
+      }
       throw new AuthError('ACCOUNT_BLOCKED', problem);
     }
     noteSignIn(user.profileId);
@@ -195,22 +246,53 @@ export const mockAuthService: AuthService = {
   },
 
   async registerDoctor(values) {
-    return createAccount(
-      values,
-      'doctor',
-      (email) =>
-        registration.registerDoctor({
-          name: values.fullName.trim(),
-          email,
-          phone: values.phone.trim(),
-          specialization: values.specialization,
-          licenseNumber: values.licenseNumber.trim(),
-          qualifications: values.qualifications.trim(),
-          experience: Number(values.experience),
-          hospital: values.hospital.trim(),
-        }),
-      'Your application was sent to the administrator. You can sign in once it is approved.',
-    );
+    const { cnic, dateOfBirth, gender, graduationYear, licenseExpiry } = values;
+    const licenseNumber = values.licenseNumber.trim();
+    assertDoctorIsNew(cnic, licenseNumber);
+    assertEmailFree(values.email);
+    const photo = values.photo
+      ? await resizePhoto(values.photo).catch(() => {
+          throw new AuthError('UNKNOWN', 'The photo could not be read.', {
+            photo: 'This photo cannot be read. Choose another one',
+          });
+        })
+      : '';
+    const documents = await storeDocuments(values);
+    const register = (email: string) => {
+      assertDoctorIsNew(cnic, licenseNumber); // another tab may have used them in the meantime
+      return registration.registerDoctor({
+        name: values.fullName.trim(),
+        email,
+        phone: values.phone.trim(),
+        specialization: values.specialization,
+        licenseNumber,
+        qualifications: values.qualifications.trim(),
+        experience: Number(values.experience),
+        hospital: values.hospital.trim(),
+        city: values.city.trim(),
+        photo,
+        details: {
+          cnic,
+          dateOfBirth,
+          gender,
+          graduationYear,
+          licenseExpiry,
+          college: values.college.trim(),
+        },
+        documents,
+      });
+    };
+    try {
+      return await createAccount(
+        values,
+        'doctor',
+        register,
+        'Your application and documents were sent to the administrator. You can sign in once it is approved.',
+      );
+    } catch (error) {
+      await dropFiles(documents);
+      throw error;
+    }
   },
 
   async requestPasswordReset(email) {
@@ -229,7 +311,41 @@ export const mockAuthService: AuthService = {
     const doctor = getClinic().doctors.find((item) => item.id === user?.profileId);
     if (!doctor) return 'unknown';
     if (doctor.verification === 'Rejected') return 'rejected';
+    if (registration.openCorrection(doctor.id)) return 'changes';
     return doctor.verification === 'Verified' ? 'active' : 'pending';
+  },
+
+  getDoctorCorrection() {
+    const application = correctingId ? registration.openCorrection(correctingId) : null;
+    const doctor = getClinic().doctors.find((item) => item.id === correctingId);
+    if (!application || !doctor) return null;
+    return {
+      message: application.reason,
+      documents: application.requested,
+      cnic: application.details.cnic,
+      licenseNumber: doctor.licenseNumber,
+      licenseExpiry: application.details.licenseExpiry,
+    };
+  },
+
+  async submitDoctorCorrection(values) {
+    await wait(MOCK_AUTH_DELAYS_MS.register);
+    const { cnic, licenseExpiry } = values;
+    const licenseNumber = values.licenseNumber.trim();
+    const id = correctingId;
+    assertDoctorIsNew(cnic, licenseNumber, id);
+    const documents = await storeDocuments(values);
+    const problem = registration.correctApplication(id, {
+      documents,
+      cnic,
+      licenseNumber,
+      licenseExpiry,
+    });
+    if (problem) {
+      await dropFiles(documents);
+      throw new AuthError('UNKNOWN', problem);
+    }
+    correctingId = '';
   },
 
   getRememberedEmail,

@@ -1,3 +1,6 @@
+import { DOCUMENT_TYPES, MAX_DOCUMENT_SIZE } from '../../config/doctorDocuments';
+import { toDateKey, todayKey } from '../dates';
+
 /** Single-field rules. Each returns an error message, or `undefined` when valid. */
 export type Rule = string | undefined;
 
@@ -50,6 +53,54 @@ export function licenseNumber(value: string): Rule {
   const v = value.trim();
   if (!v) return 'License number is required';
   return /^[A-Za-z0-9][A-Za-z0-9\s/-]{3,29}$/.test(v) ? undefined : 'Enter a valid license number (4–30 characters)';
+}
+
+/** Writes the dashes of a CNIC while it is typed: 34201-1234567-1. */
+export function formatCnic(value: string): string {
+  const digits = value.replace(/\D/g, '').slice(0, 13);
+  return [digits.slice(0, 5), digits.slice(5, 12), digits.slice(12)].filter(Boolean).join('-');
+}
+
+export function cnic(value: string): Rule {
+  if (!value.trim()) return 'CNIC number is required';
+  return /^[1-9]\d{4}-\d{7}-\d$/.test(value) ? undefined : 'Enter all 13 digits, such as 34201-1234567-1';
+}
+
+/** Nobody finishes a medical degree earlier. */
+const MIN_DOCTOR_AGE = 22;
+
+export function doctorDateOfBirth(value: string): Rule {
+  const problem = dateOfBirth(value);
+  if (problem) return problem;
+  const latest = new Date();
+  latest.setFullYear(latest.getFullYear() - MIN_DOCTOR_AGE);
+  return value > toDateKey(latest) ? `Doctors must be at least ${MIN_DOCTOR_AGE} years old` : undefined;
+}
+
+export function graduationYear(value: string, born: string): Rule {
+  const v = value.trim();
+  if (!v) return 'Graduation year is required';
+  const year = Number(v);
+  if (!/^\d{4}$/.test(v) || year < 1950 || year > new Date().getFullYear()) return 'Enter a valid year, such as 2018';
+  return born && year - Number(born.slice(0, 4)) < 20 ? 'This year does not fit your date of birth' : undefined;
+}
+
+export function licenseExpiry(value: string): Rule {
+  if (!value) return 'License expiry date is required';
+  return value < todayKey() ? 'This license has expired. Renew it first' : undefined;
+}
+
+export function documentFile(file: File | null, isRequired: boolean, label: string): Rule {
+  if (!file) return isRequired ? `${label} is required` : undefined;
+  if (!DOCUMENT_TYPES.includes(file.type)) return 'Use a PDF, JPG or PNG file';
+  if (!file.size) return 'This file is empty';
+  return file.size > MAX_DOCUMENT_SIZE ? 'The file is larger than 5 MB' : undefined;
+}
+
+export function photoFile(file: File | null): Rule {
+  if (!file) return undefined;
+  if (!['image/jpeg', 'image/png'].includes(file.type)) return 'Use a JPG or PNG photo';
+  return file.size > MAX_DOCUMENT_SIZE ? 'The photo is larger than 5 MB' : undefined;
 }
 
 export function experience(value: string): Rule {

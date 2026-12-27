@@ -3,7 +3,7 @@ import { showMoment } from '../../../utils/dates';
 import { formatDay } from '../../../utils/schedule';
 import { Modal } from '../../patient/ui/Modal';
 import { Facts, VisitTag } from '../ui/Bits';
-import { DocumentModal, RejectModal, ReviewModal } from './ReviewModals';
+import { ChangesModal, DocumentModal, RejectModal, ReviewModal } from './ReviewModals';
 import { AdminProfileModal, EditUserModal, UserActivityModal, UserModal } from './UserModals';
 
 export function AdminModalHost() {
@@ -20,6 +20,8 @@ export function AdminModalHost() {
       return <ReviewModal id={modal.id} />;
     case 'reject':
       return <RejectModal id={modal.id} />;
+    case 'changes':
+      return <ChangesModal id={modal.id} />;
     case 'document':
       return <DocumentModal id={modal.id} index={modal.index} />;
     case 'visit':

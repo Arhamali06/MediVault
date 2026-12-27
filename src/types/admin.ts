@@ -29,7 +29,8 @@ export interface AdminPatient extends Person {
   photo?: PatientPhoto;
 }
 
-export type ApplicationStatus = 'New' | 'Under Review' | 'Approved' | 'Rejected';
+export type ApplicationStatus =
+  'New' | 'Under Review' | 'Changes Requested' | 'Approved' | 'Rejected';
 
 export interface AdminDoctor extends Person {
   role: 'Doctor';

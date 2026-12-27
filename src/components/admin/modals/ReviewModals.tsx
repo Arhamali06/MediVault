@@ -1,21 +1,26 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { CHECKS, DOCUMENTS, missingDocuments } from '../../../config/doctorDocuments';
 import { useAdmin } from '../../../context/AdminStore';
 import {
   MAX_REJECTION_REASON,
+  approvalProblem,
   approveDoctor,
+  isLicenseExpired,
+  loadApplicationFile,
   rejectDoctor,
   reopenApplication,
+  requestChanges,
+  setCheck,
   startReview,
 } from '../../../services/clinic/admin';
+import { useStoredFile } from '../../../hooks/useStoredFile';
 import { applicationStatusOf } from '../../../services/clinic/adminView';
 import type { AdminDoctor } from '../../../types/admin';
 import type { DocumentKind } from '../../../types/clinic';
-import { showMoment } from '../../../utils/dates';
+import { showDay, showMoment } from '../../../utils/dates';
 import { Icon } from '../../patient/icons/Icon';
 import { Modal } from '../../patient/ui/Modal';
 import { AccountTag, ApplicationTag, Facts, UserAvatar } from '../ui/Bits';
-
-const REQUIRED: DocumentKind[] = ['Medical license', 'Degree certificate', 'Identity card'];
 
 const useApplicant = (id: string): AdminDoctor | undefined =>
   useAdmin().doctors.find((doctor) => doctor.id === id);
@@ -27,17 +32,15 @@ export function ReviewModal({ id }: { id: string }) {
   useEffect(() => startReview(id), [id]);
   if (!doctor) return null;
   const { application, verification } = doctor;
-  const missing = REQUIRED.filter(
-    (kind) => !application.documents.some((item) => item.kind === kind),
-  );
+  const { details } = application;
+  const missing = missingDocuments(doctor.specialty, application);
+  const problem = approvalProblem(doctor, application);
 
   const approve = () =>
     openModal({
       kind: 'confirm',
       title: `Approve ${doctor.name}?`,
-      message: `${
-        missing.length ? `Not handed in: ${missing.join(', ').toLowerCase()}. ` : ''
-      }The doctor becomes verified, and patients can find and book them.`,
+      message: 'The doctor becomes verified, and patients can find and book them.',
       confirmLabel: 'Approve',
       onConfirm: () => notify(approveDoctor(id) ?? `${doctor.name} is now verified.`),
     });
@@ -57,14 +60,27 @@ export function ReviewModal({ id }: { id: string }) {
       </div>
       <Facts
         facts={[
+          ['CNIC number', details.cnic],
+          ['Date of birth', details.dateOfBirth && showDay(details.dateOfBirth)],
+          ['Gender', details.gender],
+          ['Phone', doctor.phone],
+          ['Address', doctor.address],
+          ['PMDC number', doctor.licenseNumber],
+          [
+            'License expiry',
+            details.licenseExpiry &&
+              `${showDay(details.licenseExpiry)}${isLicenseExpired(application) ? ' (expired)' : ''}`,
+          ],
           ['Specialization', doctor.specialty],
           ['Qualifications', doctor.qualifications],
+          ['Medical college', details.college && `${details.college}, ${details.graduationYear}`],
           ['Experience', `${doctor.experience} years`],
-          ['License number', doctor.licenseNumber],
           ['Hospital', doctor.hospital],
-          ['Phone', doctor.phone],
-          ['About', doctor.about],
+          ...(doctor.about ? ([['About', doctor.about]] as [string, string][]) : []),
           ['Submitted', showMoment(application.submittedAt)],
+          ...(application.updatedAt
+            ? ([['New documents', showMoment(application.updatedAt)]] as [string, string][])
+            : []),
           ...(application.reviewedAt
             ? ([['Reviewed', showMoment(application.reviewedAt)]] as [string, string][])
             : []),
@@ -73,6 +89,12 @@ export function ReviewModal({ id }: { id: string }) {
             : []),
         ]}
       />
+      {verification === 'Pending' && application.stage === 'Changes Requested' && (
+        <p className="d-note a-gap">
+          Waiting for the doctor to send: {application.requested.join(', ')}. Your message: “
+          {application.reason}”
+        </p>
+      )}
       <h3 className="a-sub">Submitted documents</h3>
       <ul className="a-docs">
         {application.documents.map((item, index) => (
@@ -102,6 +124,29 @@ export function ReviewModal({ id }: { id: string }) {
           </li>
         ))}
       </ul>
+      {verification === 'Pending' && (
+        <>
+          <fieldset className="a-checks">
+            <legend>Checklist</legend>
+            {CHECKS.map((check) => (
+              <label key={check.id}>
+                <input
+                  type="checkbox"
+                  checked={application.checks.includes(check.id)}
+                  onChange={(event) => setCheck(id, check.id, event.target.checked)}
+                />
+                {check.text}
+              </label>
+            ))}
+          </fieldset>
+          <p className="a-hint" id="approve-hint">
+            {problem ?? 'Everything is confirmed. You can approve this doctor.'}{' '}
+            <a href="https://pmdc.pk" target="_blank" rel="noreferrer">
+              Open the PMDC website
+            </a>
+          </p>
+        </>
+      )}
       <div className="m-actions d-wrap">
         {verification === 'Pending' && (
           <>
@@ -112,7 +157,20 @@ export function ReviewModal({ id }: { id: string }) {
             >
               Reject
             </button>
-            <button type="button" className="m-btn primary" onClick={approve}>
+            <button
+              type="button"
+              className="m-btn"
+              onClick={() => openModal({ kind: 'changes', id })}
+            >
+              Ask for changes
+            </button>
+            <button
+              type="button"
+              className="m-btn primary"
+              disabled={problem !== null}
+              aria-describedby="approve-hint"
+              onClick={approve}
+            >
               Approve
             </button>
           </>
@@ -199,42 +257,167 @@ export function RejectModal({ id }: { id: string }) {
   );
 }
 
-/** The sample applications have no files, so this shows what the document says. */
+/** Sends the application back: the doctor signs in and hands in the chosen documents again. */
+export function ChangesModal({ id }: { id: string }) {
+  const { openModal, closeModal, notify } = useAdmin();
+  const doctor = useApplicant(id);
+  const [kinds, setKinds] = useState<DocumentKind[]>(() =>
+    doctor
+      ? [
+          ...new Set([
+            ...doctor.application.requested,
+            ...missingDocuments(doctor.specialty, doctor.application),
+          ]),
+        ]
+      : [],
+  );
+  const [message, setMessage] = useState(
+    doctor?.application.stage === 'Changes Requested' ? doctor.application.reason : '',
+  );
+  const [error, setError] = useState('');
+  if (!doctor) return null;
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    const problem = requestChanges(id, kinds, message);
+    if (problem) {
+      setError(problem);
+      return;
+    }
+    closeModal();
+    notify(`${doctor.name} will see your request when signing in.`);
+  };
+  return (
+    <Modal title="Ask for changes" onClose={closeModal}>
+      <form onSubmit={submit} noValidate>
+        <p className="m-text">
+          {doctor.name} sees your message when signing in and can send these documents again. With
+          the CNIC front or the license, the numbers can be corrected too.
+        </p>
+        <fieldset className="a-checks">
+          <legend>What should be sent again?</legend>
+          {DOCUMENTS.map(({ kind }) => (
+            <label key={kind}>
+              <input
+                type="checkbox"
+                checked={kinds.includes(kind)}
+                onChange={(event) => {
+                  const others = kinds.filter((item) => item !== kind);
+                  setKinds(event.target.checked ? [...others, kind] : others);
+                  setError('');
+                }}
+              />
+              {kind}
+            </label>
+          ))}
+        </fieldset>
+        <label className="m-field">
+          Message to the doctor
+          <textarea
+            rows={3}
+            maxLength={MAX_REJECTION_REASON}
+            aria-invalid={Boolean(error)}
+            placeholder="For example: the photo of your license is blurry."
+            value={message}
+            onChange={(event) => {
+              setMessage(event.target.value);
+              setError('');
+            }}
+          />
+        </label>
+        {error && (
+          <p className="form-error" role="alert">
+            {error}
+          </p>
+        )}
+        <div className="m-actions">
+          <button type="button" className="m-btn" onClick={() => openModal({ kind: 'review', id })}>
+            Back
+          </button>
+          <button type="submit" className="m-btn primary">
+            Send request
+          </button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+/** What the doctor typed in, to compare with the document. */
+function typedDetails(doctor: AdminDoctor, kind: DocumentKind): [string, string][] {
+  const { details } = doctor.application;
+  switch (kind) {
+    case 'CNIC front':
+    case 'CNIC back':
+      return [
+        ['CNIC number', details.cnic],
+        ['Date of birth', details.dateOfBirth && showDay(details.dateOfBirth)],
+      ];
+    case 'Medical license':
+      return [
+        ['PMDC number', doctor.licenseNumber],
+        ['Valid until', details.licenseExpiry && showDay(details.licenseExpiry)],
+      ];
+    case 'Degree certificate':
+      return [
+        ['Medical college', details.college],
+        ['Graduated', details.graduationYear],
+      ];
+    case 'Specialization certificate':
+      return [
+        ['Specialization', doctor.specialty],
+        ['Qualifications', doctor.qualifications],
+      ];
+    case 'Experience letter':
+      return [
+        ['Hospital', doctor.hospital],
+        ['Experience', `${doctor.experience} years`],
+      ];
+  }
+}
+
+/** The document next to the typed details. Sample applications have no file, so a card stands in. */
 export function DocumentModal({ id, index }: { id: string; index: number }) {
   const { openModal, closeModal } = useAdmin();
   const doctor = useApplicant(id);
   const item = doctor?.application.documents[index];
+  const { status, url } = useStoredFile(
+    item && { id: item.fileId, uploaded: item.fileId !== '' },
+    loadApplicationFile,
+  );
   if (!doctor || !item) return null;
-  const lines: [string, string][] =
-    item.kind === 'Medical license'
-      ? [
-          ['License number', doctor.licenseNumber],
-          ['Specialization', doctor.specialty],
-        ]
-      : item.kind === 'Degree certificate'
-        ? [['Qualifications', doctor.qualifications]]
-        : [
-            ['Phone', doctor.phone],
-            ['Address', doctor.address],
-          ];
+  const facts: [string, string][] = [['Name', doctor.name], ...typedDetails(doctor, item.kind)];
+  const isPdf = /\.pdf$/i.test(item.fileName);
   return (
     <Modal title={item.kind} onClose={closeModal}>
-      <div className="a-paper">
-        <Icon name={item.kind === 'Identity card' ? 'person' : 'seal'} />
-        <h3>{item.kind}</h3>
-        <b>{doctor.name}</b>
-        {lines.map(([label, value]) => (
-          <p key={label}>
-            <small>{label}</small> {value}
+      <p className="m-text">Compare the document with what the doctor typed in:</p>
+      <Facts facts={facts} />
+      <div className="a-gap">
+        {!item.fileId ? (
+          <div className="a-paper">
+            <Icon name={item.kind.startsWith('CNIC') ? 'person' : 'seal'} />
+            <h3>{item.kind}</h3>
+            <b>{doctor.name}</b>
+            <small>{item.fileName}</small>
+            <s aria-hidden="true">SAMPLE</s>
+          </div>
+        ) : url && isPdf ? (
+          <iframe className="record-preview" title={item.kind} src={url} />
+        ) : url ? (
+          <img className="record-image-preview" src={url} alt={item.kind} />
+        ) : (
+          <p className="preview-unavailable">
+            {status === 'loading'
+              ? 'Loading the document...'
+              : 'This file is not stored in this browser. Ask the doctor to send it again.'}
           </p>
-        ))}
-        <s aria-hidden="true">SAMPLE</s>
+        )}
       </div>
-      <p className="d-note a-gap">
-        Sample document ({item.fileName}). Real files can be opened here once documents are stored
-        on a server.
-      </p>
-      <div className="m-actions">
+      <div className="m-actions d-wrap">
+        {url && (
+          <a className="m-btn" href={url} target="_blank" rel="noreferrer">
+            Open full size
+          </a>
+        )}
         <button
           type="button"
           className="m-btn primary"

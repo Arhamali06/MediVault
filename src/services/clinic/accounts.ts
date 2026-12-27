@@ -29,6 +29,10 @@ export function signInProblem(
       const { reason } = state.applications.find((item) => item.id === profileId) ?? {};
       return `Your application as a doctor was rejected.${reason ? ` Reason: ${reason}` : ''}`;
     }
+    if (state.applications.find((item) => item.id === profileId)?.stage === 'Changes Requested') {
+      if (doctor?.verification === 'Pending')
+        return 'The administrator needs new documents from you.';
+    }
     if (doctor?.verification !== 'Verified') {
       return 'Your account is waiting for verification by an administrator.';
     }

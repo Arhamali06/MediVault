@@ -13,6 +13,7 @@ import { icons, illustrations } from '../../assets/auth';
 import { useAuth } from '../../hooks/useAuth';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { useForm } from '../../hooks/useForm';
+import { AuthError } from '../../services/auth/authError';
 import { AUTH_ROUTES, pathAfterLogin, type LoginRedirectState } from '../../routes/paths';
 import type { LoginValues } from '../../types/auth';
 import { validateLogin } from '../../utils/validation/authValidation';
@@ -35,8 +36,13 @@ export default function LoginPage() {
     initialValues: { email: remembered, password: '', rememberMe: Boolean(remembered) },
     validate: validateLogin,
     onSubmit: async (values) => {
-      const user = await login(values);
-      navigate(pathAfterLogin(user.role, state) ?? AUTH_ROUTES.login, { replace: true });
+      try {
+        const user = await login(values);
+        navigate(pathAfterLogin(user.role, state) ?? AUTH_ROUTES.login, { replace: true });
+      } catch (error) {
+        if (!(error instanceof AuthError) || error.code !== 'CHANGES_REQUESTED') throw error;
+        navigate(AUTH_ROUTES.doctorCorrection);
+      }
     },
   });
 

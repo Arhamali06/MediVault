@@ -1,3 +1,6 @@
+import type { DocumentField } from '../config/doctorDocuments';
+import type { DocumentKind } from './clinic';
+
 /** Every role has its own dashboard (see config/roles.ts). */
 export type Role = 'patient' | 'doctor' | 'admin';
 /** Roles a person can pick on the sign-up screen. Admins are never self-registered. */
@@ -6,7 +9,7 @@ export type SignupRole = Extract<Role, 'patient' | 'doctor'>;
 export type AccountStatus = 'active' | 'pending';
 
 /** What a doctor can find out about their application. `unknown` = no application for this email. */
-export type DoctorApprovalStatus = AccountStatus | 'rejected' | 'unknown';
+export type DoctorApprovalStatus = AccountStatus | 'changes' | 'rejected' | 'unknown';
 
 export interface User {
   id: string;
@@ -27,10 +30,25 @@ export interface PatientValues {
   bloodGroup: string; address: string; password: string; confirmPassword: string; acceptTerms: boolean;
 }
 
-export interface DoctorValues {
-  fullName: string; email: string; phone: string; specialization: string; licenseNumber: string;
-  qualifications: string; experience: string; hospital: string; password: string; confirmPassword: string;
-  acceptTerms: boolean;
+/** The chosen files of a doctor; null = not chosen. */
+export type DocumentValues = Record<DocumentField, File | null>;
+
+export interface DoctorValues extends DocumentValues {
+  fullName: string; cnic: string; dateOfBirth: string; gender: string; phone: string; city: string; photo: File | null;
+  licenseNumber: string; licenseExpiry: string; specialization: string; qualifications: string; college: string;
+  graduationYear: string; experience: string; hospital: string;
+  email: string; password: string; confirmPassword: string; acceptTerms: boolean;
+}
+
+export interface CorrectionValues extends DocumentValues { cnic: string; licenseNumber: string; licenseExpiry: string }
+
+/** What the administrator wants to have from a doctor again, with the details as they are now. */
+export interface DoctorCorrection {
+  message: string;
+  documents: DocumentKind[];
+  cnic: string;
+  licenseNumber: string;
+  licenseExpiry: string;
 }
 
 export interface ForgotPasswordValues { email: string }

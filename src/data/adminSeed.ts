@@ -1,7 +1,9 @@
+import { CHECKS, requiredDocuments } from '../config/doctorDocuments';
 import { ADMIN_ID } from '../config/roles';
 import type {
   Account,
   AdminNotice,
+  ApplicantDetails,
   AuditEntry,
   AuditKind,
   ClinicDoctor,
@@ -165,30 +167,67 @@ export function createAccounts(state: ClinicBase): Account[] {
   return [...patients, ...doctors];
 }
 
+const WOMEN = ['doc-2', 'doc-4', 'doc-5', 'doc-9', 'doc-11', 'doc-13'];
+const NO_DETAILS: ApplicantDetails = {
+  cnic: '',
+  dateOfBirth: '',
+  gender: '',
+  college: '',
+  graduationYear: '',
+  licenseExpiry: '',
+};
+
 const REJECTION =
   'The license number could not be matched with the submitted certificate. Please apply again with a valid license.';
+
+const COLLEGES = [
+  'King Edward Medical University',
+  'Nawaz Sharif Medical College',
+  'Dow Medical College',
+];
 
 export const createApplications = (state: ClinicBase): DoctorApplication[] =>
   state.doctors.map((doctor) => {
     const submittedAt = ago(DOCTOR_AGE[doctor.id] ?? DAY);
     const surname = doctor.name.split(' ').pop();
     const documents: DoctorApplication['documents'] = [
-      { kind: 'Medical license', fileName: `License ${surname}.pdf` },
-      { kind: 'Degree certificate', fileName: `Degree ${surname}.pdf` },
-      { kind: 'Identity card', fileName: `CNIC ${surname}.jpg` },
+      { kind: 'CNIC front', fileName: `CNIC front ${surname}.jpg`, fileId: '' },
+      { kind: 'CNIC back', fileName: `CNIC back ${surname}.jpg`, fileId: '' },
+      { kind: 'Medical license', fileName: `License ${surname}.pdf`, fileId: '' },
+      { kind: 'Degree certificate', fileName: `Degree ${surname}.pdf`, fileId: '' },
+      { kind: 'Specialization certificate', fileName: `Certificate ${surname}.pdf`, fileId: '' },
     ];
+    const isSample = doctor.id in DOCTOR_AGE;
+    const number = Number(doctor.id.slice(4)) || 0;
+    const thisYear = new Date().getFullYear();
+    const graduated = thisYear - doctor.experience - 1;
+    const needed = requiredDocuments(doctor.specialty);
     return {
       id: doctor.id,
       submittedAt,
       stage: ['doc-8', 'doc-9', 'doc-11'].includes(doctor.id) ? 'New' : 'Under Review',
       reviewedAt: doctor.verification === 'Pending' ? '' : before(submittedAt, -DAY),
       reason: doctor.verification === 'Rejected' ? REJECTION : '',
-      // Only the sample doctors have (sample) documents: the sign-up form does not ask for files yet.
-      documents: !DOCTOR_AGE[doctor.id]
-        ? []
-        : doctor.id === 'doc-11'
-          ? documents.filter((_, i) => i !== 1)
-          : documents,
+      updatedAt: '',
+      // People who registered are read from the saved data; only the samples get made-up details.
+      details: isSample
+        ? {
+            cnic: `34201-${String(number).padStart(7, '0')}-${WOMEN.includes(doctor.id) ? 2 : 1}`,
+            dateOfBirth: `${graduated - 24}-03-${String(number + 10).padStart(2, '0')}`,
+            gender: WOMEN.includes(doctor.id) ? 'Female' : 'Male',
+            college: COLLEGES[number % COLLEGES.length],
+            graduationYear: String(graduated),
+            licenseExpiry: `${thisYear + 2}-12-31`,
+          }
+        : NO_DETAILS,
+      documents: isSample
+        ? documents.filter(
+            ({ kind }) =>
+              needed.includes(kind) && !(doctor.id === 'doc-11' && kind === 'Degree certificate'),
+          )
+        : [],
+      requested: [],
+      checks: doctor.verification === 'Verified' ? CHECKS.map(({ id }) => id) : [],
     };
   });
 

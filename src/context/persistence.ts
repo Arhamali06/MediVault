@@ -1,3 +1,4 @@
+import { CHECKS, DOCUMENTS } from '../config/doctorDocuments';
 import {
   createAccounts,
   createAdminNotices,
@@ -24,6 +25,7 @@ import type {
   ClinicPatient,
   ClinicState,
   DoctorApplication,
+  DoctorDocument,
   DaySchedule,
   FileType,
   HistoryKind,
@@ -192,15 +194,30 @@ function readAccounts(value: unknown, people: ClinicBase): Account[] {
   });
 }
 
+const isDocumentKind = (value: unknown): boolean => DOCUMENTS.some(({ kind }) => kind === value);
+const isDocument = (value: unknown): value is DoctorDocument =>
+  isEntry(value) && isDocumentKind(value.kind) && hasText(value, ['fileName', 'fileId']);
+/** The readable items of a saved list, or the fallback when nothing was saved yet. */
+const listOf = <T>(value: unknown, isValid: (item: unknown) => boolean, fallback: T[]): T[] =>
+  Array.isArray(value) ? (value.filter(isValid) as T[]) : fallback;
+
 function readApplications(value: unknown, people: ClinicBase): DoctorApplication[] {
   const saved: unknown[] = Array.isArray(value) ? value : [];
   return createApplications(people).map((application) => {
     const entry = saved.find((item) => isEntry(item) && item.id === application.id);
     if (!isEntry(entry) || !isMoment(entry.submittedAt)) return application;
+    const { details, documents, requested, checks } = application;
     return {
       ...readFields(entry, application),
-      stage: entry.stage === 'New' ? 'New' : 'Under Review',
-      documents: application.documents, // cannot be changed yet, so nothing to read
+      stage:
+        entry.stage === 'New' || entry.stage === 'Changes Requested' ? entry.stage : 'Under Review',
+      details: readFields(entry.details, details),
+      // Data saved before sign-up asked for files has no details, and only samples had documents.
+      documents: isEntry(entry.details)
+        ? listOf(entry.documents, isDocument, documents)
+        : documents,
+      requested: listOf(entry.requested, isDocumentKind, requested),
+      checks: listOf(entry.checks, (id) => CHECKS.some((check) => check.id === id), checks),
     };
   });
 }

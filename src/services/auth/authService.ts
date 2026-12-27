@@ -1,5 +1,7 @@
 import type {
+  CorrectionValues,
   DoctorApprovalStatus,
+  DoctorCorrection,
   DoctorValues,
   LoginValues,
   PasswordResetResult,
@@ -29,6 +31,12 @@ export interface AuthService {
   registerDoctor(values: DoctorValues): Promise<RegistrationResult>;
   requestPasswordReset(email: string): Promise<PasswordResetResult>;
   getDoctorVerificationStatus(email: string): Promise<DoctorApprovalStatus>;
+  /**
+   * What a doctor has to send again. Only known right after `signIn` failed with CHANGES_REQUESTED,
+   * which means that the password was right; null otherwise.
+   */
+  getDoctorCorrection(): DoctorCorrection | null;
+  submitDoctorCorrection(values: CorrectionValues): Promise<void>;
   /** Email to pre-fill on the login form when "Remember me" was used. */
   getRememberedEmail(): string;
 }

@@ -3,7 +3,8 @@ import type { ReactNode } from 'react';
 export type IconName =
   | 'user' | 'mail' | 'phone' | 'calendar' | 'gender' | 'drop' | 'pin' | 'lock' | 'stethoscope'
   | 'idCard' | 'cap' | 'bag' | 'building' | 'eye' | 'eyeOff' | 'chevron' | 'userPlus' | 'info'
-  | 'arrowRight' | 'arrowLeft' | 'check' | 'people' | 'doctor' | 'clock' | 'alert' | 'sun' | 'moon';
+  | 'arrowRight' | 'arrowLeft' | 'check' | 'people' | 'doctor' | 'clock' | 'alert' | 'sun' | 'moon'
+  | 'file' | 'upload' | 'close' | 'camera';
 
 const PATHS: Record<IconName, ReactNode> = {
   user: <><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6z" /></>,
@@ -32,6 +33,10 @@ const PATHS: Record<IconName, ReactNode> = {
   clock: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3.5 2" /></>,
   sun: <><circle cx="12" cy="12" r="4" /><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4" /></>,
   moon: <path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z" />,
+  file: <><path d="M6 2.5h8l5 5V21a.5.5 0 0 1-.5.5h-12A1.5 1.5 0 0 1 5 20V4a1.5 1.5 0 0 1 1-1.5z" /><path d="M14 2.5V8h5M9 13h6M9 17h4" /></>,
+  upload: <path d="M12 16V4m-5 5 5-5 5 5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" />,
+  close: <path d="M6 6l12 12M18 6 6 18" />,
+  camera: <><path d="M3 9a2 2 0 0 1 2-2h2.5L9 4.5h6L16.5 7H19a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><circle cx="12" cy="13" r="3.5" /></>,
   alert: <><circle cx="12" cy="12" r="10" /><path d="M12 7v6M12 16.5v.5" /></>,
 };
 

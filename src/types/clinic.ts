@@ -216,19 +216,51 @@ export interface Account {
   lastLoginAt: string;
 }
 
-export type DocumentKind = 'Medical license' | 'Degree certificate' | 'Identity card';
+export type DocumentKind =
+  | 'CNIC front'
+  | 'CNIC back'
+  | 'Medical license'
+  | 'Degree certificate'
+  | 'Specialization certificate'
+  | 'Experience letter';
+
+export interface DoctorDocument {
+  kind: DocumentKind;
+  fileName: string;
+  /** Where the file is kept (utils/fileStore.ts); '' = a sample without a file. */
+  fileId: string;
+}
+
+/** Personal details of an applicant. Kept apart from ClinicDoctor, which patients can see. */
+export interface ApplicantDetails {
+  cnic: string;
+  dateOfBirth: string;
+  gender: string;
+  college: string;
+  graduationYear: string;
+  licenseExpiry: string;
+}
+
+export type CheckId = 'identity' | 'license' | 'degree' | 'register';
 
 /** What a doctor handed in to be verified. Its id is the doctor's id. The result is ClinicDoctor.verification. */
 export interface DoctorApplication {
   id: string;
   submittedAt: string;
-  /** Opening a new application moves it to "Under Review". */
-  stage: 'New' | 'Under Review';
+  /** Opening a new application moves it to "Under Review". "Changes Requested" waits for the doctor. */
+  stage: 'New' | 'Under Review' | 'Changes Requested';
   /** When it was approved or rejected; '' = not decided. */
   reviewedAt: string;
-  /** Why it was rejected; '' otherwise. */
+  /** Why it was rejected, or what the doctor has to change; '' otherwise. */
   reason: string;
-  documents: { kind: DocumentKind; fileName: string }[];
+  /** Last time the doctor sent corrected documents; '' = never. */
+  updatedAt: string;
+  details: ApplicantDetails;
+  documents: DoctorDocument[];
+  /** Documents the doctor has to send again. */
+  requested: DocumentKind[];
+  /** What the Admin has confirmed so far. */
+  checks: CheckId[];
 }
 
 export type AuditKind =
@@ -238,6 +270,8 @@ export type AuditKind =
   | 'doctor-approved'
   | 'doctor-rejected'
   | 'review-reopened'
+  | 'changes-requested'
+  | 'documents-updated'
   | 'account-suspended'
   | 'account-reactivated'
   | 'account-edited'

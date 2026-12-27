@@ -12,8 +12,7 @@ import { Dropdown } from '../../patient/ui/Dropdown';
 import { Modal } from '../../patient/ui/Modal';
 import { VerificationBadge } from '../../patient/ui/VerificationBadge';
 
-type TextField =
-  'name' | 'qualifications' | 'email' | 'phone' | 'licenseNumber' | 'address' | 'hospital';
+type TextField = 'name' | 'qualifications' | 'email' | 'phone' | 'address' | 'hospital';
 
 /** The public profile. The verification status is shown, but only an Admin can change it. */
 export function ProfileModal() {
@@ -33,7 +32,6 @@ export function ProfileModal() {
       experienceProblem(form.experience) ??
       rule.email(form.email) ??
       rule.phone(form.phone) ??
-      rule.licenseNumber(form.licenseNumber) ??
       rule.required(form.address, 'Clinic address') ??
       rule.required(form.hospital, 'Hospital or clinic');
     if (problem) {
@@ -51,7 +49,6 @@ export function ProfileModal() {
       about: form.about.trim(),
       email: form.email.trim(),
       phone: form.phone.trim(),
-      licenseNumber: form.licenseNumber.trim(),
       address: form.address.trim(),
       hospital: form.hospital.trim(),
     });
@@ -114,7 +111,10 @@ export function ProfileModal() {
           {input('email', 'Email address', 'email')}
         </div>
         <div className="d-two">
-          {input('licenseNumber', 'License number')}
+          <label className="m-field">
+            License number (checked by the administrator)
+            <input value={profile.licenseNumber} readOnly disabled />
+          </label>
           {input('hospital', 'Hospital / Clinic')}
         </div>
         {input('address', 'Clinic address')}

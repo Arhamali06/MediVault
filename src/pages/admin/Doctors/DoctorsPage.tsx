@@ -13,6 +13,7 @@ import { DataTable, type Column } from '../../../components/admin/ui/DataTable';
 import { ActionMenu, type MenuItem } from '../../../components/doctor/ui/ActionMenu';
 import { Icon } from '../../../components/patient/icons/Icon';
 import { VerificationBadge } from '../../../components/patient/ui/VerificationBadge';
+import { missingDocuments, requiredDocuments } from '../../../config/doctorDocuments';
 import { useAdmin } from '../../../context/AdminStore';
 import { useAdminActions } from '../../../hooks/useAdminActions';
 import { reopenApplication } from '../../../services/clinic/admin';
@@ -26,7 +27,6 @@ const ANY_VERIFICATION = 'Any Verification';
 const ANY_ACCOUNT = 'Any Account Status';
 const TABS = ['all', 'pending', 'reviewed'] as const;
 type Tab = (typeof TABS)[number];
-const DOCUMENTS = 3;
 
 const person: Column<AdminDoctor> = {
   label: 'Doctor',
@@ -75,12 +75,16 @@ const COLUMNS: Record<Tab, Column<AdminDoctor>[]> = {
     { label: 'Submitted', render: (doctor) => day(doctor.application.submittedAt) },
     {
       label: 'Documents',
-      render: ({ application: { documents } }) => (
-        <span className={documents.length < DOCUMENTS ? 'a-docs-count missing' : 'a-docs-count'}>
-          <Icon name={documents.length < DOCUMENTS ? 'warn' : 'file'} />
-          {documents.length} of {DOCUMENTS}
-        </span>
-      ),
+      render: ({ specialty: title, application }) => {
+        const needed = requiredDocuments(title).length;
+        const missing = missingDocuments(title, application).length;
+        return (
+          <span className={missing ? 'a-docs-count missing' : 'a-docs-count'}>
+            <Icon name={missing ? 'warn' : 'file'} />
+            {needed - missing} of {needed}
+          </span>
+        );
+      },
     },
     {
       label: 'Status',

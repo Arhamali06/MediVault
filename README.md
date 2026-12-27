@@ -54,8 +54,13 @@ Logout (sidebar or Settings) ─► confirm dialog ─► AuthContext.logout() �
 - **Patient sign-up**: creates an account that can sign in at once and starts empty. The Admin sees the new patient
   and gets a notification.
 - **Doctor sign-up**: creates an account that is *Pending* and sends the application to the Admin (Doctor Management).
-  The doctor cannot sign in and is hidden from patients until it is approved; a rejected doctor is told the reason when
-  signing in. "Check approval status" shows the current state. The form does not ask for document files yet.
+  Four steps: personal details with the CNIC number, medical background with the PMDC number and its expiry date,
+  documents, and the account. Required files (PDF, JPG or PNG, up to 5 MB): CNIC front and back, medical license, degree,
+  and for specialists a specialization certificate (`src/config/doctorDocuments.ts`). A CNIC or PMDC number can be used
+  once. The doctor cannot sign in and is hidden from patients until it is approved; a rejected doctor is told the reason
+  when signing in. "Check approval status" shows the current state.
+- **Changes requested**: the Admin can ask for documents again. The doctor signs in, sees the message and sends only those
+  files on `/doctor/documents`. This opens no session, and the page is only reachable right after the right password.
 - **Where accounts live**: only in the browser they were created in (`services/clinic/registration.ts`), so another
   computer does not know them. An email can be used once. The sign-in email stays the one used to register. Passwords are
   stored as a salted PBKDF2 hash under `medivault-credentials`, apart from the shared data. Hashing needs https or
@@ -70,7 +75,7 @@ Logout (sidebar or Settings) ─► confirm dialog ─► AuthContext.logout() �
 | Path | Screen | Access |
 | --- | --- | --- |
 | `/` | redirect (Login or dashboard) | everyone |
-| `/login`, `/signup`, `/signup/patient`, `/signup/doctor`, `/forgot-password`, `/doctor/pending` | Authentication | guests only |
+| `/login`, `/signup`, `/signup/patient`, `/signup/doctor`, `/forgot-password`, `/doctor/pending`, `/doctor/documents` | Authentication | guests only |
 | `/patient` | Overview | Patient |
 | `/patient/records` `/history` `/doctors` `/appointments` `/shared` `/assistant` `/settings` | Dashboard pages | Patient |
 | `/doctor` | Overview | Doctor |
@@ -94,14 +99,14 @@ src/
     doctor/            doctor components: layout, modals, ui (reuses patient Icon, Modal and Dropdown)
     admin/             admin components: layout, modals, ui (tables, charts; reuses doctor and patient parts)
   config/              mockAuth.ts (credentials), roles.ts, patientNavigation.ts, doctorNavigation.ts,
-                       adminNavigation.ts, formOptions.ts
+                       adminNavigation.ts, formOptions.ts, doctorDocuments.ts (documents and checklist)
   context/             AuthContext.tsx (session), AppStore.tsx (patient view), DoctorStore.tsx (doctor view),
                        AdminStore.tsx (admin view)
   data/                sample data; clinicSeed.ts builds the shared clinic data, adminSeed.ts its accounts and log
   hooks/               useAuth, useForm, useDocumentTitle, useActionHandler, useLogoutRequest, ...
   layouts/             AuthLayout.tsx, PatientLayout.tsx, DoctorLayout.tsx, AdminLayout.tsx (wrap the store + shell)
   pages/
-    auth/              Login, RoleSelection, Patient/Doctor registration, ForgotPassword, DoctorPending
+    auth/              Login, RoleSelection, Patient/Doctor registration, ForgotPassword, DoctorPending, DoctorCorrection
     patient/           Overview, MedicalRecords, MedicalHistory, FindDoctors, Appointments, ...
     doctor/            Overview, Appointments (+ Availability), Patients, Records, AiAssistant, Settings
     admin/             Overview, Users, Doctors, Patients, Appointments, Activity, Notifications, Analytics, Settings
@@ -166,9 +171,13 @@ request made by a patient appears on the doctor side with the same status.
 - **AI Report Summarizer:** checks access again right before it summarizes. The output is a labelled sample; files are not read.
 - **Medical history:** entries made by the patient are never marked as verified. A doctor sees them only while the
   patient shares "My medical history", with the same rules, expiry and revoking as records. Doctors can ask for it.
-- **Doctor verification** can only be changed by an administrator, and a rejection needs a reason. Verification and
+- **Doctor verification** can only be changed by an administrator, and a rejection needs a reason. Approving needs all
+  required documents, a license that has not expired and a complete checklist (`admin.ts`). The PMDC register is checked by
+  the administrator by hand; there is no automatic lookup. Verification and
   account status are separate. Patients only find and book doctors who are verified and not suspended.
 - **Suspending** an account blocks signing in and deletes nothing. Existing appointments stay.
+- **Identity documents:** the CNIC number and files belong to the application. No patient page reads them. They are kept in
+  the browser where the doctor registered, so use sample documents and never a real CNIC until there is a server.
 - **What an administrator sees:** accounts, applications, and the time and status of appointments. Pages read
   `adminView.ts`, which leaves out records, diagnoses, prescriptions, allergies and the reason and notes of a visit.
 - **Audit log:** sign-ups, verification, account changes, appointments and sharing are logged with who, what and when,

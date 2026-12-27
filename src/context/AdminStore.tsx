@@ -27,6 +27,7 @@ export type AdminModal =
   | { kind: 'user-activity'; id: string }
   | { kind: 'review'; id: string }
   | { kind: 'reject'; id: string }
+  | { kind: 'changes'; id: string }
   | { kind: 'document'; id: string; index: number }
   | { kind: 'visit'; id: string }
   | { kind: 'edit-profile' }

@@ -22,12 +22,19 @@ const stepsFor = (status: DoctorApprovalStatus | null): Step[] => {
       { icon: 'doctor', title: 'Dashboard access', text: 'You can sign in now.', state: 'current' },
     ];
   }
+  if (status === 'changes') {
+    return [
+      SUBMITTED,
+      { icon: 'alert', title: 'New documents needed', text: 'Sign in to see what the administrator needs from you.', state: 'current' },
+      { icon: 'doctor', title: 'Dashboard access', text: 'You’ll be able to sign in once you’re approved.', state: 'next' },
+    ];
+  }
   if (status === 'rejected') {
     return [SUBMITTED, { icon: 'alert', title: 'Application not approved', text: 'Sign in to see the reason given by the administrator.', state: 'current' }];
   }
   return [
     SUBMITTED,
-    { icon: 'clock', title: 'Credentials under review', text: 'Our team is verifying your license and qualifications.', state: 'current' },
+    { icon: 'clock', title: 'Credentials under review', text: 'Our team is checking your documents, license and qualifications.', state: 'current' },
     { icon: 'doctor', title: 'Dashboard access', text: 'You’ll be able to sign in once you’re approved.', state: 'next' },
   ];
 };
@@ -35,6 +42,7 @@ const stepsFor = (status: DoctorApprovalStatus | null): Step[] => {
 const TITLES: Partial<Record<DoctorApprovalStatus, string>> = {
   active: 'Your account has been approved',
   rejected: 'Your application was not approved',
+  changes: 'The administrator needs new documents',
 };
 
 export default function DoctorPendingPage() {
@@ -61,7 +69,7 @@ export default function DoctorPendingPage() {
       lead="Thank you for registering with MediVault as a doctor."
     >
       <header className="mv-card__head">
-        <span className="mv-card__badge"><Icon name={status === 'active' ? 'check' : status === 'rejected' ? 'alert' : 'clock'} size={36} /></span>
+        <span className="mv-card__badge"><Icon name={status === 'active' ? 'check' : status === 'rejected' || status === 'changes' ? 'alert' : 'clock'} size={36} /></span>
         <h2 className="mv-card__title">{(status && TITLES[status]) ?? 'Your account is awaiting approval'}</h2>
         <p className="mv-card__subtitle">
           {state?.email ? <>Application of <strong>{state.email}</strong></> : 'Sign in with your email and password to see the state of your application.'}
@@ -69,10 +77,10 @@ export default function DoctorPendingPage() {
         <span className="rule rule--center" aria-hidden="true" />
       </header>
 
-      <ol className="steps">
+      <ol className="track">
         {stepsFor(status).map((s) => (
-          <li key={s.title} className={`steps__item is-${s.state}`}>
-            <span className="steps__icon"><Icon name={s.icon} size={20} /></span>
+          <li key={s.title} className={`track__item is-${s.state}`}>
+            <span className="track__icon"><Icon name={s.icon} size={20} /></span>
             <span><strong>{s.title}</strong>{s.text}</span>
           </li>
         ))}
@@ -84,13 +92,13 @@ export default function DoctorPendingPage() {
       {status === 'unknown' && <Alert tone="error">No application was found for this email in this browser.</Alert>}
 
       <div className="status__actions">
-        {state?.email && status !== 'active' && (
+        {state?.email && status !== 'active' && status !== 'changes' && (
           <Button type="button" className="mv-btn--lg" loading={checking} loadingLabel="Checking…" onClick={checkStatus}>
             Check approval status
           </Button>
         )}
         <Button type="button" className="mv-btn--ghost" withArrow={false} leading={<Icon name="arrowLeft" size={20} />} onClick={() => navigate(AUTH_ROUTES.login, { replace: true })}>
-          Back to Login
+          {status === 'changes' ? 'Sign in to send documents' : 'Back to Login'}
         </Button>
       </div>
     </AuthLayout>

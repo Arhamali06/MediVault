@@ -31,7 +31,7 @@ export function useForm<T extends object>({ initialValues, validate, onSubmit }:
   const errorFor = (name: Name<T>): string | undefined =>
     touched[name] || submitted ? errors[name] ?? serverErrors[name] : serverErrors[name];
 
-  const setValue = useCallback((name: Name<T>, value: string | boolean) => {
+  const setValue = useCallback((name: Name<T>, value: string | boolean | File | null) => {
     setValues((prev) => ({ ...prev, [name]: value }));
     setServerErrors((prev) => {
       if (!prev[name]) return prev;
@@ -61,6 +61,17 @@ export function useForm<T extends object>({ initialValues, validate, onSubmit }:
     checked: Boolean(values[name]),
     error: errorFor(name),
     onChange: (e: ChangeEvent<HTMLInputElement>) => setValue(name, e.target.checked),
+  });
+
+  /** Props for FileField. A file is checked as soon as it is chosen. */
+  const file = (name: Name<T>) => ({
+    id: name,
+    file: values[name] as File | null,
+    error: errorFor(name),
+    onPick: (value: File | null) => {
+      setValue(name, value);
+      if (value) markTouched(name);
+    },
   });
 
   const focusFirstError = () =>
@@ -98,5 +109,5 @@ export function useForm<T extends object>({ initialValues, validate, onSubmit }:
     }
   };
 
-  return { values, errors, field, checkbox, checkFields, handleSubmit, submitting, formError, formRef, setValue };
+  return { values, errors, serverErrors, field, checkbox, file, checkFields, handleSubmit, submitting, formError, formRef, setValue };
 }

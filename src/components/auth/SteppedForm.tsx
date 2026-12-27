@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import CardHeader from './CardHeader';
 import Alert from './ui/Alert';
 import Button from './ui/Button';
@@ -53,11 +53,17 @@ export default function SteppedForm<T extends object>({ form, steps, badge, titl
     }
     // With a mouse the first field is ready to type in. On touch screens that would open the keyboard.
     const pane = view.children[step];
-    const field = matches('(pointer: fine)') ? pane.querySelector<HTMLElement>('input, select') : null;
+    const field = matches('(pointer: fine)') ? pane.querySelector<HTMLElement>('[aria-invalid="true"]') ?? pane.querySelector<HTMLElement>('input, select') : null;
     (field ?? (pane as HTMLElement)).focus({ preventScroll: true });
     const root = rootRef.current;
     if (root && root.getBoundingClientRect().top < 0) root.scrollIntoView({ block: 'start', behavior: still ? 'auto' : 'smooth' });
   }, [step]);
+
+  // What the service refuses can belong to an earlier step, such as a CNIC that is already registered.
+  const refused = steps.findIndex((item) => item.fields.some((name) => form.serverErrors[name]));
+  useEffect(() => {
+    if (refused !== -1) open(refused);
+  }, [form.serverErrors]);
 
   const handleSubmit = (e: FormEvent) => {
     if (!last) {
