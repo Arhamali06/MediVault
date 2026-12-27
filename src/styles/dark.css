@@ -1,199 +1,40 @@
 /*
- * Dark theme: what needs more than another color value (gradients, corners, pictures).
- * The colors themselves are variables in patient/global.css and auth/tokens.css.
- * Only on screen: printed reports stay light. Layout is never changed here.
+ * Dark theme: what needs more than another color value (pictures, text on the banners).
+ * The colors themselves are variables in patient/global.css, auth/tokens.css and phone.css.
+ * Shapes, borders and shadows are the ones of the light theme.
+ * Only on screen: printed reports stay light.
  */
 @media screen {
   :root[data-theme='dark'] {
     --banner: url(../assets/dark/banner.jpg);
-    --banner-ratio: 6.006;
-    --banner-tint: #00150f;
-    --glass: rgba(2, 20, 15, 0.8);
-    --glass-line: #1f4438;
-    --chart-green: #34d399;
-    --chart-blue: #60a5fa;
-    --chart-violet: #a78bfa;
-    --chart-red: #f87171;
-    --chart-orange: #fbbf24;
-    --chart-gray: #6b8f82;
+    --banner-tint: #17413a;
+    --glass: rgba(15, 38, 34, 0.72);
+    --glass-line: rgba(255, 255, 255, 0.12);
+    --chart-green: #58bda3;
+    --chart-blue: #86b1f0;
+    --chart-violet: #b09cf0;
+    --chart-red: #f0918e;
+    --chart-orange: #e7ab64;
+    --chart-gray: #93aaa5;
   }
-
-  /* ---- Sidebar ---- */
-  :root[data-theme='dark'] .side {
-    border-right: 1px solid var(--line);
-  }
-  :root[data-theme='dark'] .nav a.on {
-    background: linear-gradient(90deg, #0b5d45, #084231);
-    box-shadow: none;
-  }
-  :root[data-theme='dark'] .promo {
-    background: linear-gradient(160deg, #0a2b20, #051610);
-    box-shadow: inset 0 0 0 1px #1f4438;
-  }
-  :root[data-theme='dark'] .promo b {
-    color: #fff;
-  }
-  :root[data-theme='dark'] :is(.logo, .top-logo) img {
-    content: url(../assets/dark/heart.png);
-  }
-
-  /* ---- Banners ---- */
+  /* The text levels on the banners are lighter, so they stay readable. */
   :root[data-theme='dark'] :is(.hero, .sh, .page-settings .sb2) {
-    border-color: #1f4438;
+    --text2: #d3e6e1;
+    --mute: #bdd3cd;
   }
-  :root[data-theme='dark'] .sh > svg path:first-child {
-    fill: #0b5d45;
-    stroke: #34d399;
-  }
-
-  /* ---- Cards ---- */
-  :root[data-theme='dark']
-    :is(
-      .card,
-      .stat,
-      .d-card,
-      .a-stat,
-      .d-profile,
-      .hero,
-      .ai,
-      .aic,
-      .ds,
-      .sh,
-      .promo,
-      .page-settings .sb2,
-      .mv-card
-    ) {
-    border-radius: 14px;
-  }
-  :root[data-theme='dark'] .a-stat {
-    border-color: transparent;
-    background: var(--card) padding-box;
-    box-shadow: inset 0 0 0 1px var(--line);
-  }
-  :root[data-theme='dark'] :is(.d-profile, .ai, .aic, .ds) {
-    background: linear-gradient(165deg, #0d5a43, #041a13);
-    box-shadow: inset 0 0 0 1px #1f4438;
-  }
-  :root[data-theme='dark'] .modal {
-    border-radius: 14px;
-    box-shadow: 0 0 0 1px #1f4438;
-  }
-
-  /* ---- Buttons: the main action of a screen is brand green, all others are quiet ---- */
-  :root[data-theme='dark'] :is(.btn, .ba, .sv, .cf, .m-btn.primary, .tab.on, .tp.on) {
-    background: linear-gradient(90deg, #0b5d45, #084231);
-    box-shadow: inset 0 0 0 1px #1f4438;
-  }
-  :root[data-theme='dark']
-    :is(
-      .va,
-      .vb,
-      .vd,
-      .pb,
-      .vac,
-      .dt,
-      .eb,
-      .rd,
-      .cn,
-      .text-button,
-      .icon-action,
-      .profile-link,
-      .m-btn:not(.primary, .danger),
-      .qg button,
-      .sl button:not(.on),
-      .qb button,
-      .chips2 button,
-      .ai button,
-      .aic .w,
-      .hp button,
-      .d-edit,
-      .d-plain,
-      .d-outline,
-      .d-ask,
-      .d-view,
-      .d-yes,
-      .d-quick button,
-      .d-followups button,
-      .d-questions button,
-      .d-tiles button,
-      .d-links button,
-      .d-security button,
-      .a-quick button,
-      .a-tool
-    ) {
-    border-color: #1f4438;
-    background: #0b1a15;
-  }
-  /* ---- Text: white for names, numbers and page titles, light mint for the parts around them ---- */
-  :root[data-theme='dark'] :is(.app, .modal) h3,
-  :root[data-theme='dark'] .modal :is(h2, legend),
-  :root[data-theme='dark'] .m-field,
-  :root[data-theme='dark'] .auth :is(.mv-card__title, .field__label, .role__title) {
-    color: #b4efd6;
-  }
-  :root[data-theme='dark'] .auth__lead,
-  :root[data-theme='dark'] .nav a:not(.on) {
-    color: #c9e6db;
-  }
-  :root[data-theme='dark'] .nav a:not(.on) > svg {
-    color: #34d399;
-  }
-  :root[data-theme='dark']
-    :is(.va, .vb, .pb, .eb, .cn, .qg button, .qb button, .sl button:not(.on), .chips2 button),
-  :root[data-theme='dark']
-    :is(
-      .d-edit,
-      .d-plain,
-      .d-quick button,
-      .d-followups button,
-      .d-questions button,
-      .a-quick button
-    ) {
-    color: #c9e6db;
-  }
-  /* On the green surfaces the text levels are lighter, so they stay readable. */
-  :root[data-theme='dark']
-    :is(.hero, .sh, .page-settings .sb2, .cb, .d-profile, .ai, .aic, .ds, .promo) {
-    --text2: #c9e6db;
-    --mute: #b4d8ca;
-  }
-  :root[data-theme='dark'] :is(.d-profile p, .ai p, .aic p, .ds small) {
-    color: #c9e6db;
-  }
-  :root[data-theme='dark'] :is(.hero, .sh) .btn {
-    background: #0b1a15;
+  /* One step lighter than the cards: the header controls, menus and dialogs float above them. */
+  :root[data-theme='dark'] :is(.top, .dropdown-menu, .d-menu, .a-tip, .modal) {
+    --card: #203934;
   }
   :root[data-theme='dark'] ::placeholder {
-    color: #84a095;
+    color: #93aaa5;
     opacity: 1;
   }
 
-  /* ---- Badges ---- */
-  :root[data-theme='dark'] .tag:not(.w) {
-    background: var(--ok);
-    color: var(--okt);
-  }
-  :root[data-theme='dark'] :is(.a-nav-badge, .d-badge) {
-    background: #f87171;
-    color: #000;
-  }
-  :root[data-theme='dark'] .d-ava.a-admin-ava {
-    background: var(--mint-deep);
-  }
-  :root[data-theme='dark'] .d-schedule li::before {
-    background: #34d399;
-  }
-  :root[data-theme='dark'] .d-star {
-    color: #fbbf24;
-  }
-
-  :root[data-theme='dark'] .m-btn.danger {
-    border-color: var(--er-line);
-    background: var(--er);
-    color: var(--ert);
-  }
-
   /* ---- Pictures ---- */
+  :root[data-theme='dark'] :is(.side-logo, .top-logo) img {
+    content: url(../assets/dark/heart.png);
+  }
   :root[data-theme='dark'] .up img {
     content: url(../assets/dark/upload.svg);
   }

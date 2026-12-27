@@ -1,10 +1,10 @@
 import { NavLink } from 'react-router-dom';
-import { images } from '../../../assets';
 import { ADMIN_ACCOUNT, ADMIN_MENU, type AdminRoute } from '../../../config/adminNavigation';
 import { useAdmin } from '../../../context/AdminStore';
 import { useAdminActions } from '../../../hooks/useAdminActions';
 import { ADMIN_ROUTES } from '../../../routes/paths';
 import { Icon } from '../../patient/icons/Icon';
+import { SidebarHead } from '../../patient/layout/SidebarHead';
 
 export function AdminSidebar({ open, onNavigate }: { open: boolean; onNavigate: () => void }) {
   const { preferences, setPreference, notices } = useAdmin();
@@ -32,15 +32,15 @@ export function AdminSidebar({ open, onNavigate }: { open: boolean; onNavigate: 
 
   return (
     <aside className={open ? 'side open' : 'side'} aria-label="Primary">
-      <div className="logo">
-        <img src={images.logo} alt="" width={40} height={37} />
-        <b>MediVault</b>
-      </div>
-      <div className="lbl">MENU</div>
-      <nav className="nav">{ADMIN_MENU.map(renderLink)}</nav>
-      <div className="sep" />
-      <div className="lbl">ACCOUNT</div>
-      <nav className="nav">
+      <SidebarHead
+        panel="Admin"
+        collapsed={collapsed}
+        onClick={() => setPreference('compactMenu', !collapsed)}
+      />
+      <nav className="nav" aria-label="Menu">
+        {ADMIN_MENU.map(renderLink)}
+      </nav>
+      <nav className="nav" aria-label="Account">
         {ADMIN_ACCOUNT.map(renderLink)}
         <a
           href="#logout"
@@ -55,34 +55,6 @@ export function AdminSidebar({ open, onNavigate }: { open: boolean; onNavigate: 
           <span>Logout</span>
         </a>
       </nav>
-      <div className="promo">
-        <Icon name="shk" style={{ width: 30, height: 30 }} />
-        <b>
-          Better Care.
-          <br />
-          Together.
-        </b>
-        <svg
-          viewBox="0 0 160 36"
-          width="100%"
-          height="40"
-          fill="none"
-          stroke="#1f9e86"
-          strokeWidth="1.5"
-          aria-hidden="true"
-        >
-          <path d="M0 22h55l6-10 7 20 7-26 6 16h78" opacity=".8" />
-        </svg>
-      </div>
-      <button
-        className="collapse"
-        type="button"
-        aria-label={collapsed ? 'Expand menu' : 'Collapse menu'}
-        onClick={() => setPreference('compactMenu', !collapsed)}
-      >
-        <Icon name="left" />
-        Collapse
-      </button>
     </aside>
   );
 }

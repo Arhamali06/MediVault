@@ -3,6 +3,7 @@ import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { useActionHandler } from '../hooks/useActionHandler';
 import { usePatientDocumentScope } from '../hooks/usePatientDocumentScope';
+import { useSidebarFold } from '../hooks/useSidebarFold';
 import { AppProvider, useApp } from '../context/AppStore';
 import { ModalHost } from '../components/patient/modals/ModalHost';
 import { ToastHost } from '../components/patient/ui/ToastHost';
@@ -35,6 +36,7 @@ function PatientShell() {
   const [menuOpen, setMenuOpen] = useState(false);
   const onAction = useActionHandler();
   const { collapsed } = useApp();
+  const mainRef = useSidebarFold(collapsed);
 
   useEffect(() => {
     setMenuOpen(false);
@@ -51,7 +53,7 @@ function PatientShell() {
           onClick={() => setMenuOpen(false)}
           aria-hidden="true"
         />
-        <main className="main">
+        <main className="main" ref={mainRef}>
           <Header route={route} onMenuClick={() => setMenuOpen(true)} />
           <Outlet />
         </main>

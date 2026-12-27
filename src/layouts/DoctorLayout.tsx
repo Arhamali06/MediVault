@@ -9,6 +9,7 @@ import { ALL_DOCTOR_ROUTES } from '../config/doctorNavigation';
 import { DoctorProvider, useDoctor } from '../context/DoctorStore';
 import { useAuth } from '../hooks/useAuth';
 import { usePatientDocumentScope } from '../hooks/usePatientDocumentScope';
+import { useSidebarFold } from '../hooks/useSidebarFold';
 
 /** Doctor Dashboard shell. Same frame and design tokens as the Patient Dashboard. */
 export default function DoctorLayout() {
@@ -28,6 +29,7 @@ function DoctorShell() {
   usePatientDocumentScope(); // switches on the shared dashboard styles (body.mv-patient)
   const { pathname } = useLocation();
   const { collapsed, toasts } = useDoctor();
+  const mainRef = useSidebarFold(collapsed);
   const route = ALL_DOCTOR_ROUTES.find((item) => item.path === pathname) ?? ALL_DOCTOR_ROUTES[0];
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -46,7 +48,7 @@ function DoctorShell() {
           onClick={() => setMenuOpen(false)}
           aria-hidden="true"
         />
-        <main className="main">
+        <main className="main" ref={mainRef}>
           <DoctorHeader route={route} onMenuClick={() => setMenuOpen(true)} />
           <Outlet />
         </main>

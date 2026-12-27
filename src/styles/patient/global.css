@@ -4,6 +4,11 @@
   /* Fades the banner picture into the side with the text. */
   --banner-ratio: 6.006;
   --banner-tint: #cbf8ea;
+  /* Page with two round shapes behind the header. Phones have a smaller one in styles/phone.css. */
+  --page:
+    radial-gradient(circle at 100% 0, #cdece3 0 170px, transparent 171px),
+    radial-gradient(circle at 94% 0, #dbf2eb 0 330px, transparent 331px),
+    linear-gradient(180deg, #e4f5f0, #f1faf7 460px, #f4faf8);
   --glass: rgba(255, 255, 255, 0.78);
   --glass-line: rgba(255, 255, 255, 0.9);
   --pri: #0f5a4b;
@@ -65,55 +70,59 @@
   :root[data-theme='dark'] {
     color-scheme: dark;
     scrollbar-color: var(--track) transparent;
-    /* Text levels: soft white headings, sage body, dimmer sage details, two greens for accents. */
-    --pri: #7ddcb9;
-    --pri2: #34d399;
-    --teal: #34d399;
-    --mint: #092018;
-    --mint2: #092018;
-    --bg: #000;
-    --card: #030806;
-    --ink: #eef7f3;
-    --mute: #84ad9d;
-    --line: #15302a;
-    --ok: #092018;
-    --okt: #34d399;
-    --wa: #211e0a;
-    --wat: #fbbf24;
-    --er: #201513;
-    --ert: #f87171;
-    --sh: 0 0 0 1px #15302a;
-    --fill: #0b5d45;
-    --fill2: #0b5d45;
-    --fill3: #084231;
-    --deep: #0d5a43;
-    --deep2: #041a13;
-    --tint: #07120e;
-    --tint2: #0b1a15;
-    --mint-strong: #0b1a15;
-    --mint-deep: #0b3b2c;
-    --soft: #07120e;
-    --soft2: #0b1a15;
-    --track: #1f4438;
-    --text2: #a3cfbd;
-    --line2: #1f4438;
-    --mint-line: #15302a;
-    --mint-line2: #1f4438;
-    --info: #0e1b23;
-    --info-soft: #07120e;
-    --infot: #60a5fa;
-    --blue: #60a5fa;
-    --vio: #171823;
-    --vio-soft: #07120e;
-    --viot: #a78bfa;
-    --wa-soft: #07120e;
-    --wa-line: #4b3d14;
-    --or: #211e0a;
-    --orange: #fbbf24;
-    --er-soft: #0f0c0b;
-    --er-line: #4d2a2a;
-    --red: #f87171;
-    --green: #34d399;
+    /* The light theme at night: a deep teal page, cards one step lighter, the same brand green. */
+    --page:
+      radial-gradient(circle at 100% 0, #173029 0 170px, transparent 171px),
+      radial-gradient(circle at 94% 0, #132824 0 330px, transparent 331px),
+      linear-gradient(180deg, #132624, #101d1b 460px, #0f1a19);
+    --pri: #9adcca;
+    --pri2: #6cc9b1;
+    --teal: #58bda3;
+    --mint: #213b36;
+    --mint2: #28463f;
+    --bg: #0f1a19;
+    --card: #172b28;
+    --ink: #e8f1ef;
+    --mute: #9db3ae;
+    --line: #283b38;
+    --ok: #1f4337;
+    --okt: #86d6ae;
+    --wa: #43361e;
+    --wat: #ecc277;
+    --er: #472b2e;
+    --ert: #f3a5a2;
+    --sh: 0 4px 18px rgba(0, 0, 0, 0.2);
+    --fill: #17705f;
+    --fill2: #1a7866;
+    --fill3: #17705f;
+    --deep: #125748;
+    --deep2: #17705f;
+    --tint: #1d302d;
+    --tint2: #1e3531;
+    --mint-strong: #24463f;
+    --mint-deep: #2e554d;
+    --soft: #213330;
+    --soft2: #263a37;
+    --track: #3d5650;
+    --text2: #bccdc9;
+    --line2: #334a46;
+    --mint-line: #2d4843;
+    --mint-line2: #3d5f57;
+    --info: #223853;
+    --info-soft: #1d2d3b;
+    --infot: #9cc0f4;
+    --blue: #86b1f0;
+    --vio: #352f55;
+    --vio-soft: #27293b;
+    --viot: #c0aff3;
+    --wa-soft: #2f2d22;
+    --wa-line: #5f4e2a;
+    --or: #45331f;
+    --orange: #e7ab64;
+    --er-soft: #302728;
+    --er-line: #6f4346;
+    --red: #f0918e;
+    --green: #7dcfa4;
   }
 }
 /*
@@ -154,103 +163,13 @@ svg.i {
 }
 .app {
   display: grid;
-  grid-template-columns: 224px 1fr;
+  grid-template-columns: 240px 1fr;
   min-height: 100vh;
 }
-/* Soft mint page with two round shapes behind the header. Dark stays black, print stays white.
-   Phones have a smaller version in styles/phone.css. */
 @media screen and (min-width: 641px) {
-  :root:not([data-theme='dark']) .app {
-    background:
-      radial-gradient(circle at 100% 0, #cdece3 0 170px, transparent 171px),
-      radial-gradient(circle at 94% 0, #dbf2eb 0 330px, transparent 331px),
-      linear-gradient(180deg, #e4f5f0, #f1faf7 460px, #f4faf8) no-repeat;
+  .app {
+    background: var(--page) no-repeat;
   }
-}
-/* sidebar */
-.side {
-  background: var(--card);
-  border-right: 1px solid var(--line);
-  padding: 28px 16px 24px;
-  display: flex;
-  flex-direction: column;
-}
-.logo {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 0 0 0 14px;
-  margin-bottom: 34px;
-}
-.logo img {
-  width: 40px;
-  height: 37px;
-}
-.logo b {
-  font-size: 20px;
-  font-weight: 700;
-  color: var(--ink);
-}
-.lbl {
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  color: var(--text2);
-  margin: 0 0 10px 12px;
-}
-.nav a {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  padding: 11px 12px;
-  white-space: nowrap;
-  border-radius: 10px;
-  color: var(--text2);
-  text-decoration: none;
-  font-size: 14px;
-  margin-bottom: 3px;
-}
-.nav a.on {
-  background: var(--fill);
-  color: #fff;
-  font-weight: 600;
-  box-shadow: 0 4px 10px rgba(15, 90, 75, 0.25);
-}
-.sep {
-  height: 1px;
-  background: var(--line);
-  margin: 14px 12px 22px;
-}
-.promo {
-  margin-top: auto;
-  border-radius: 14px;
-  background: linear-gradient(180deg, var(--tint2), var(--mint-strong));
-  padding: 18px 10px 0;
-  text-align: center;
-  overflow: hidden;
-  color: var(--pri);
-}
-.promo b {
-  display: block;
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.25;
-  margin-top: 4px;
-}
-.promo small {
-  display: block;
-  font-size: 10px;
-  color: var(--text2);
-  margin: 6px 0 4px;
-}
-.collapse {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 22px 0 0 14px;
-  color: var(--text2);
-  background: none;
-  border: 0;
 }
 /* main */
 .main {

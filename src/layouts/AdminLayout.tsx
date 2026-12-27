@@ -10,6 +10,7 @@ import { AdminProvider, useAdmin } from '../context/AdminStore';
 import { useAuth } from '../hooks/useAuth';
 import { useIdleSignOut } from '../hooks/useIdleSignOut';
 import { usePatientDocumentScope } from '../hooks/usePatientDocumentScope';
+import { useSidebarFold } from '../hooks/useSidebarFold';
 
 /** Admin Dashboard shell. Same frame and design tokens as the Doctor Dashboard (class "doc"). */
 export default function AdminLayout() {
@@ -29,6 +30,7 @@ function AdminShell() {
   usePatientDocumentScope(); // switches on the shared dashboard styles (body.mv-patient)
   const { pathname } = useLocation();
   const { preferences, toasts } = useAdmin();
+  const mainRef = useSidebarFold(preferences.compactMenu);
   useIdleSignOut(preferences.autoSignOut);
   const route = ALL_ADMIN_ROUTES.find((item) => item.path === pathname) ?? ALL_ADMIN_ROUTES[0];
   const [menuOpen, setMenuOpen] = useState(false);
@@ -50,7 +52,7 @@ function AdminShell() {
           onClick={() => setMenuOpen(false)}
           aria-hidden="true"
         />
-        <main className="main">
+        <main className="main" ref={mainRef}>
           <AdminHeader route={route} onMenuClick={() => setMenuOpen(true)} />
           <Outlet />
         </main>

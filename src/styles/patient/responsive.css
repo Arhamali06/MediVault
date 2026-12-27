@@ -14,13 +14,6 @@
 .tabbar {
   display: none;
 }
-.side {
-  position: sticky;
-  top: 0;
-  height: 100vh;
-  align-self: start;
-  overflow-y: auto;
-}
 .search input {
   border: 0;
   outline: 0;
@@ -85,13 +78,15 @@
   .app .side {
     display: flex;
     position: fixed;
-    top: 0;
-    bottom: 0;
-    left: 0;
-    width: 290px;
+    top: 10px;
+    bottom: 10px;
+    left: 10px;
+    align-self: stretch;
+    width: 280px;
+    height: auto;
+    margin: 0;
     z-index: 60;
-    overflow-y: auto;
-    transform: translateX(-102%);
+    transform: translateX(-110%);
     transition: transform 0.25s ease;
   }
   .app .side.open {

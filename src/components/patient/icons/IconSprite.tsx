@@ -224,6 +224,10 @@ export function IconSprite() {
           <rect x="3" y="7" width="18" height="13" rx="2.5" />
           <path d="M9 7V4h6v3M3 12.5h18M12 11v3" />
         </symbol>
+        <symbol id="panel" viewBox="0 0 24 24">
+          <rect x="3" y="4" width="18" height="16" rx="4" />
+          <path d="M9.5 4v16" />
+        </symbol>
         <symbol id="bars" viewBox="0 0 24 24">
           <path d="M4 20v-5M9.3 20v-9M14.6 20V8M20 20V4" strokeWidth="2.6" />
         </symbol>

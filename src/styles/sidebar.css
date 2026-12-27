@@ -1,0 +1,189 @@
+/*
+ * Sidebar of all three panels: a panel that floats beside the page.
+ * Below 900px it is a drawer (position and sliding are in styles/patient/responsive.css).
+ */
+:root {
+  --side: var(--card);
+  --side-line: var(--line);
+  --side-text: var(--text2);
+  --side-strong: var(--ink);
+  --side-hover: var(--mint);
+  --side-on: var(--fill);
+  --side-icon: #fff;
+  --side-focus: var(--pri2);
+  --side-tile: var(--mint);
+}
+.side {
+  position: sticky;
+  top: 12px;
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - 24px);
+  margin: 12px 0 12px 12px;
+  padding: 16px 12px;
+  overflow: hidden auto;
+  scrollbar-width: none;
+  border: 1px solid transparent;
+  border-radius: 20px;
+  background: var(--side);
+  box-shadow: var(--sh);
+}
+.side-head {
+  position: relative;
+  display: flex;
+  flex: none;
+  gap: 11px;
+  height: 44px;
+  margin-bottom: 24px;
+}
+.side-logo {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--side-tile);
+}
+.side-name {
+  align-self: center;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+.side-name small {
+  display: block;
+  font-size: 12px;
+  color: var(--side-text);
+}
+.side-name b {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--side-strong);
+}
+.collapse {
+  position: absolute;
+  top: 5px;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--side-text);
+}
+.collapse:hover {
+  background: var(--side-hover);
+  color: var(--side-strong);
+}
+
+.nav a {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 4px;
+  padding: 11px 12px;
+  border-radius: 12px;
+  color: var(--side-text);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.nav a:hover:not(.on) {
+  background: var(--side-hover);
+  color: var(--side-strong);
+}
+.nav a.on {
+  background: var(--side-on);
+  color: #fff;
+}
+/* Two-tone icons: the outline with a soft filling. */
+.nav a .i {
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+  fill-opacity: 0.22;
+}
+.nav a.on .i {
+  color: var(--side-icon);
+}
+.nav + .nav {
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid var(--side-line);
+}
+.side :is(a, button):focus-visible {
+  outline: 2px solid var(--side-focus);
+  outline-offset: -2px;
+}
+.side a.on:focus-visible {
+  outline-color: var(--side-icon);
+  outline-offset: -4px;
+}
+
+/*
+ * Folding, only beside the page: the drawer always shows its labels.
+ * The icons keep their place while the panel narrows around them and the labels fade. The page
+ * beside it is moved by hooks/useSidebarFold.ts, with the same time and distance.
+ */
+@media (min-width: 901px) {
+  .app {
+    overflow-x: clip;
+    --fold: 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .side {
+    width: 228px;
+    contain: strict;
+    transition: width var(--fold);
+  }
+  .side-head {
+    transition: height var(--fold);
+  }
+  .collapse {
+    transition:
+      top var(--fold),
+      right var(--fold),
+      background 0.15s;
+  }
+  .a-nav-badge {
+    transition:
+      top var(--fold),
+      right var(--fold),
+      transform var(--fold);
+  }
+  .side :is(.side-name, .nav a span) {
+    transition: opacity 0.18s 0.1s;
+  }
+  /* 12px gap, 2px border, 24px padding and 44px for the logo and the icons. */
+  .app.collapsed {
+    grid-template-columns: 82px 1fr;
+  }
+  .app.collapsed .side {
+    width: 70px;
+  }
+  .app.collapsed .side-head {
+    height: 84px;
+  }
+  .app.collapsed .collapse {
+    top: 50px;
+    right: 5px;
+  }
+  .app.collapsed .side :is(.side-name, .nav a span) {
+    opacity: 0;
+    transition: opacity 0.12s;
+  }
+  .app.collapsed .a-nav-badge {
+    top: 2px;
+    right: 1px;
+    transform: scale(0.76);
+  }
+}
+@media (max-width: 900px) {
+  .side .collapse {
+    display: none;
+  }
+}

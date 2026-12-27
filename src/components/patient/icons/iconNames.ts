@@ -69,6 +69,7 @@ export const ICON_NAMES = [
   'flask',
   'ban',
   'seal',
+  'panel',
 ] as const;
 
 export type IconName = (typeof ICON_NAMES)[number];

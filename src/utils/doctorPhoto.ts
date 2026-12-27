@@ -7,7 +7,7 @@ import { getInitials } from './initials';
 const initialsImage = (name: string): string => {
   const initials = getInitials(name.replace(/^dr\.?\s+/i, '')).replace(/[^\p{L}]/gu, '');
   return `data:image/svg+xml,${encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><style>rect{fill:#d3ece6}text{fill:#0f5a4b}@media(prefers-color-scheme:dark){rect{fill:#0b3b2c}text{fill:#fff}}</style><rect width="100" height="100"/><text x="50" y="51" font-family="Inter,sans-serif" font-size="36" font-weight="700" text-anchor="middle" dominant-baseline="central">${initials}</text></svg>`,
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><style>rect{fill:#d3ece6}text{fill:#0f5a4b}@media(prefers-color-scheme:dark){rect{fill:#28463f}text{fill:#9adcca}}</style><rect width="100" height="100"/><text x="50" y="51" font-family="Inter,sans-serif" font-size="36" font-weight="700" text-anchor="middle" dominant-baseline="central">${initials}</text></svg>`,
   )}`;
 };
 

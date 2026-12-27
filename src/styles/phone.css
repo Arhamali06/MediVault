@@ -25,18 +25,22 @@
     --phone-shadow: 0 4px 16px rgba(20, 90, 78, 0.09);
     --phone-line: transparent;
     --phone-bar-line: #d3dbd9;
+    --phone-end: #f3faf8;
   }
   :root[data-theme='dark'] {
-    --phone-page: #000;
-    --phone-shadow: 0 0 transparent;
-    --phone-line: var(--line);
-    --phone-bar-line: var(--line);
+    --phone-page:
+      radial-gradient(circle at 100% 0, #1a362f 0 90px, transparent 91px),
+      radial-gradient(circle at 92% 0, #162e29 0 170px, transparent 171px),
+      linear-gradient(180deg, #152c28, #111f1d 320px, #0f1a19);
+    --phone-shadow: 0 4px 16px rgba(0, 0, 0, 0.22);
+    --phone-bar-line: var(--line2);
+    --phone-end: #0f1a19;
   }
 
   /* ---- Page ---- */
   /* Same color as the end of the page, so no strip shows below it. */
-  :root:not([data-theme='dark']) body.mv-patient {
-    background: #f3faf8;
+  body.mv-patient {
+    background: var(--phone-end);
   }
   .app {
     min-height: 100vh;
