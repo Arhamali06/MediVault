@@ -77,12 +77,9 @@ export function doctorDateOfBirth(value: string): Rule {
   return value > toDateKey(latest) ? `Doctors must be at least ${MIN_DOCTOR_AGE} years old` : undefined;
 }
 
-export function graduationYear(value: string, born: string): Rule {
-  const v = value.trim();
-  if (!v) return 'Graduation year is required';
-  const year = Number(v);
-  if (!/^\d{4}$/.test(v) || year < 1950 || year > new Date().getFullYear()) return 'Enter a valid year, such as 2018';
-  return born && year - Number(born.slice(0, 4)) < 20 ? 'This year does not fit your date of birth' : undefined;
+export function graduationYear(value: string): Rule {
+  if (!value.trim()) return 'Graduation year is required';
+  return /^\d{4}$/.test(value.trim()) ? undefined : 'Enter the year with 4 digits';
 }
 
 export function licenseExpiry(value: string): Rule {

@@ -47,13 +47,6 @@ function documents(v: DocumentValues, needed: DocumentKind[]): Record<string, ru
   );
 }
 
-/** More years of work than years since the degree cannot be right. */
-const experience = (v: DoctorValues): rule.Rule =>
-  rule.experience(v.experience) ??
-  (/^\d{4}$/.test(v.graduationYear.trim()) && Number(v.experience) > new Date().getFullYear() - Number(v.graduationYear)
-    ? 'This is more than the years since you graduated'
-    : undefined);
-
 export const validateDoctor = (v: DoctorValues): FormErrors<DoctorValues> =>
   compact({
     fullName: rule.fullName(v.fullName),
@@ -66,12 +59,12 @@ export const validateDoctor = (v: DoctorValues): FormErrors<DoctorValues> =>
     photo: rule.photoFile(v.photo),
     licenseExpiry: rule.licenseExpiry(v.licenseExpiry),
     college: rule.required(v.college, 'Medical college'),
-    graduationYear: rule.graduationYear(v.graduationYear, v.dateOfBirth),
+    graduationYear: rule.graduationYear(v.graduationYear),
     ...documents(v, requiredDocuments(v.specialization)),
     specialization: rule.required(v.specialization, 'Specialization'),
     licenseNumber: rule.licenseNumber(v.licenseNumber),
     qualifications: rule.required(v.qualifications, 'Qualifications'),
-    experience: experience(v),
+    experience: rule.experience(v.experience),
     password: rule.password(v.password),
     confirmPassword: rule.confirmPassword(v.password, v.confirmPassword),
     acceptTerms: rule.mustAccept(v.acceptTerms),
