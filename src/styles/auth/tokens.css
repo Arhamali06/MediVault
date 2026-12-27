@@ -14,6 +14,9 @@
   --mv-bg: #f4fffc;
   --mv-glow-1: var(--mv-teal-100);
   --mv-glow-2: var(--mv-teal-200);
+  /* Shapes in the bottom corners of phones. */
+  --mv-wave: #57b99c;
+  --mv-wave-2: #0f7a62;
   /* Behind white text. The teal steps above are also text colors and turn light in dark mode. */
   --mv-fill: #0e7568;
   --mv-fill-hover: #0a5e54;
@@ -53,6 +56,8 @@
     --mv-bg: #000;
     --mv-glow-1: #000;
     --mv-glow-2: #000;
+    --mv-wave: #0a3a2c;
+    --mv-wave-2: #06251c;
     --mv-fill: #0b5d45;
     --mv-fill-hover: #0d6b50;
     --mv-icon: #34d399;

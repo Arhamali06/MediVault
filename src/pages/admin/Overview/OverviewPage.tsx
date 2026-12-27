@@ -89,7 +89,7 @@ export default function OverviewPage() {
       <Banner
         heading
         icon={<BannerIcon name="person" />}
-        title={`Welcome back, ${profile.name === 'Super Admin' ? 'Admin' : profile.name}!`}
+        title={`Welcome\u00a0back, ${profile.name === 'Super Admin' ? 'Admin' : profile.name}!`}
         text="Manage your healthcare platform with confidence."
       >
         <div className="d-day">

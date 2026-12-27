@@ -11,6 +11,8 @@ export interface MenuItem {
 }
 
 const ITEM_HEIGHT = 42;
+/** Space the widest menu needs, with its margin. */
+const MENU_ROOM = 240;
 
 /** The "⋮" button. Its menu is drawn in <body> so cards and scrolling tables cannot cut it off. */
 export function ActionMenu({ label, items }: { label: string; items: MenuItem[] }) {
@@ -45,9 +47,11 @@ export function ActionMenu({ label, items }: { label: string; items: MenuItem[] 
     const rect = trigger.current.getBoundingClientRect();
     const height = items.length * ITEM_HEIGHT + 14;
     const below = rect.bottom + 6;
+    const width = document.documentElement.clientWidth;
     setPlace({
       top: below + height > window.innerHeight ? Math.max(8, rect.top - height - 6) : below,
-      right: Math.max(8, document.documentElement.clientWidth - rect.right),
+      // Lines up with the button, but never runs off either side of a phone.
+      right: Math.max(8, Math.min(width - rect.right, width - MENU_ROOM)),
     });
   };
 

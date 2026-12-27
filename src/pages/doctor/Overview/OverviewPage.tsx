@@ -90,7 +90,7 @@ export default function OverviewPage() {
       <Banner
         heading
         icon={<BannerIcon name="person" />}
-        title={`Welcome back, ${profile.displayName || profile.name}!`}
+        title={`Welcome\u00a0back, ${profile.displayName || profile.name}!`}
         text="Care starts with connection."
       >
         <div className="d-day">

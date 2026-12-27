@@ -1,0 +1,661 @@
+/*
+ * Phone design (640px and narrower), shared by the Patient, Doctor and Admin dashboards.
+ * Header with the logo in the middle, rounded banners, compact cards and a floating tab bar.
+ * Only on screen: printed reports keep the plain layout.
+ * Loaded after every other dashboard stylesheet. What single components need on small screens is
+ * in patient/responsive.css, doctor/responsive.css and admin/admin.css.
+ */
+.top-logo {
+  display: none;
+}
+
+@media screen and (max-width: 640px) {
+  :root {
+    --phone-page:
+      radial-gradient(circle at 100% 0, #bfe8db 0 90px, transparent 91px),
+      radial-gradient(circle at 92% 0, #d0efe5 0 170px, transparent 171px),
+      linear-gradient(180deg, #d9f3ea, #eefaf6 320px, #f3faf8);
+    /* Same picture size in every banner: it fades into the plain color on the left and below. */
+    --phone-banner:
+      linear-gradient(90deg, var(--banner-tint) 64%, transparent 80%),
+      linear-gradient(transparent calc(var(--pic-h) - 30px), var(--banner-tint) var(--pic-h)),
+      var(--banner-tint) var(--banner) right var(--pic-x) top / auto var(--pic-h) no-repeat;
+    --pic-h: 118px;
+    --pic-x: -42px;
+    --phone-shadow: 0 4px 16px rgba(20, 90, 78, 0.09);
+    --phone-line: transparent;
+    --phone-bar-line: #d3dbd9;
+  }
+  :root[data-theme='dark'] {
+    --phone-page: #000;
+    --phone-shadow: 0 0 transparent;
+    --phone-line: var(--line);
+    --phone-bar-line: var(--line);
+  }
+
+  /* ---- Page ---- */
+  /* Same color as the end of the page, so no strip shows below it. */
+  :root:not([data-theme='dark']) body.mv-patient {
+    background: #f3faf8;
+  }
+  .app {
+    min-height: 100vh;
+    background: var(--phone-page) no-repeat;
+  }
+  .app .main {
+    padding: max(12px, env(safe-area-inset-top)) 12px calc(116px + env(safe-area-inset-bottom));
+  }
+  .app :is(.card, .stat, .a-stat) {
+    border-radius: 18px;
+    box-shadow:
+      inset 0 0 0 1px var(--phone-line),
+      var(--phone-shadow);
+  }
+
+  /* ---- Header ---- */
+  .app .top {
+    flex-wrap: wrap;
+    gap: 12px 10px;
+    margin-bottom: 14px;
+  }
+  .app :is(.menu-btn, .bell) {
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--phone-line);
+    box-shadow: var(--phone-shadow);
+  }
+  .app .top-logo {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    /* In the middle of the screen, or as close to it as the buttons on the right allow. */
+    margin: 0 auto 0 min(calc(50% - 126px), calc(100% - 308px));
+    color: var(--pri);
+    font-size: 20px;
+    text-decoration: none;
+  }
+  .app .user {
+    position: relative;
+    padding: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .app .user > :first-child {
+    width: 44px;
+    height: 44px;
+  }
+  .app .user::after {
+    content: '';
+    position: absolute;
+    right: -3px;
+    bottom: -1px;
+    width: 17px;
+    height: 17px;
+    border: 2px solid var(--card);
+    border-radius: 50%;
+    background: var(--fill2)
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 13l4 4L19 7'/%3E%3C/svg%3E")
+      center / 9px no-repeat;
+  }
+  .app .notifications-panel {
+    right: -54px; /* the photo beside the bell: the panel lines up with the edge of the page */
+  }
+  .app .top .search {
+    display: flex;
+    order: 1;
+    flex: 1 0 100%;
+    width: 100%;
+    margin: 0;
+    border: 1px solid var(--phone-line);
+    box-shadow: var(--phone-shadow);
+    font-size: 14px;
+  }
+  .app .ttl {
+    order: 2;
+    flex: 1 0 100%;
+    margin: 2px 4px 0;
+    font-size: 0; /* hides the word "Dashboard" above the title */
+  }
+  .app .ttl h1 {
+    font-size: 21px;
+  }
+  .app .ttl p {
+    font-size: 13px;
+  }
+  /* The banner below already greets the patient. Screen readers still get the heading. */
+  .app.page-overview .ttl {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  /* ---- Banners: picture on the right, text beside it, controls below ---- */
+  .app :is(.hero, .sh, .sb2) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 12px 14px;
+    height: auto;
+    min-height: 112px;
+    margin-bottom: 12px;
+    padding: 14px 104px 14px 14px;
+    border-radius: 20px;
+    background: var(--phone-banner);
+  }
+  .app .hero::before {
+    display: none;
+  }
+  .app .ava {
+    width: 66px;
+    height: 66px;
+  }
+  .app .ava > .i {
+    width: 36px;
+    height: 36px;
+  }
+  .app :is(.hero, .sh, .sb2) :is(h1, h2),
+  .app :is(.fd, .up, .sh) b {
+    font-size: 18px;
+    line-height: 1.25;
+    text-wrap: balance;
+  }
+  .app :is(.hero, .sh, .sb2) p {
+    margin-top: 4px;
+    font-size: 13px;
+    line-height: 1.4;
+  }
+  .app :is(.up, .sh) .btn,
+  .app .sb2 .eb,
+  .app .d-edit {
+    grid-column: 1 / -1;
+    justify-content: center;
+    width: auto;
+    height: 44px;
+    margin: 0 -90px 0 0;
+    font-size: 14px;
+  }
+  .app .fd .ci,
+  .app .up img {
+    width: 58px;
+    height: auto;
+  }
+  .app .sh > svg {
+    width: 52px;
+    height: 57px;
+  }
+  .app.page-settings .sb2 .me,
+  .app.page-settings .sb2 .me img {
+    width: 78px;
+    height: 78px;
+  }
+  .app.page-settings .sb2 .pid {
+    margin-right: -20px;
+    font-size: 13.5px;
+    overflow-wrap: anywhere;
+  }
+  .app .d-hero-photo .d-ava {
+    width: 78px !important;
+    height: 78px !important;
+  }
+  .app .d-hero-photo s {
+    right: -2px;
+    bottom: 0;
+    width: 24px;
+    height: 24px;
+  }
+  .app .d-hero-bot {
+    height: 84px;
+    margin: 0;
+  }
+  /* A banner with a control becomes two cards: the picture is drawn behind the first row only. */
+  .app .hero:has(.d-hero-side) {
+    gap: 0 14px;
+    padding: 0;
+    border: 0;
+    overflow: visible;
+    background: none !important;
+  }
+  .app .hero:has(.d-hero-side)::before {
+    content: '';
+    display: block;
+    position: static;
+    grid-area: 1 / 1 / 2 / 3;
+    align-self: stretch;
+    width: auto;
+    min-height: 112px;
+    aspect-ratio: auto;
+    border: 1px solid var(--mint-line);
+    border-radius: 20px;
+    background: var(--phone-banner);
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  .app .hero:has(.d-hero-side) > :first-child {
+    grid-area: 1 / 1;
+    margin: 14px 0 14px 14px;
+  }
+  .app .hero:has(.d-hero-side) > .d-hero-text {
+    grid-area: 1 / 2;
+    padding: 14px 104px 14px 0;
+  }
+  .app .d-hero-side {
+    grid-area: 2 / 1 / 3 / 3;
+    width: auto;
+    margin: 8px 0 0;
+    padding: 12px 16px;
+    border: 1px solid var(--mint-line);
+    border-radius: 18px;
+    background: linear-gradient(90deg, var(--mint-strong), var(--mint));
+  }
+  .app .d-total > span {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    flex: 1;
+  }
+  .app .d-total b {
+    grid-area: 1 / 2;
+  }
+
+  /* ---- Statistic cards: icon, then number and label, trend line in the corner ---- */
+  .app :is(.stats, .a-stats) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .app :is(.stat, .a-stat) {
+    display: grid;
+    grid-template-columns: 38px minmax(0, 1fr);
+    align-content: center;
+    align-items: start;
+    gap: 0 9px;
+    height: auto;
+    min-height: 92px;
+    padding: 12px 10px;
+  }
+  .app .a-stats > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+  .app .a-stat:is(.g, .b, .o, .v, .r) {
+    border: 0;
+    background: var(--card);
+  }
+  .app .stat > .ic,
+  .app .a-stat > .i {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+  }
+  .app .stat > .ic .i {
+    width: 20px;
+    height: 20px;
+  }
+  .app .a-stat > .i {
+    grid-row: 1 / span 4;
+    padding: 9px;
+  }
+  .app .a-stat > :not(.i, .sp) {
+    grid-column: 2;
+  }
+  .app .a-stat.g > .i {
+    background: var(--mint-strong);
+  }
+  .app .a-stat.b > .i {
+    background: var(--info);
+  }
+  .app .a-stat.o > .i {
+    background: var(--wa);
+  }
+  .app .a-stat.v > .i {
+    background: var(--vio);
+  }
+  .app .a-stat.r > .i {
+    background: var(--er);
+  }
+  .app .stat > div:not(.ic) {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .app .stat .n {
+    order: -1;
+    margin: 0;
+  }
+  .app .stat .n b,
+  .app .stat .d-num,
+  .app .a-stat > b {
+    margin: 0;
+    font-size: 22px;
+    line-height: 1.2;
+  }
+  .app .stat small,
+  .app .a-stat > span {
+    margin-top: 2px;
+    color: var(--text2);
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.3;
+  }
+  .app .stat .d-trend,
+  .app .a-stat > small {
+    margin-top: 3px;
+    font-size: 11.5px;
+    line-height: 1.3;
+  }
+  .app :is(.stat, .a-stat) svg.sp {
+    display: block;
+    position: absolute;
+    top: 12px;
+    right: 10px;
+    bottom: auto;
+    width: 52px;
+    height: 24px;
+  }
+
+  /* ---- Cards ---- */
+  .app :is(.d-head, .card .h) {
+    gap: 10px;
+  }
+  .app :is(.d-head h3, .card .h h3) {
+    font-size: 16.5px !important;
+  }
+  .app .va {
+    flex: none;
+    height: 32px;
+    padding: 0 12px;
+    background: var(--tint);
+    font-size: 12.5px;
+    white-space: nowrap;
+  }
+
+  .app .records-list .tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .app .records-list .tabs > * {
+    flex: none;
+  }
+  .app input {
+    text-overflow: ellipsis;
+  }
+  .app .row {
+    flex-wrap: nowrap;
+    gap: 10px;
+    padding-inline: 0;
+  }
+  .app .row .t b {
+    font-size: 14.5px;
+  }
+  .app .row .t small {
+    font-size: 12.5px;
+  }
+  .app .row .pill {
+    flex: none;
+    padding: 5px 10px;
+    font-size: 11.5px;
+    white-space: nowrap;
+  }
+  .app .a-notice-actions {
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+  .app .a-notice-actions button:not(.d-more) {
+    padding: 0 11px;
+    font-size: 12.5px;
+    white-space: nowrap;
+  }
+  .app .rr > :is(.pill, .dt) {
+    grid-area: 2 / 2;
+  }
+  .app .rr > .dt {
+    justify-self: end;
+  }
+  .app .rr > .record-actions {
+    grid-row: 3;
+  }
+  .app .sec {
+    height: auto;
+    min-height: 72px;
+    padding: 14px 16px;
+    gap: 12px;
+  }
+  .app .sec > * {
+    flex-shrink: 0;
+  }
+  .app .sec > div:not(.c) {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .app .doctor-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .app .doctor-filters > .fi {
+    min-width: 0;
+    padding: 0 12px;
+  }
+  .app .doctor-filters > :is(:first-child, .text-button) {
+    grid-column: 1 / -1;
+  }
+  .app .tbar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .app .tbar .tp {
+    font-size: 13px;
+  }
+  /* A booked appointment: the photo stands beside the doctor's name. */
+  .app .ac {
+    grid-template-columns: 68px minmax(0, 1fr);
+    gap: 12px;
+    padding: 10px;
+  }
+  .app .ac > :is(.dtile, .rt, .share-detail) {
+    grid-column: 1 / -1;
+  }
+  .app .ac .pa,
+  .app .ac .pa img,
+  .app .shr .pa,
+  .app .shr .pa img {
+    width: 68px;
+    height: 68px;
+  }
+  .app .shr {
+    grid-template-columns: 68px minmax(0, 1fr);
+  }
+  .app .shr .share-actions {
+    flex-direction: row;
+  }
+  .app .shr .share-actions .action-button {
+    flex: 1 1 0;
+    width: auto;
+  }
+  .app .medical-disclaimer {
+    margin-top: 12px;
+  }
+  .app .g6 .card > button {
+    text-align: left;
+  }
+  .app.page-settings .sv {
+    margin-top: 12px;
+  }
+
+  /* The menu opens to the left of its button, so the button stands at the right edge. */
+  .app .d-cell-actions > :last-child:not(:first-child) {
+    margin-left: auto;
+  }
+
+  /* Schedule: a green line with a dot at every visit. */
+  .app .d-schedule li {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 1px 6px;
+    margin-left: 28px;
+    padding: 10px 0;
+  }
+  .app .d-schedule::before {
+    left: 7px;
+    background: var(--mint-line2);
+  }
+  .app .d-schedule li::before {
+    top: 14px;
+    left: -26px;
+  }
+  .app .d-schedule time {
+    grid-column: 1;
+    font-size: 13px;
+  }
+  .app .d-schedule li > span:not(.d-tag) {
+    grid-area: 2 / 1;
+  }
+  .app .d-schedule .d-tag {
+    grid-area: 1 / 2 / span 2;
+    padding: 6px 10px;
+    font-size: 12px;
+  }
+  .app .d-schedule li > :last-child {
+    grid-area: 1 / 3 / span 2;
+  }
+
+  /* ---- Quick actions: four small tiles in one row ---- */
+  .app :is(.d-quick, .a-quick, .qg, .tg2),
+  .app .d-set-foot .d-tiles,
+  .app.page-settings .qb {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 7px;
+  }
+  .app :is(.d-quick, .a-quick, .qg, .tg2, .qa2 .g) button,
+  .app .d-set-foot .d-tiles button,
+  .app.page-settings .qb button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 7px;
+    height: auto;
+    min-height: 82px;
+    padding: 12px 2px 10px;
+    border: 1px solid var(--line2);
+    border-radius: 16px;
+    background: var(--card);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    line-height: 1.3;
+    text-align: center;
+  }
+  .app .qa2 .g button {
+    font-size: 13px;
+  }
+  .app .qa2 .g button.dk {
+    background: var(--fill);
+  }
+  .app :is(.d-quick, .a-quick) span {
+    flex: none;
+  }
+  .app :is(.d-quick, .a-quick, .qg, .tg2, .d-tiles, .qb) button > .i:first-child {
+    width: 23px;
+    height: 23px;
+  }
+  .app :is(.d-quick, .a-quick) button > .i:last-child {
+    display: none;
+  }
+
+  /* ---- Floating tab bar ---- */
+  .app .tabbar {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+    position: fixed;
+    right: 12px;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    left: 12px;
+    z-index: 40;
+    max-width: 460px;
+    margin: 0 auto;
+    padding: 7px;
+    border: 1px solid var(--phone-bar-line);
+    border-radius: 26px;
+    background: var(--card);
+  }
+  .app .tabbar :is(a, button) {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-height: 56px;
+    padding: 0;
+    border: 0;
+    border-radius: 20px;
+    background: none;
+    color: var(--text2);
+    font-size: 12px;
+    font-weight: 500;
+    text-decoration: none;
+  }
+  .app .tabbar .on {
+    background: linear-gradient(160deg, var(--mint-strong), var(--mint-deep));
+    color: var(--pri);
+    font-weight: 600;
+  }
+  .app .tabbar .i {
+    width: 23px;
+    height: 23px;
+  }
+}
+
+/* "Appointments" is the longest word that has to fit in a tile or a tab. */
+@media screen and (max-width: 380px) {
+  .app :is(.d-quick, .a-quick, .qg, .tg2) {
+    gap: 6px;
+    margin-inline: -7px;
+  }
+  .app .tabbar {
+    gap: 2px;
+  }
+  .app .tabbar :is(a, button) {
+    font-size: 11px;
+  }
+  .app :is(.d-quick, .a-quick, .qg, .tg2) button {
+    font-size: 10.5px;
+    letter-spacing: -0.02em;
+  }
+}
+
+/* Very small phones */
+@media screen and (max-width: 350px) {
+  .app .tabbar :is(a, button) {
+    font-size: 10.5px;
+    letter-spacing: -0.02em;
+  }
+  .app .a-notice-actions {
+    flex-wrap: wrap;
+  }
+  .app .appointment-overview {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .app .appointment-overview > :not(img) {
+    grid-column: 2;
+    grid-row: auto;
+    justify-self: start;
+  }
+  .app .appointment-overview img {
+    grid-row: 1 / span 3;
+  }
+  .app .top-logo {
+    margin-left: 0;
+    font-size: 17px;
+  }
+  .app .top-logo img {
+    width: 28px;
+    height: auto;
+  }
+  .app :is(.d-quick, .a-quick, .qg, .tg2),
+  .app .d-set-foot .d-tiles,
+  .app.page-settings .qb {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

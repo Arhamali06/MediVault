@@ -6,6 +6,7 @@ import { useDoctorLogout } from '../../../hooks/useDoctorLogout';
 import { DOCTOR_ROUTES } from '../../../routes/paths';
 import { formatAgo } from '../../../utils/schedule';
 import { Icon } from '../../patient/icons/Icon';
+import { HeaderLogo } from '../../patient/layout/HeaderLogo';
 import { DoctorPhoto, PatientAvatar } from '../ui/Avatars';
 
 interface DoctorHeaderProps {
@@ -110,6 +111,7 @@ export function DoctorHeader({ route, onMenuClick }: DoctorHeaderProps) {
       <button className="menu-btn" type="button" aria-label="Open menu" onClick={onMenuClick}>
         <Icon name="menu" />
       </button>
+      <HeaderLogo home={DOCTOR_ROUTES.home} />
 
       {route.title && (
         <div className="ttl">

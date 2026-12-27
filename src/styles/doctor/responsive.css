@@ -1,8 +1,5 @@
 /* Doctor Dashboard on smaller screens. The shell (drawer, tab bar, header) is shared. */
 @media (max-width: 1560px) {
-  .d-hero.hero::before {
-    right: 260px;
-  }
   .doc-overview .stat svg.sp {
     width: 56px;
   }
@@ -117,9 +114,6 @@
   .d-records-grid {
     grid-template-columns: minmax(0, 1fr);
   }
-  .d-hero.hero::before {
-    display: none;
-  }
   .d-record-bar {
     flex-wrap: wrap;
   }
@@ -180,34 +174,8 @@
 }
 
 @media (max-width: 640px) {
-  .app.doc .ttl {
-    order: 0;
-  }
-  .app .d-top-wide .menu-btn {
-    margin-right: auto;
-  }
-  .app .d-top-wide .search {
-    width: 100%;
-  }
   .d-pad {
     padding: 16px;
-  }
-  .d-set-foot .d-tiles {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .d-hero h1,
-  .d-hero h2 {
-    font-size: 20px;
-  }
-  .d-hero .d-hero-text {
-    flex: 1 1 150px;
-  }
-  .d-hero .d-hero-side {
-    width: 100%;
-    margin: 0;
-    padding: 12px 0 0;
-    border-top: 1px solid var(--mint-line2);
-    border-left: 0;
   }
   .d-hero-bot {
     height: 90px;
@@ -220,9 +188,6 @@
     justify-content: center;
     width: 100%;
     margin: 0;
-  }
-  .doc-overview .stat {
-    height: auto;
   }
   .d-visit,
   .d-visit.compact {
@@ -351,20 +316,6 @@
 }
 
 @media (max-width: 480px) {
-  .d-schedule li {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-  .d-schedule time {
-    grid-column: 1;
-  }
-  .d-schedule .d-tag {
-    grid-column: 1;
-    justify-self: start;
-  }
-  .d-schedule .d-more {
-    grid-column: 2;
-    grid-row: 1 / span 3;
-  }
   .d-pager nav {
     gap: 4px;
   }
@@ -372,16 +323,12 @@
     min-width: 32px;
     padding: 0 4px;
   }
-  .doc-overview .stat {
-    flex-direction: column;
-  }
   .d-set-foot .d-two {
     grid-template-columns: minmax(0, 1fr);
   }
 }
 
 @media (max-width: 420px) {
-  .d-set-foot .d-tiles,
   .d-questions,
   .d-info-facts,
   .d-panel-actions {
@@ -405,13 +352,6 @@
     display: none;
   }
   .d-secure > svg:last-child {
-    display: none;
-  }
-}
-
-/* No room for the trend line beside the text on a phone. */
-@media (max-width: 640px) {
-  .doc-overview .stat svg.sp {
     display: none;
   }
 }

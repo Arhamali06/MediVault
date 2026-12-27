@@ -4,6 +4,7 @@ import type { AppRoute } from '../../../config/patientNavigation';
 import { useApp } from '../../../context/AppStore';
 import { useLogoutRequest } from '../../../hooks/useLogoutRequest';
 import { Icon } from '../icons/Icon';
+import { HeaderLogo } from './HeaderLogo';
 import { PATIENT_ROUTES } from '../../../routes/paths';
 import { MEDICAL_HISTORY } from '../../../utils/careStatus';
 import { showDay } from '../../../utils/dates';
@@ -33,6 +34,7 @@ export function Header({ route, onMenuClick }: HeaderProps) {
   const [query, setQuery] = useState('');
   const [panel, setPanel] = useState<Panel | null>(null);
   const { label, lead, subtitle, searchPlaceholder } = route;
+  const unread = notifications.filter((item) => !item.read).length;
   const onSharedPage = route.path === PATIENT_ROUTES.shared;
 
   useEffect(() => {
@@ -129,6 +131,7 @@ export function Header({ route, onMenuClick }: HeaderProps) {
       <button className="menu-btn" type="button" aria-label="Open menu" onClick={onMenuClick}>
         <Icon name="menu" />
       </button>
+      <HeaderLogo home={PATIENT_ROUTES.home} />
 
       <div className="ttl">
         Dashboard
@@ -197,12 +200,12 @@ export function Header({ route, onMenuClick }: HeaderProps) {
         <button
           className="bell"
           type="button"
-          aria-label="Notifications"
+          aria-label={unread ? `Notifications, ${unread} unread` : 'Notifications'}
           aria-expanded={panel === 'notifications'}
           onClick={() => toggle('notifications')}
         >
           <Icon name="bellp" />
-          {notifications.some((item) => !item.read) && <i className="notification-dot" />}
+          {unread > 0 && <i className="d-badge">{unread > 9 ? '9+' : unread}</i>}
         </button>
         {panel === 'notifications' && (
           <div className="notifications-panel">

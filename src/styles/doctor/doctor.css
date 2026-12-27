@@ -584,9 +584,6 @@
   min-height: 126px;
   padding-block: 14px;
 }
-.d-hero.hero::before {
-  width: 440px; /* the photo's own width, so its fade starts at its left edge */
-}
 .d-hero-text {
   min-width: 0;
 }
@@ -616,9 +613,7 @@
   align-items: center;
   flex: none;
   width: 226px;
-  margin: 10px 0 10px auto;
-  padding-left: 26px;
-  border-left: 1px solid var(--mint-line2);
+  margin: 4px 0 4px auto;
 }
 .d-day,
 .d-total {

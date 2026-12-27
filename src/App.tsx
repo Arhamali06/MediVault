@@ -9,6 +9,7 @@ import './styles/patient/responsive.css';
 import './styles/doctor/doctor.css';
 import './styles/doctor/responsive.css';
 import './styles/admin/admin.css';
+import './styles/phone.css';
 
 export default function App() {
   return (

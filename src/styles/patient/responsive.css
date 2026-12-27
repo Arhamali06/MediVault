@@ -51,7 +51,6 @@
   .app .doctor-filters > :first-child {
     grid-column: 1 / -1;
   }
-  .app .hero .pc,
   .app .sh .art,
   .app .hp .ecg,
   .app .ai .ecg,
@@ -122,11 +121,29 @@
   }
 }
 
+/* Tablet header: the names and the title share one line, so only the photo stays. */
+.menu-btn,
+.bell {
+  flex: none;
+}
+.app .sh .btn {
+  flex: none;
+  white-space: nowrap;
+}
+.app :is(.record-filters, .doctor-filters) .text-button {
+  min-height: 40px;
+}
+@media (max-width: 900px) {
+  .app .user {
+    padding: 4px;
+  }
+  .app .user > :is(.user-name, svg) {
+    display: none;
+  }
+}
+
 /* Phone */
 @media (max-width: 640px) {
-  .app .main {
-    padding-bottom: 96px;
-  }
   .app .tbar {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -165,37 +182,6 @@
     width: 100%;
     max-width: 100%;
   }
-  .app.page-settings .qb {
-    grid-template-columns: 1fr;
-  }
-  .app .top {
-    flex-wrap: wrap;
-    gap: 10px;
-  }
-  .app .ttl h1 {
-    font-size: 21px;
-  }
-  .app .ttl p {
-    font-size: 12.5px;
-  }
-  .app .user > .user-name,
-  .app .user > svg {
-    display: none;
-  }
-  .app .search {
-    display: flex;
-    order: 5;
-    flex: 1 0 100%;
-    width: 100%;
-  }
-  .app .user {
-    padding: 0;
-    background: none;
-    box-shadow: none;
-  }
-  .app .hero,
-  .app .sh,
-  .app .sb2,
   .app .hp,
   .app .ai {
     flex-wrap: wrap;
@@ -203,27 +189,10 @@
     padding: 18px 16px;
     gap: 14px;
   }
-  .app .hero .pc,
-  .app .sh .btn,
-  .app .sb2 .eb {
-    margin-left: 0;
-  }
-  .app .stat {
-    height: auto;
-    min-height: 84px;
-    padding: 14px 12px;
-    gap: 10px;
-  }
-  .app .stat svg.sp {
-    display: none;
-  }
   .app .dg,
   .app .fb,
   .app .ff,
   .app .sg,
-  .app .qb,
-  .app .qg,
-  .app .tg2,
   .app .t4 {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -327,44 +296,6 @@
   .app .chips2 {
     flex-wrap: wrap;
     padding: 12px 16px 18px;
-  }
-  .app .tabbar {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 4px;
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 40;
-    padding: 10px 14px calc(14px + env(safe-area-inset-bottom));
-    background: var(--card);
-    border-radius: 22px 22px 0 0;
-    box-shadow: 0 -4px 16px rgba(20, 90, 78, 0.08);
-  }
-  .app .tabbar a,
-  .app .tabbar button {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 4px;
-    min-height: 56px;
-    padding: 8px 0;
-    border: 0;
-    border-radius: 16px;
-    background: none;
-    font-size: 12px;
-    color: var(--text2);
-    text-decoration: none;
-  }
-  .app .tabbar .on {
-    background: var(--mint2);
-    color: var(--pri);
-    font-weight: 600;
-  }
-  .app .tabbar .i {
-    width: 24px;
-    height: 24px;
   }
 }
 
@@ -483,34 +414,6 @@
   }
 }
 @media (max-width: 640px) {
-  .app .top {
-    flex-wrap: wrap;
-    row-gap: 12px;
-  }
-  .app .menu-btn {
-    order: 0;
-  }
-  .app .ttl {
-    order: 1;
-    flex: 1 1 0;
-    min-width: 0;
-  }
-  .app .bell {
-    order: 2;
-  }
-  .app .user {
-    order: 3;
-  }
-  .app .search {
-    order: 4;
-    flex: 1 1 100%;
-  }
-  .app .tg2 {
-    grid-template-columns: 1fr 1fr;
-  }
-  .app .tile {
-    height: 76px;
-  }
   .app .record-filters label:first-child {
     flex-basis: 100%;
   }
@@ -731,14 +634,8 @@
 
 /* Very small phones */
 @media (max-width: 360px) {
-  .app .ttl h1 {
-    font-size: 18px;
-  }
   .app .tc {
     flex-wrap: wrap;
-  }
-  .app .stat {
-    flex-direction: column;
   }
   .app .tc > div {
     flex: 1 1 100%;

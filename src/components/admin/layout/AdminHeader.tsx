@@ -8,6 +8,7 @@ import { markAdminNotices } from '../../../services/clinic/admin';
 import type { AdminUser } from '../../../types/admin';
 import { formatAgo, formatDay } from '../../../utils/schedule';
 import { Icon } from '../../patient/icons/Icon';
+import { HeaderLogo } from '../../patient/layout/HeaderLogo';
 import { AdminPhoto } from '../ui/AdminPhoto';
 import { UserAvatar } from '../ui/Bits';
 
@@ -102,6 +103,7 @@ export function AdminHeader(props: { route: AdminRoute; onMenuClick: () => void 
       <button className="menu-btn" type="button" aria-label="Open menu" onClick={props.onMenuClick}>
         <Icon name="menu" />
       </button>
+      <HeaderLogo home={ADMIN_ROUTES.home} />
 
       {route.title && (
         <div className="ttl">

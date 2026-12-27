@@ -37,27 +37,46 @@ export default function OverviewPage() {
   return (
     <>
       <section className="hero">
-        <div className="ava">
+        <div className="ava" title={`Profile ${profileCompletion}% complete`}>
+          <svg
+            className="ring"
+            viewBox="0 0 100 100"
+            fill="none"
+            strokeWidth="4"
+            aria-hidden="true"
+          >
+            <circle cx="50" cy="50" r="48" />
+            <circle
+              cx="50"
+              cy="50"
+              r="48"
+              pathLength="99.9"
+              strokeDasharray={`${profileCompletion} 100`}
+            />
+          </svg>
           <Icon name="person" />
-          <s>
-            <Icon name="check" />
-          </s>
+          {profileCompletion === 100 && (
+            <s>
+              <Icon name="check" />
+            </s>
+          )}
         </div>
         <div>
           <h2>Welcome, {profile.displayName || profile.fullName} 👋</h2>
-          <p>Welcome back! Here's your health summary at a glance.</p>
-        </div>
-        <div className="pc">
-          <div className="r">
-            <span>Profile completion</span>
-            <strong>{profileCompletion}%</strong>
-          </div>
-          <div className="bar">
-            <i style={{ width: `${profileCompletion}%` }}></i>
-          </div>
-          <button onClick={() => navigate(PATIENT_ROUTES.settings)}>
-            Complete Profile <Icon name="arr" style={{ width: '14px', height: '14px' }} />
-          </button>
+          {profileCompletion === 100 ? (
+            <p>Welcome back! Here's your health summary at a glance.</p>
+          ) : (
+            <p>
+              Your profile is {profileCompletion}% complete.{' '}
+              <button
+                className="fill-in"
+                type="button"
+                onClick={() => navigate(PATIENT_ROUTES.settings)}
+              >
+                Add the missing details
+              </button>
+            </p>
+          )}
         </div>
       </section>
 
