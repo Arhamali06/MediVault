@@ -11,6 +11,8 @@ interface UseFormOptions<T> {
 
 type Name<T> = Extract<keyof T, string>;
 
+export type UseForm<T extends object> = ReturnType<typeof useForm<T>>;
+
 /**
  * Small form state manager: live validation (shown after blur or a submit attempt),
  * server/field errors from AuthError, loading state and focus on the first invalid field.
@@ -61,13 +63,24 @@ export function useForm<T extends object>({ initialValues, validate, onSubmit }:
     onChange: (e: ChangeEvent<HTMLInputElement>) => setValue(name, e.target.checked),
   });
 
+  const focusFirstError = () =>
+    requestAnimationFrame(() => formRef.current?.querySelector<HTMLElement>(':not([inert] *)[aria-invalid="true"]')?.focus());
+
+  /** Checks only these fields, for forms in steps. Shows their errors and tells whether all are right. */
+  const checkFields = (names: Name<T>[]): boolean => {
+    names.forEach(markTouched);
+    if (names.every((name) => !errors[name])) return true;
+    focusFirstError();
+    return false;
+  };
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (submitting) return;
     setSubmitted(true);
     setFormError(null);
     if (Object.keys(errors).length > 0) {
-      requestAnimationFrame(() => formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
+      focusFirstError();
       return;
     }
     setSubmitting(true);
@@ -85,5 +98,5 @@ export function useForm<T extends object>({ initialValues, validate, onSubmit }:
     }
   };
 
-  return { values, field, checkbox, handleSubmit, submitting, formError, formRef, setValue };
+  return { values, errors, field, checkbox, checkFields, handleSubmit, submitting, formError, formRef, setValue };
 }

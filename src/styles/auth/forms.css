@@ -28,6 +28,38 @@
 .field__error { margin-top: 6px; font-size: 0.82rem; line-height: 1.35; color: var(--mv-error); }
 input[type='date'].field__input { padding-right: 12px; }
 
+/* Forms in steps: the steps lie side by side and slide through the card. */
+.steps { scroll-margin-top: 16px; }
+.steps .rule--center { display: none; }
+.steps .mv-card__badge { width: 58px; height: 58px; }
+.steps__bar { display: flex; margin-top: 18px; }
+.steps__bar li { position: relative; flex: 1; display: flex; justify-content: center; }
+.steps__bar li + li::before, .steps__bar li + li::after {
+  content: ''; position: absolute; top: 16px; right: calc(50% + 25px); left: calc(-50% + 25px); height: 3px; border-radius: 9px; background: var(--mv-track);
+}
+.steps__bar li + li::after { background: var(--mv-teal-500); transform: scaleX(0); transform-origin: left; transition: transform 0.38s cubic-bezier(0.4, 0, 0.2, 1); }
+.steps__bar li:is(.is-done, .is-current)::after { transform: none; }
+.steps__bar button {
+  display: grid; justify-items: center; gap: 6px; padding: 0; border: 0; border-radius: 10px; background: none;
+  font-size: 0.85rem; font-weight: 500; color: var(--mv-ink-soft); cursor: pointer;
+}
+.steps__bar button:disabled { cursor: default; }
+.steps__bar .is-current button { color: var(--mv-ink); font-weight: 600; }
+.steps__dot {
+  display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; font-weight: 600;
+  color: var(--mv-ink-soft); background: var(--mv-surface); box-shadow: inset 0 0 0 2px var(--mv-track); transition: background-color 0.3s, color 0.3s;
+}
+.steps__bar :is(.is-done, .is-current) .steps__dot { color: #fff; background: var(--mv-fill); box-shadow: none; }
+.steps__bar .is-current .steps__dot { box-shadow: 0 0 0 4px var(--mv-teal-100); }
+/* The padding leaves room for the focus rings, which would be cut off otherwise. */
+.steps__view { position: relative; display: grid; margin: 0 -6px; padding: 6px; overflow: hidden; overflow: clip; }
+.steps__pane { grid-area: 1 / 1; display: grid; gap: 16px; align-content: start; min-width: 0; outline: none; transition: transform 0.38s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s; }
+.steps__pane:is(.is-before, .is-after) { visibility: hidden; opacity: 0; transition: transform 0.38s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s, visibility 0s 0.38s; }
+.steps__pane.is-before { transform: translateX(calc(-100% - 12px)); }
+.steps__pane.is-after { transform: translateX(calc(100% + 12px)); }
+.steps__actions { display: flex; gap: 12px; }
+.steps__actions .steps__back { flex: none; width: auto; padding-inline: 24px 28px; }
+
 .meter { display: flex; gap: 8px; align-self: start; margin-top: -4px; }
 .meter span { flex: 1; height: 6px; border-radius: 9px; background: var(--mv-track); transition: background-color 0.2s; }
 .meter span.is-on { background: var(--mv-icon); }
@@ -75,5 +107,11 @@ input[type='date'].field__input { padding-right: 12px; }
 
 @media (max-width: 640px) {
   .form__grid { grid-template-columns: 1fr; }
+  .form__grid .span-2 { grid-column: auto; }
+  /* One field per row makes the steps very different in height, so the card follows the open one. */
+  .steps__pane:is(.is-before, .is-after) { position: absolute; inset: 6px 6px auto; }
+  .steps__actions { gap: 10px; }
+  .steps__actions .steps__back { padding-inline: 14px 18px; }
+  .steps__actions .mv-btn--lg { gap: 8px; padding-inline: 12px; font-size: 1rem; white-space: nowrap; }
   .meter__label { text-align: left; }
 }
