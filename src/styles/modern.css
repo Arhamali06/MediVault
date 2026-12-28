@@ -1,0 +1,404 @@
+/*
+ * Motion and light effects of all screens. Entrance animations only fill backwards: a finished one
+ * must not hold on to `transform`, or the hover effects of the same element would stop working.
+ * Visitors who prefer less motion get none of this (patient/interactions.css and auth/base.css).
+ */
+@property --sweep {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 100%;
+}
+@keyframes draw {
+  from {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes arc {
+  from {
+    stroke-dasharray: 0 100;
+  }
+}
+@keyframes sweep {
+  from {
+    --sweep: 0%;
+  }
+}
+@keyframes grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes grow-y {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes beat {
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: -22;
+  }
+}
+@keyframes float {
+  50% {
+    transform: translateY(-6px);
+  }
+}
+@keyframes wave {
+  20%,
+  60% {
+    transform: rotate(16deg);
+  }
+  40%,
+  80% {
+    transform: rotate(-10deg);
+  }
+}
+@keyframes swing {
+  25% {
+    transform: rotate(14deg);
+  }
+  50% {
+    transform: rotate(-11deg);
+  }
+  75% {
+    transform: rotate(6deg);
+  }
+}
+@keyframes ping {
+  from {
+    box-shadow: 0 0 0 0 rgba(217, 45, 45, 0.45);
+  }
+  to {
+    box-shadow: 0 0 0 9px rgba(217, 45, 45, 0);
+  }
+}
+
+/* ---- Cards ---- */
+.app .card {
+  transition:
+    transform 0.25s ease,
+    box-shadow 0.25s ease,
+    border-color 0.25s ease;
+}
+@media (hover: hover) {
+  .app .a-stat:is(button):hover {
+    transform: translateY(-3px);
+    box-shadow: 0 12px 28px rgba(20, 90, 78, 0.14);
+  }
+  .app .stat > .ic .i,
+  .app .a-stat > .i,
+  .app :is(.qg, .d-quick, .a-quick) button .i:first-child {
+    transition: transform 0.25s ease;
+  }
+  .app .stat:hover > .ic .i,
+  .app .a-stat:hover > .i,
+  .app :is(.qg, .d-quick, .a-quick) button:hover .i:first-child {
+    transform: scale(1.14) rotate(-5deg);
+  }
+  .app :is(.va, .d-view, .ai button, .d-quick button, .a-quick button) .i:last-child {
+    transition: transform 0.2s ease;
+  }
+  .app
+    :is(.va, .d-view, .ai button, .d-quick button, .a-quick button):hover
+    .i:last-child:not(:first-child) {
+    transform: translateX(4px);
+  }
+  .app .bell:hover .i {
+    animation: swing 0.6s ease;
+  }
+}
+.app .bell .d-badge {
+  animation: ping 1.6s ease-out 3;
+}
+
+/* ---- Entrance, one after the other ---- */
+.app :is(.stats, .a-stats, .week) > *,
+.app :is(.rec .row, .d-schedule li, .a-recent li) {
+  animation: rise 0.45s cubic-bezier(0.2, 0.7, 0.3, 1) backwards;
+  animation-delay: calc(var(--at, 0) * 60ms);
+}
+.app :is(.stats, .a-stats, .week, .d-schedule, .a-recent) > :nth-child(2),
+.app .rec .row:nth-child(3) {
+  --at: 1;
+}
+.app :is(.stats, .a-stats, .week, .d-schedule, .a-recent) > :nth-child(3),
+.app .rec .row:nth-child(4) {
+  --at: 2;
+}
+.app :is(.stats, .a-stats, .week, .d-schedule, .a-recent) > :nth-child(4),
+.app .rec .row:nth-child(5) {
+  --at: 3;
+}
+.app :is(.stats, .a-stats, .week) > :nth-child(5) {
+  --at: 4;
+}
+.app :is(.stats, .a-stats, .week) > :nth-child(6) {
+  --at: 5;
+}
+.app .week > :nth-child(7) {
+  --at: 6;
+}
+
+/* ---- Numbers and charts ---- */
+.app .main .count {
+  color: inherit;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+.draw {
+  animation: draw 1.1s 0.15s cubic-bezier(0.4, 0, 0.2, 1) backwards;
+}
+.draw-area {
+  animation: fade 0.7s 0.7s ease backwards;
+}
+.draw-dot {
+  animation: fade 0.3s 0.9s ease backwards;
+}
+.draw-bar {
+  animation: grow-y 0.6s cubic-bezier(0.2, 0.7, 0.3, 1) backwards;
+}
+.a-donut circle + circle {
+  animation: arc 0.9s 0.1s cubic-bezier(0.4, 0, 0.2, 1) backwards;
+}
+.a-bars s {
+  transform-origin: left;
+  animation: grow-x 0.7s cubic-bezier(0.2, 0.7, 0.3, 1) backwards;
+}
+.d-donut {
+  -webkit-mask: conic-gradient(#000 var(--sweep), transparent 0);
+  mask: conic-gradient(#000 var(--sweep), transparent 0);
+  animation: sweep 0.9s 0.1s cubic-bezier(0.4, 0, 0.2, 1) backwards;
+}
+.ava .ring circle + circle {
+  animation: arc 1s 0.2s ease backwards;
+}
+
+/* ---- Your week ---- */
+.week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 10px;
+}
+.week-day {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 10px 4px 16px;
+  overflow: hidden;
+  border: 1px solid var(--line2);
+  border-radius: 16px;
+  background: var(--card);
+  color: var(--ink);
+}
+.week-day small,
+.week-day span {
+  color: var(--mute);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.week-day b {
+  font-size: 20px;
+  line-height: 1.25;
+}
+.week-day:not(.free) span {
+  color: var(--pri2);
+  font-weight: 600;
+}
+/* How full the day is, compared with the busiest one. */
+.week-day i {
+  position: absolute;
+  bottom: 7px;
+  left: 50%;
+  width: calc(var(--part) * 60%);
+  height: 4px;
+  margin-left: calc(var(--part) * -30%);
+  border-radius: 4px;
+  background: var(--teal);
+  animation: grow-x 0.6s 0.4s ease backwards;
+}
+.week-day:hover {
+  border-color: var(--teal);
+  background: var(--mint);
+  transform: translateY(-2px);
+}
+.week-day[aria-pressed='true'] {
+  border-color: transparent;
+  background: linear-gradient(150deg, var(--deep), var(--deep2));
+  box-shadow: 0 8px 18px rgba(15, 90, 75, 0.24);
+  color: #fff;
+}
+.week-day[aria-pressed='true'] :is(small, span) {
+  color: #d4ece7;
+}
+.week-day[aria-pressed='true'] i {
+  background: #7fdcc4;
+}
+.week-plan {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 60px;
+  margin-top: 12px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--tint);
+  color: var(--text2);
+  text-align: left;
+  animation: rise 0.3s ease backwards;
+}
+.week-plan:is(button):hover {
+  background: var(--mint);
+}
+.week-plan img {
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.week-plan span {
+  flex: 1;
+  min-width: 0;
+}
+.week-plan :is(b, small) {
+  display: block;
+}
+.week-plan b {
+  color: var(--ink);
+}
+.week-plan .i {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--pri2);
+}
+
+.week-card {
+  margin-bottom: 16px;
+}
+
+/* ---- Records by type ---- */
+.types {
+  display: grid;
+  gap: 4px;
+  list-style: none;
+}
+.types button {
+  display: grid;
+  grid-template-columns: minmax(0, 150px) minmax(0, 1fr) 24px;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--ink);
+  text-align: left;
+}
+.types button:hover {
+  background: var(--mint);
+}
+.types i {
+  height: 9px;
+  overflow: hidden;
+  border-radius: 9px;
+  background: var(--soft2);
+}
+.types s {
+  display: block;
+  height: 100%;
+  border-radius: 9px;
+  background: linear-gradient(90deg, var(--fill2), var(--teal));
+  transform-origin: left;
+  animation: grow-x 0.8s 0.15s cubic-bezier(0.2, 0.7, 0.3, 1) backwards;
+}
+.types b {
+  text-align: right;
+}
+
+/* ---- Banners ---- */
+.wave {
+  display: inline-block;
+  transform-origin: 70% 75%;
+  animation: wave 1.4s 0.5s ease;
+}
+.ai img {
+  animation: float 4.5s ease-in-out infinite;
+}
+/* Takes the room between the text and the button, and gives way to the text. */
+.ai svg.ecg {
+  position: static;
+  flex: 0 100000 170px;
+  min-width: 0;
+  margin-left: auto;
+  opacity: 1;
+}
+.ai svg.ecg + button {
+  flex: none;
+  margin-left: 0;
+}
+.ai .ecg path {
+  opacity: 0.35;
+}
+.ai .ecg .beat {
+  opacity: 1;
+  stroke-linecap: round;
+  stroke-dasharray: 22 200;
+  stroke-dashoffset: 100;
+  animation: beat 3.2s linear infinite;
+}
+
+/* ---- Sign-in screens ---- */
+.auth__hero > *,
+.auth .mv-card {
+  animation: rise 0.55s cubic-bezier(0.2, 0.7, 0.3, 1) backwards;
+}
+.auth__hero > :nth-child(2) {
+  animation-delay: 0.08s;
+}
+.auth__hero > :nth-child(3) {
+  animation-delay: 0.16s;
+}
+.auth .mv-card {
+  animation-delay: 0.1s;
+}
+.auth__art {
+  animation: float 6s ease-in-out infinite;
+}
+
+@media (max-width: 640px) {
+  .week {
+    gap: 5px;
+  }
+  .week-day {
+    padding: 8px 0 14px;
+    border-radius: 12px;
+  }
+  .week-day :is(small, span) {
+    font-size: 10.5px;
+  }
+  .week-day b {
+    font-size: 17px;
+  }
+  .week-card {
+    margin-bottom: 14px;
+  }
+  .types button {
+    grid-template-columns: minmax(0, 125px) minmax(0, 1fr) 20px;
+    padding: 0 4px;
+  }
+}

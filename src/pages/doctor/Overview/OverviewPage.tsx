@@ -13,7 +13,9 @@ import {
 import { Sparkline } from '../../../components/doctor/ui/Sparkline';
 import { Icon } from '../../../components/patient/icons/Icon';
 import type { IconName } from '../../../components/patient/icons/iconNames';
+import { CountUp } from '../../../components/patient/ui/CountUp';
 import { Dropdown } from '../../../components/patient/ui/Dropdown';
+import { WeekStrip } from '../../../components/patient/ui/WeekStrip';
 import { useDoctor } from '../../../context/DoctorStore';
 import { useVisitActions } from '../../../hooks/useVisitActions';
 import { DOCTOR_ROUTES } from '../../../routes/paths';
@@ -116,7 +118,9 @@ export default function OverviewPage() {
             <Icon name="cal" />
           </div>
           <div>
-            <b className="d-num">{bookedOn(todayKey()).length}</b>
+            <b className="d-num">
+              <CountUp value={bookedOn(todayKey()).length} />
+            </b>
             <small>Today's Appointments</small>
             <span className="d-trend">
               {change === 0
@@ -134,7 +138,9 @@ export default function OverviewPage() {
             <Icon name="users" />
           </div>
           <div>
-            <b className="d-num">{patients.length}</b>
+            <b className="d-num">
+              <CountUp value={patients.length} />
+            </b>
             <small>Total Patients</small>
             <span className="d-trend">↑ +{newPatients(30)} in 30 days</span>
           </div>
@@ -148,7 +154,9 @@ export default function OverviewPage() {
             <Icon name="clock" />
           </div>
           <div>
-            <b className="d-num">{upcoming.length}</b>
+            <b className="d-num">
+              <CountUp value={upcoming.length} />
+            </b>
             <small>Upcoming Appointments</small>
             <span className="d-trend">
               {upcoming.filter((visit) => visit.date === todayKey()).length} still today
@@ -170,7 +178,9 @@ export default function OverviewPage() {
             <Icon name="hg" />
           </div>
           <div>
-            <b className="d-num">{requests.length}</b>
+            <b className="d-num">
+              <CountUp value={requests.length} />
+            </b>
             <small>Appointment Requests</small>
             <span className="d-trend wa">
               {requests.length ? '↗ Requires action' : 'All answered'}
@@ -183,6 +193,16 @@ export default function OverviewPage() {
             )}
           />
         </button>
+      </section>
+
+      <section className="card d-pad week-card">
+        <CardHead icon="cald" title="Your Week" text="Choose a day to see its schedule." />
+        <WeekStrip
+          label="Booked appointments of the next seven days"
+          value={day}
+          countOn={(key) => bookedOn(key).length}
+          onChange={(_, next) => setOffset(String(next))}
+        />
       </section>
 
       <section className="d-over-main">
@@ -200,7 +220,7 @@ export default function OverviewPage() {
             </button>
           </CardHead>
           {schedule.length ? (
-            <ul className="d-schedule">
+            <ul className="d-schedule" key={day}>
               {schedule.slice(0, 4).map((visit) => (
                 <li key={visit.id}>
                   <time>{visitRange(visit)}</time>
@@ -293,7 +313,11 @@ export default function OverviewPage() {
                 background: `conic-gradient(var(--pri2) 0 ${share(completed)}%, var(--chart-blue, #2f7de1) 0 ${share(completed + upcoming.length)}%, var(--chart-red, #e5484d) 0)`,
               }}
             >
-              <b>{share(completed)}%</b>
+              <b>
+                <span>
+                  <CountUp value={share(completed)} />%
+                </span>
+              </b>
             </div>
             <ul className="d-legend">
               <li>
@@ -324,12 +348,16 @@ export default function OverviewPage() {
           <div className="d-mini">
             <div>
               <Icon name="users" />
-              <b>{newPatients(Number(period))}</b>
+              <b>
+                <CountUp value={newPatients(Number(period))} />
+              </b>
               <small>New Patients</small>
             </div>
             <div>
               <Icon name="cal" />
-              <b>{inPeriod.length}</b>
+              <b>
+                <CountUp value={inPeriod.length} />
+              </b>
               <small>Appointments</small>
             </div>
             <div>

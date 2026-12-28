@@ -62,6 +62,8 @@ export function TimeChart({ label, labels, series, kind, details }: PlotProps) {
   const y = (value: number) => TOP + (HEIGHT - TOP - BOTTOM) * (1 - value / top);
   const every = Math.ceil(count / Math.max(1, Math.floor(inner / 58)));
   const barWidth = Math.min(26, (band * 0.64) / series.length);
+  // A different period draws the chart again.
+  const drawing = `${labels[0]}-${labels[count - 1]}-${count}`;
   const index = active !== null && active < count ? active : null;
 
   const onMove = (event: PointerEvent<SVGSVGElement>) => {
@@ -117,7 +119,9 @@ export function TimeChart({ label, labels, series, kind, details }: PlotProps) {
               const round = Math.min(4, height, barWidth / 2);
               return (
                 <path
-                  key={`${item.name}-${i}`}
+                  key={`${item.name}-${i}-${drawing}`}
+                  className="draw-bar"
+                  style={{ transformOrigin: `0 ${y(0)}px`, animationDelay: `${i * 25}ms` }}
                   fill={item.color}
                   opacity={index === null || index === i ? 1 : 0.45}
                   d={`M${left} ${y(0)}v${round - height}q0 ${-round} ${round} ${-round}h${barWidth - 2 * round}q${round} 0 ${round} ${round}v${height - round}z`}
@@ -125,13 +129,16 @@ export function TimeChart({ label, labels, series, kind, details }: PlotProps) {
               );
             })
           ) : (
-            <g key={item.name}>
+            <g key={`${item.name}-${drawing}`}>
               <path
+                className="draw-area"
                 fill={item.color}
-                opacity="0.08"
+                fillOpacity="0.1"
                 d={`M${x(0)} ${y(0)}${item.values.map((value, i) => `L${x(i)} ${y(value)}`).join('')}L${x(count - 1)} ${y(0)}Z`}
               />
               <path
+                className="draw"
+                pathLength="1"
                 fill="none"
                 stroke={item.color}
                 strokeWidth="2"
@@ -143,7 +150,7 @@ export function TimeChart({ label, labels, series, kind, details }: PlotProps) {
                   (count <= 14 || i === index) && (
                     <circle
                       key={i}
-                      className="a-dot"
+                      className="a-dot draw-dot"
                       cx={x(i)}
                       cy={y(value)}
                       r={i === index ? 6 : 4.5}

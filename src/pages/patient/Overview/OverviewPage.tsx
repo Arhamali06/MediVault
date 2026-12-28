@@ -1,6 +1,11 @@
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { CardHead } from '../../../components/doctor/ui/Bits';
+import { Sparkline } from '../../../components/doctor/ui/Sparkline';
+import { CountUp } from '../../../components/patient/ui/CountUp';
+import { WeekStrip } from '../../../components/patient/ui/WeekStrip';
 import { useApp } from '../../../context/AppStore';
-import { STATUS_CLASS } from '../../../data/mockData';
+import { CATEGORIES, STATUS_CLASS } from '../../../data/mockData';
 import { Icon } from '../../../components/patient/icons/Icon';
 import { images } from '../../../assets';
 import { PATIENT_ROUTES } from '../../../routes/paths';
@@ -12,11 +17,12 @@ import {
   isUpcoming,
   statusOf,
 } from '../../../utils/careStatus';
-import { showDay } from '../../../utils/dates';
+import { dayOf, trend } from '../../../utils/analytics';
+import { dateKeyFromToday, showDay, todayKey } from '../../../utils/dates';
 import { doctorPhoto } from '../../../utils/doctorPhoto';
 
 export default function OverviewPage() {
-  const { records, appointments, shares, profile, doctors, openModal } = useApp();
+  const { records, appointments, shares, profile, doctors, openModal, setFilter } = useApp();
   const navigate = useNavigate();
   const upcoming = appointments.filter(isUpcoming).sort(bySoonest);
   const planned = appointments
@@ -24,6 +30,18 @@ export default function OverviewPage() {
     .sort(bySoonest);
   const previous = appointments.filter(isPastAppointment);
   const activeShares = shares.filter(isShareActive);
+  const week = Array.from({ length: 7 }, (_, index) => dateKeyFromToday(index));
+  // Opens on the day of the next appointment, if there is one this week.
+  const [chosen, setChosen] = useState('');
+  const day = chosen || planned.find((item) => week.includes(item.date))?.date || todayKey();
+  const onDay = planned.filter((item) => item.date === day);
+  const openVisit = (id: string) =>
+    navigate(`${PATIENT_ROUTES.appointments}?appointment=${encodeURIComponent(id)}`);
+  const types = CATEGORIES.map((name) => ({
+    name,
+    count: records.filter((item) => item.category === name).length,
+  }));
+  const mostOfType = Math.max(1, ...types.map(({ count }) => count));
   const completedProfileFields = [
     profile.fullName,
     profile.email,
@@ -62,7 +80,9 @@ export default function OverviewPage() {
           )}
         </div>
         <div>
-          <h2>Welcome, {profile.displayName || profile.fullName} 👋</h2>
+          <h2>
+            Welcome, {profile.displayName || profile.fullName} <span className="wave">👋</span>
+          </h2>
           {profileCompletion === 100 ? (
             <p>Welcome back! Here's your health summary at a glance.</p>
           ) : (
@@ -88,18 +108,18 @@ export default function OverviewPage() {
           <div>
             <small>Total Medical Records</small>
             <div className="n">
-              <b>{records.length}</b>
+              <b>
+                <CountUp value={records.length} />
+              </b>
             </div>
           </div>
-          <svg
-            className="sp"
-            viewBox="0 0 110 40"
-            fill="none"
-            stroke="var(--chart-green, #2aa78f)"
-            strokeWidth="1.6"
-          >
-            <path d="M0 34C15 34 20 26 32 28S50 36 62 24 85 12 110 10" />
-          </svg>
+          <Sparkline
+            color="var(--chart-green, #2aa78f)"
+            values={trend(
+              records.map((item) => item.recordDate),
+              180,
+            )}
+          />
         </div>
         <div className="card stat">
           <div className="ic o">
@@ -108,18 +128,15 @@ export default function OverviewPage() {
           <div>
             <small>Upcoming Appointments</small>
             <div className="n">
-              <b>{upcoming.length}</b>
+              <b>
+                <CountUp value={upcoming.length} />
+              </b>
             </div>
           </div>
-          <svg
-            className="sp"
-            viewBox="0 0 110 40"
-            fill="none"
-            stroke="var(--chart-orange, #f3b25a)"
-            strokeWidth="1.6"
-          >
-            <path d="M0 36C20 36 30 30 45 32S65 36 80 24 100 18 110 18" />
-          </svg>
+          <Sparkline
+            color="var(--chart-orange, #f3b25a)"
+            values={week.map((key) => upcoming.filter((item) => item.date === key).length)}
+          />
         </div>
         <div className="card stat">
           <div className="ic">
@@ -128,18 +145,18 @@ export default function OverviewPage() {
           <div>
             <small>Previous Consultations</small>
             <div className="n">
-              <b>{previous.length}</b>
+              <b>
+                <CountUp value={previous.length} />
+              </b>
             </div>
           </div>
-          <svg
-            className="sp"
-            viewBox="0 0 110 40"
-            fill="none"
-            stroke="var(--chart-green, #2aa78f)"
-            strokeWidth="1.6"
-          >
-            <path d="M0 34C15 34 20 26 32 28S50 36 62 24 85 12 110 10" />
-          </svg>
+          <Sparkline
+            color="var(--chart-green, #2aa78f)"
+            values={trend(
+              previous.map((item) => item.date),
+              180,
+            )}
+          />
         </div>
         <div className="card stat">
           <div className="ic r">
@@ -148,18 +165,18 @@ export default function OverviewPage() {
           <div>
             <small>Shared Records</small>
             <div className="n">
-              <b>{activeShares.length}</b>
+              <b>
+                <CountUp value={activeShares.length} />
+              </b>
             </div>
           </div>
-          <svg
-            className="sp"
-            viewBox="0 0 110 40"
-            fill="none"
-            stroke="var(--chart-red, #ef7b86)"
-            strokeWidth="1.6"
-          >
-            <path d="M0 36C20 36 30 30 45 32S65 36 80 26 100 18 110 14" />
-          </svg>
+          <Sparkline
+            color="var(--chart-red, #ef7b86)"
+            values={trend(
+              activeShares.map((item) => dayOf(item.createdAt)),
+              180,
+            )}
+          />
         </div>
       </section>
 
@@ -212,11 +229,7 @@ export default function OverviewPage() {
                 <button
                   className="ap appointment-overview"
                   key={appointment.id}
-                  onClick={() =>
-                    navigate(
-                      `${PATIENT_ROUTES.appointments}?appointment=${encodeURIComponent(appointment.id)}`,
-                    )
-                  }
+                  onClick={() => openVisit(appointment.id)}
                 >
                   <img src={doctorPhoto(doctor)} alt="" />
                   <span className="d">
@@ -266,6 +279,62 @@ export default function OverviewPage() {
         </div>
       </section>
 
+      <section className="grid">
+        <div className="card d-pad">
+          <CardHead icon="cald" title="Your Week" text="Choose a day to see what is planned." />
+          <WeekStrip
+            label="Appointments of the next seven days"
+            value={day}
+            countOn={(key) => planned.filter((item) => item.date === key).length}
+            onChange={setChosen}
+          />
+          {onDay.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              className="week-plan"
+              onClick={() => openVisit(item.id)}
+            >
+              <img src={doctorPhoto(doctors.find(({ id }) => id === item.doctorId))} alt="" />
+              <span>
+                <b>{item.doctorName}</b>
+                <small>
+                  {item.time} • {statusOf(item)}
+                </small>
+              </span>
+              <Icon name="arr" />
+            </button>
+          ))}
+          {!onDay.length && (
+            <p className="week-plan" key={day}>
+              <Icon name="okc" /> Nothing planned on {showDay(day)}.
+            </p>
+          )}
+        </div>
+        <div className="card d-pad">
+          <CardHead icon="bars" title="Records by Type" text="Choose a type to open its records." />
+          <ul className="types">
+            {types.map(({ name, count }) => (
+              <li key={name}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFilter(name);
+                    navigate(PATIENT_ROUTES.records);
+                  }}
+                >
+                  <span>{name}</span>
+                  <i>
+                    <s style={{ width: `${(count / mostOfType) * 100}%` }} />
+                  </i>
+                  <b>{count}</b>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
       <section className="ai">
         <img src={images.robotHead} alt="" />
         <div className="t">
@@ -275,8 +344,9 @@ export default function OverviewPage() {
             about your health.
           </p>
         </div>
-        <svg className="ecg" viewBox="0 0 340 52" fill="none" stroke="#5cc7b1" strokeWidth="2">
-          <path d="M0 28h190l8-14 8 34 9-44 9 38 7-12h109" />
+        <svg className="ecg" viewBox="150 0 170 52" fill="none" stroke="#5cc7b1" strokeWidth="2">
+          <path d="M150 28h60l8-14 8 34 9-44 9 38 7-12h69" />
+          <path className="beat" pathLength="100" d="M150 28h60l8-14 8 34 9-44 9 38 7-12h69" />
         </svg>
         <button onClick={() => navigate(PATIENT_ROUTES.assistant)}>
           Start Chat <Icon name="arr" style={{ width: '15px', height: '15px' }} />

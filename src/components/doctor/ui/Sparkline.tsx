@@ -1,5 +1,8 @@
+import { useId } from 'react';
+
 /** Small trend line of a statistic card, drawn from real values. */
 export function Sparkline({ values, color }: { values: number[]; color: string }) {
+  const fill = useId();
   const low = Math.min(...values);
   const range = Math.max(...values) - low || 1;
   const points = values.map((value, index) => [
@@ -16,8 +19,19 @@ export function Sparkline({ values, color }: { values: number[]; color: string }
     .join('');
   return (
     <svg className="sp" viewBox="0 0 110 40" fill="none" aria-hidden="true">
-      <path d={`${path}V40H0Z`} fill={color} opacity=".08" />
-      <path d={path} stroke={color} strokeWidth="1.6" />
+      <linearGradient id={fill} x1="0" y1="0" x2="0" y2="1">
+        <stop stopColor={color} stopOpacity=".28" />
+        <stop offset="1" stopColor={color} stopOpacity="0" />
+      </linearGradient>
+      <path className="draw-area" d={`${path}V40H0Z`} fill={`url(#${fill})`} />
+      <path
+        className="draw"
+        d={path}
+        pathLength="1"
+        stroke={color}
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
     </svg>
   );
 }

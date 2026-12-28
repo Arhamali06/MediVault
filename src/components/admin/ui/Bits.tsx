@@ -13,6 +13,7 @@ import { formatAgo } from '../../../utils/schedule';
 import { Sparkline } from '../../doctor/ui/Sparkline';
 import { Icon } from '../../patient/icons/Icon';
 import type { IconName } from '../../patient/icons/iconNames';
+import { CountUp } from '../../patient/ui/CountUp';
 import { Dropdown } from '../../patient/ui/Dropdown';
 
 /** Photo or initials of a user. Decorative: the name is always beside it. */
@@ -99,7 +100,7 @@ export function StatGrid({ stats }: { stats: Stat[] }) {
         const content = (
           <>
             <Icon name={stat.icon} />
-            <b>{typeof stat.value === 'number' ? stat.value.toLocaleString() : stat.value}</b>
+            <b>{typeof stat.value === 'number' ? <CountUp value={stat.value} /> : stat.value}</b>
             <span>{stat.label}</span>
             {stat.hint && <small>{stat.hint}</small>}
             {stat.trend && <Sparkline {...stat.trend} />}
