@@ -329,6 +329,10 @@
 .app .ap2 .im {
   width: min(262px, 36%);
 }
+
+.app .ap2 .ph {
+  max-width: 62%;
+}
 .app .ap2 .in {
   max-width: min(346px, 62%);
 }

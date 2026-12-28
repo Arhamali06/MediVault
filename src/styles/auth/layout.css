@@ -63,11 +63,6 @@
 .divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--mv-border); }
 .rule-line { height: 1px; margin: 20px 0 14px; background: var(--mv-border); }
 
-.trio { display: flex; margin-top: 26px; }
-.trio li { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 0 8px; text-align: center; font-size: 0.9rem; line-height: 1.25; color: var(--mv-ink-soft); }
-.trio li + li { border-left: 1px solid var(--mv-border); }
-.trio__icon { display: grid; place-items: center; width: 54px; height: 54px; border-radius: 50%; background: var(--mv-teal-100); color: var(--mv-teal-700); }
-.trio__icon img { width: 32px; height: 32px; object-fit: contain; }
 
 .roles { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 28px 0 24px; }
 .role {
@@ -99,6 +94,37 @@
   .auth__art, .auth__points { display: none; }
   .auth__foot { gap: 0; }
 }
+/* Beside the form: a green panel with a light circle behind the picture. Same in both themes. */
+@media (min-width: 961px) {
+  .auth__hero {
+    position: relative; isolation: isolate; overflow: hidden; padding: clamp(24px, 4vh, 40px) 32px; border-radius: 32px; color: #fff;
+    background: linear-gradient(155deg, #0c5145, #13705f 55%, #1f9179); box-shadow: 0 30px 60px -34px rgba(10, 70, 58, 0.8);
+  }
+  .auth__hero::before, .auth__hero::after { content: ''; position: absolute; z-index: -1; border-radius: 50%; background: rgba(255, 255, 255, 0.05); }
+  .auth__hero::before { top: -130px; right: -110px; width: 340px; height: 340px; box-shadow: 0 0 0 46px rgba(255, 255, 255, 0.04), 0 0 0 96px rgba(255, 255, 255, 0.03); }
+  .auth__hero::after { bottom: -150px; left: -130px; width: 330px; height: 330px; }
+  .auth__hero .mv-logo { padding: 8px 18px 8px 12px; border-radius: 18px; background: #fff; }
+  .auth__hero .mv-logo__mark { width: 38px; height: 34px; }
+  .auth__hero .mv-logo__word { font-size: 1.45rem; color: #0f7b6c; }
+  .auth__title { font-size: clamp(2.1rem, 3.4vw, 3.1rem); }
+  .auth__accent { color: #9ff0da; }
+  .auth__lead { font-size: clamp(1rem, 1.3vw, 1.2rem); color: #dcf3ed; }
+  .auth__body > .rule { display: none; }
+  .auth__art { max-height: clamp(180px, 34vh, 360px); }
+  /* The picture is drawn for a light page. */
+  .auth__stage { position: relative; display: grid; place-items: center; margin-top: clamp(14px, 3vh, 30px); }
+  .auth__stage::before { content: ''; position: absolute; width: min(118%, 420px); aspect-ratio: 1.25; border-radius: 48% 52% 46% 54% / 56% 50% 50% 44%; background: radial-gradient(circle at 40% 30%, #f3fffb, #c9f2e6); }
+  .auth__stage .auth__art { position: relative; margin: 0; }
+  .auth__points { gap: 10px; }
+  .auth__points li, .auth__points li:first-child, .auth__points li:last-child {
+    padding: 8px 14px 8px 8px; border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 16px;
+    color: #e6f7f2; background: rgba(6, 52, 43, 0.38);
+  }
+  .auth__points img { width: 34px; height: 34px; padding: 5px; border-radius: 11px; background: #fff; }
+  .auth__points strong { color: #fff; }
+  .auth__back, .auth__back:hover { color: #fff; }
+  .auth__back:hover { text-decoration: underline; }
+}
 /* Phones: logo in the middle, a banner like in the dashboards, then the form. */
 @media (max-width: 640px) {
   .auth { padding: 14px; row-gap: 16px; padding-block: max(14px, env(safe-area-inset-top, 0px)) max(14px, env(safe-area-inset-bottom, 0px)); }
@@ -126,6 +152,4 @@
   .mv-card, .mv-card--wide, .mv-card--compact { border-radius: 24px; padding: 22px 18px; }
   .roles { grid-template-columns: 1fr; }
   .mv-card--compact .role__art { height: 110px; }
-  .trio li { font-size: 0.78rem; }
-  .trio__icon { width: 46px; height: 46px; }
 }

@@ -1338,9 +1338,11 @@
   justify-content: center;
   height: 46px;
   margin: 0;
-  padding: 0 10px;
+  padding: 0 6px;
+  gap: 6px;
   border-radius: 12px;
-  font-size: 13.5px;
+  font-size: 13px;
+  letter-spacing: -0.01em;
 }
 .d-mini-records {
   display: grid;

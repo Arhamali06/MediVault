@@ -1,15 +1,13 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import AuthLayout from '../../layouts/AuthLayout';
 import CardHeader from '../../components/auth/CardHeader';
-import FeatureTrio from '../../components/auth/FeatureTrio';
 import { LockLabel, MailLabel } from '../../components/auth/LabelBadges';
 import Alert from '../../components/auth/ui/Alert';
 import Button from '../../components/auth/ui/Button';
 import Checkbox from '../../components/auth/ui/Checkbox';
-import Icon from '../../components/auth/ui/Icon';
 import PasswordField from '../../components/auth/ui/PasswordField';
 import TextField from '../../components/auth/ui/TextField';
-import { icons, illustrations } from '../../assets/auth';
+import { illustrations } from '../../assets/auth';
 import { useAuth } from '../../hooks/useAuth';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { useForm } from '../../hooks/useForm';
@@ -17,12 +15,6 @@ import { AuthError } from '../../services/auth/authError';
 import { AUTH_ROUTES, pathAfterLogin, type LoginRedirectState } from '../../routes/paths';
 import type { LoginValues } from '../../types/auth';
 import { validateLogin } from '../../utils/validation/authValidation';
-
-const FEATURES = [
-  { icon: <img src={icons.secure} alt="" />, label: 'Secure Access' },
-  { icon: <img src={icons.healthcare} alt="" />, label: 'Manage Records' },
-  { icon: <Icon name="people" size={28} />, label: 'Connect with Doctors' },
-] as const;
 
 export default function LoginPage() {
   useDocumentTitle('Sign In');
@@ -52,7 +44,6 @@ export default function LoginPage() {
       lead="Access your health records and manage your medical journey."
     >
       <CardHeader large title="Sign In to MediVault" subtitle="Your health. Our priority." />
-      <FeatureTrio items={FEATURES} />
 
       <form className="form form--stack" onSubmit={form.handleSubmit} noValidate ref={form.formRef}>
         {form.formError ? <Alert tone="error">{form.formError}</Alert> : notice && <Alert tone="error">{notice}</Alert>}

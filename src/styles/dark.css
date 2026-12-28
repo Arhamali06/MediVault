@@ -59,8 +59,7 @@
     content: url(../assets/dark/doctor.png);
   }
   /* The remaining pictures are a brighter turquoise than this theme. */
-  :root[data-theme='dark']
-    :is(img[src*='report-laptop'], img[src*='robot-'], .trio__icon img, .auth__points img) {
+  :root[data-theme='dark'] :is(img[src*='report-laptop'], img[src*='robot-'], .auth__points img) {
     filter: hue-rotate(-10deg) saturate(0.8) brightness(0.9);
   }
   :root[data-theme='dark'] .auth__art:is([src*='hero-stethoscope'], [src*='records-clipboard']) {

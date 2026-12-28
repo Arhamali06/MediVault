@@ -13,6 +13,12 @@ export function dateKeyFromToday(days: number): string {
   return toDateKey(date);
 }
 
+/** "Today", "Tomorrow" or "In 4 days" for a day that is still to come. */
+export function untilDay(key: string): string {
+  const days = Math.round((fromDateKey(key).getTime() - fromDateKey(todayKey()).getTime()) / 864e5);
+  return days <= 0 ? 'Today' : days === 1 ? 'Tomorrow' : `In ${days} days`;
+}
+
 /** Turns a date key into a local Date at midnight. */
 export const fromDateKey = (key: string): Date => new Date(`${key}T00:00:00`);
 

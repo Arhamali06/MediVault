@@ -1,0 +1,380 @@
+/*
+ * The shared look of all three dashboards: card headings, quick actions, the green
+ * "next" card, health summary and record folders. Phones adjust it in styles/phone.css.
+ */
+
+/* ---- Surfaces ---- */
+.app .card {
+  border-radius: 22px;
+}
+.app .ic {
+  border-radius: 14px;
+}
+.app :is(.d-head, .h) > .i {
+  width: 38px;
+  height: 38px;
+  padding: 9px;
+  border-radius: 12px;
+  background: var(--mint);
+  color: var(--pri2);
+}
+.app .d-mint .d-head > .i {
+  background: var(--card);
+}
+
+/* ---- Number cards: their icons stay round ---- */
+.app .stat > .ic {
+  border-radius: 50%;
+}
+
+/* A label on two lines makes the card taller. */
+.app .stat {
+  height: auto;
+  min-height: 104px;
+}
+.app.doc-overview .stat {
+  min-height: 116px;
+}
+
+/* ---- Quick actions ---- */
+.app .qg button {
+  justify-content: flex-start;
+  height: 58px;
+  padding: 0 12px;
+  border-radius: 16px;
+  text-align: left;
+}
+.app .d-quick button {
+  min-height: 60px;
+  padding: 0 16px 0 11px;
+  border-radius: 18px;
+}
+.app :is(.qg, .d-quick, .a-quick) button > .i:first-child {
+  width: 38px;
+  height: 38px;
+  padding: 9px;
+  border-radius: 12px;
+  background: var(--mint-strong);
+  color: var(--pri2);
+}
+.app :is(.qg, .d-quick, .a-quick) button:nth-child(2) > .i:first-child {
+  background: var(--info);
+  color: var(--blue);
+}
+.app :is(.qg, .d-quick, .a-quick) button:nth-child(3) > .i:first-child {
+  background: var(--vio);
+  color: var(--viot);
+}
+.app :is(.qg, .d-quick, .a-quick) button:nth-child(4) > .i:first-child {
+  background: var(--wa);
+  color: var(--orange);
+}
+
+/* ---- What is next ---- */
+.next {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  padding: 20px;
+  overflow: hidden;
+  border-radius: 22px;
+  background: linear-gradient(140deg, var(--deep), var(--deep2) 60%, #1b8a75);
+  box-shadow: 0 18px 34px -20px rgba(10, 70, 58, 0.75);
+  color: #fff;
+}
+/* Rings in the corner. */
+.next::before {
+  content: '';
+  position: absolute;
+  top: -110px;
+  right: -90px;
+  width: 280px;
+  height: 280px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.05);
+  box-shadow:
+    0 0 0 38px rgba(255, 255, 255, 0.04),
+    0 0 0 78px rgba(255, 255, 255, 0.03);
+}
+.next > * {
+  position: relative;
+}
+.next-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: #d4ece7;
+  font-size: 13.5px;
+  font-weight: 500;
+}
+.next-label span {
+  padding: 5px 12px;
+  border-radius: 20px;
+  background: #fff;
+  color: #0f5a4b;
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.next-who {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.next-who > div {
+  min-width: 0;
+}
+.next-who > :is(img, .d-ava) {
+  flex: none;
+  width: 62px;
+  height: 62px;
+  border: 3px solid rgba(255, 255, 255, 0.35);
+  border-radius: 20px;
+  object-fit: cover;
+}
+.next h3 {
+  font-size: 19px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.next-who p {
+  margin-top: 3px;
+  color: #d4ece7;
+}
+.next-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  list-style: none;
+}
+.next-facts li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.12);
+  font-size: 13px;
+  font-weight: 500;
+}
+.next-facts .i {
+  width: 16px;
+  height: 16px;
+}
+.next-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: auto;
+}
+.next-actions button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex: 1;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  border-radius: 14px;
+  background: none;
+  color: #fff;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.next-actions button:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+.next-actions button:first-child {
+  border-color: #fff;
+  background: #fff;
+  color: #0f5a4b;
+}
+.next-actions button:first-child:hover {
+  background: #e3f3ef;
+}
+.next-faces {
+  display: flex;
+  flex: none;
+}
+.next-faces .d-ava {
+  border: 2px solid var(--deep2);
+}
+.next-faces > * + * {
+  margin-left: -14px;
+}
+@media (min-width: 901px) {
+  .next.wide {
+    flex-flow: row wrap;
+    align-items: center;
+    gap: 14px 22px;
+    margin-bottom: 18px;
+    padding: 18px 22px;
+  }
+  .next.wide .next-label {
+    width: 100%;
+    justify-content: flex-start;
+  }
+  .next.wide .next-who {
+    flex: 1 1 300px;
+  }
+  .next.wide .next-actions {
+    margin: 0;
+  }
+}
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 16px;
+  margin-bottom: 18px;
+}
+@media (max-width: 1100px) {
+  .split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .split > .next {
+    order: -1;
+  }
+}
+
+/* ---- Health summary ---- */
+.vitals {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.vitals button {
+  --v: var(--mint);
+  --vt: var(--pri2);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 1px 10px;
+  min-height: 66px;
+  padding: 10px 12px;
+  border: 1px solid transparent;
+  border-radius: 16px;
+  background: var(--v);
+  text-align: left;
+}
+.vitals button:hover {
+  border-color: var(--vt);
+}
+.vitals .i {
+  grid-row: 1 / span 2;
+  width: 22px;
+  height: 22px;
+  color: var(--vt);
+}
+.vitals b {
+  align-self: end;
+  overflow: hidden;
+  font-size: 15px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vitals small {
+  align-self: start;
+  color: var(--text2);
+  font-size: 12.5px;
+}
+.vitals .r {
+  --v: var(--er-soft);
+  --vt: var(--red);
+}
+.vitals .o {
+  --v: var(--wa-soft);
+  --vt: var(--orange);
+}
+.vitals .v {
+  --v: var(--vio-soft);
+  --vt: var(--viot);
+}
+
+/* ---- Record folders ---- */
+.folders {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+}
+.folders button {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 14px 8px;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--line2);
+  border-radius: 18px;
+  background: var(--card);
+  text-align: left;
+}
+.folders button:hover {
+  border-color: var(--teal);
+  background: var(--tint);
+  transform: translateY(-3px);
+}
+.folders > button > .i {
+  width: 40px;
+  height: 40px;
+  padding: 10px;
+  border-radius: 12px;
+  background: var(--mint-strong);
+  color: var(--pri2);
+}
+.folders .r .i {
+  background: var(--er);
+  color: var(--red);
+}
+.folders .v .i {
+  background: var(--vio);
+  color: var(--viot);
+}
+.folders .b .i {
+  background: var(--info);
+  color: var(--blue);
+}
+.folders .o .i {
+  background: var(--wa);
+  color: var(--orange);
+}
+.folders b {
+  font-size: 22px;
+}
+.folders span {
+  grid-column: 1 / -1;
+  font-weight: 600;
+}
+.folders small {
+  display: block;
+  margin-top: 2px;
+  color: var(--mute);
+  font-size: 12.5px;
+  font-weight: 400;
+}
+@media (max-width: 1100px) {
+  .folders {
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  }
+}
+
+/* ---- Tables and tabs ---- */
+.app .d-table th {
+  background: var(--tint);
+  color: var(--text2);
+  font-size: 12.5px;
+}
+.app .d-table-card {
+  overflow: hidden;
+}
+.app .tabs {
+  scrollbar-width: none;
+}
+@media (min-width: 641px) {
+  .app .records-list .tabs {
+    flex-wrap: wrap;
+  }
+}

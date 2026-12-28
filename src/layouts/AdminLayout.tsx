@@ -56,7 +56,7 @@ function AdminShell() {
           <AdminHeader route={route} onMenuClick={() => setMenuOpen(true)} />
           <Outlet />
         </main>
-        <AdminTabBar onMore={() => setMenuOpen(true)} />
+        <AdminTabBar />
         <AdminModalHost />
         <div className="toasts" role="status" aria-live="polite">
           {toasts.map((toast) => (

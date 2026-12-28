@@ -3,18 +3,15 @@ import type { IconName } from '../icons/iconNames';
 import { Icon } from '../icons/Icon';
 import { PATIENT_ROUTES } from '../../../routes/paths';
 
-interface MobileTabBarProps {
-  onMore: () => void;
-}
-
 const TABS: { path: string; label: string; icon: IconName }[] = [
   { path: PATIENT_ROUTES.home, label: 'Home', icon: 'home' },
   { path: PATIENT_ROUTES.records, label: 'Records', icon: 'file' },
   { path: PATIENT_ROUTES.appointments, label: 'Appointments', icon: 'cal' },
+  { path: PATIENT_ROUTES.settings, label: 'Settings', icon: 'gear' },
 ];
 
 /** Bottom navigation shown on phones only (see styles/responsive.css). */
-export function MobileTabBar({ onMore }: MobileTabBarProps) {
+export function MobileTabBar() {
   return (
     <nav className="tabbar" aria-label="Quick navigation">
       {TABS.map((tab) => (
@@ -28,10 +25,6 @@ export function MobileTabBar({ onMore }: MobileTabBarProps) {
           {tab.label}
         </NavLink>
       ))}
-      <button type="button" onClick={onMore}>
-        <Icon name="grid" />
-        More
-      </button>
     </nav>
   );
 }

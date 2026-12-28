@@ -57,7 +57,7 @@ function PatientShell() {
           <Header route={route} onMenuClick={() => setMenuOpen(true)} />
           <Outlet />
         </main>
-        <MobileTabBar onMore={() => setMenuOpen(true)} />
+        <MobileTabBar />
         <ModalHost />
         <ToastHost />
       </div>

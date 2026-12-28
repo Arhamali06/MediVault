@@ -10,6 +10,7 @@ import './styles/doctor/doctor.css';
 import './styles/doctor/responsive.css';
 import './styles/admin/admin.css';
 import './styles/sidebar.css';
+import './styles/look.css';
 import './styles/phone.css';
 import './styles/modern.css';
 

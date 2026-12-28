@@ -7,10 +7,11 @@ const TABS: { path: string; label: string; icon: IconName }[] = [
   { path: DOCTOR_ROUTES.home, label: 'Home', icon: 'home' },
   { path: DOCTOR_ROUTES.appointments, label: 'Appointments', icon: 'cal' },
   { path: DOCTOR_ROUTES.patients, label: 'Patients', icon: 'users' },
+  { path: DOCTOR_ROUTES.settings, label: 'Settings', icon: 'gear' },
 ];
 
 /** Bottom navigation shown on phones only. */
-export function DoctorTabBar({ onMore }: { onMore: () => void }) {
+export function DoctorTabBar() {
   return (
     <nav className="tabbar" aria-label="Quick navigation">
       {TABS.map((tab) => (
@@ -24,10 +25,6 @@ export function DoctorTabBar({ onMore }: { onMore: () => void }) {
           {tab.label}
         </NavLink>
       ))}
-      <button type="button" onClick={onMore}>
-        <Icon name="grid" />
-        More
-      </button>
     </nav>
   );
 }

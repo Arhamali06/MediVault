@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ActionMenu } from '../../../components/doctor/ui/ActionMenu';
 import { ActivityList } from '../../../components/doctor/ui/ActivityList';
-import { DoctorPhoto } from '../../../components/doctor/ui/Avatars';
+import { DoctorPhoto, PatientAvatar } from '../../../components/doctor/ui/Avatars';
 import {
   Banner,
   BannerIcon,
@@ -15,13 +15,16 @@ import { Icon } from '../../../components/patient/icons/Icon';
 import type { IconName } from '../../../components/patient/icons/iconNames';
 import { CountUp } from '../../../components/patient/ui/CountUp';
 import { Dropdown } from '../../../components/patient/ui/Dropdown';
+import { NextUp } from '../../../components/patient/ui/NextUp';
 import { WeekStrip } from '../../../components/patient/ui/WeekStrip';
 import { useDoctor } from '../../../context/DoctorStore';
 import { useVisitActions } from '../../../hooks/useVisitActions';
 import { DOCTOR_ROUTES } from '../../../routes/paths';
 import type { Visit } from '../../../types/doctor';
-import { dateKeyFromToday, fromDateKey, todayKey } from '../../../utils/dates';
+import { bySoonest } from '../../../utils/careStatus';
+import { dateKeyFromToday, fromDateKey, todayKey, untilDay } from '../../../utils/dates';
 import {
+  ageOf,
   byTime,
   isOpenRequest,
   isUpcomingVisit,
@@ -65,12 +68,17 @@ export default function OverviewPage() {
   const [offset, setOffset] = useState('0');
   const [period, setPeriod] = useState('30');
 
+  const week = Array.from({ length: 7 }, (_, index) => index);
   const day = dateKeyFromToday(Number(offset));
   const booked = visits.filter(isBooked);
   const bookedOn = (key: string) => booked.filter((visit) => visit.date === key);
   const schedule = bookedOn(day).sort(byTime);
   const change = bookedOn(todayKey()).length - bookedOn(dateKeyFromToday(-1)).length;
   const upcoming = visits.filter(isUpcomingVisit);
+  const ahead = week.map((index) => ({ index, count: bookedOn(dateKeyFromToday(index)).length }));
+  const busiest = ahead.reduce((most, item) => (item.count > most.count ? item : most));
+  const next = [...upcoming].sort(bySoonest)[0];
+  const nextPatient = next && patientById(next.patientId);
   const requests = visits.filter(isOpenRequest);
   const newPatients = (days: number) =>
     patients.filter((patient) => patient.since > dateKeyFromToday(-days)).length;
@@ -85,7 +93,6 @@ export default function OverviewPage() {
   );
   const attended = inPeriod.filter((visit) => statusOf(visit) === 'Completed').length;
   const missed = inPeriod.filter((visit) => visit.status === 'No-show').length;
-  const week = Array.from({ length: 7 }, (_, index) => index);
 
   return (
     <>
@@ -195,14 +202,64 @@ export default function OverviewPage() {
         </button>
       </section>
 
-      <section className="card d-pad week-card">
-        <CardHead icon="cald" title="Your Week" text="Choose a day to see its schedule." />
-        <WeekStrip
-          label="Booked appointments of the next seven days"
-          value={day}
-          countOn={(key) => bookedOn(key).length}
-          onChange={(_, next) => setOffset(String(next))}
-        />
+      <section className="split">
+        <div className="card d-pad">
+          <CardHead icon="cald" title="Your Week" text="Choose a day to see its schedule." />
+          <WeekStrip
+            label="Booked appointments of the next seven days"
+            value={day}
+            countOn={(key) => bookedOn(key).length}
+            onChange={(_, next) => setOffset(String(next))}
+          />
+          <p className="week-plan">
+            <Icon name="cal" />
+            <span>
+              <b>{ahead.reduce((sum, item) => sum + item.count, 0)} visits in these seven days</b>
+              {busiest.count > 0 && (
+                <small>
+                  Busiest: {dayName(busiest.index)} ({busiest.count})
+                </small>
+              )}
+            </span>
+          </p>
+        </div>
+        {next && nextPatient ? (
+          <NextUp
+            label="Your next patient"
+            when={untilDay(next.date)}
+            picture={<PatientAvatar patient={nextPatient} size={62} />}
+            title={nextPatient.name}
+            text={`${next.type} • ${ageOf(nextPatient.dateOfBirth)} years`}
+            facts={[
+              { icon: 'cal', text: longDay(next.date) },
+              { icon: 'clock', text: next.time },
+            ]}
+          >
+            <button type="button" onClick={() => openModal({ kind: 'visit', id: next.id })}>
+              View Details <Icon name="arr" />
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate(`${DOCTOR_ROUTES.records}?patient=${nextPatient.id}`)}
+            >
+              <Icon name="folder" /> Records
+            </button>
+          </NextUp>
+        ) : (
+          <NextUp
+            label="Your next patient"
+            title="No visits ahead"
+            text={
+              requests.length
+                ? `${requests.length} requests are waiting for your answer.`
+                : 'New requests will show up here.'
+            }
+          >
+            <button type="button" onClick={() => navigate(DOCTOR_ROUTES.appointments)}>
+              Open Appointments <Icon name="arr" />
+            </button>
+          </NextUp>
+        )}
       </section>
 
       <section className="d-over-main">

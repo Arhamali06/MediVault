@@ -289,47 +289,6 @@
   margin-bottom: 16px;
 }
 
-/* ---- Records by type ---- */
-.types {
-  display: grid;
-  gap: 4px;
-  list-style: none;
-}
-.types button {
-  display: grid;
-  grid-template-columns: minmax(0, 150px) minmax(0, 1fr) 24px;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  min-height: 40px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: 12px;
-  background: none;
-  color: var(--ink);
-  text-align: left;
-}
-.types button:hover {
-  background: var(--mint);
-}
-.types i {
-  height: 9px;
-  overflow: hidden;
-  border-radius: 9px;
-  background: var(--soft2);
-}
-.types s {
-  display: block;
-  height: 100%;
-  border-radius: 9px;
-  background: linear-gradient(90deg, var(--fill2), var(--teal));
-  transform-origin: left;
-  animation: grow-x 0.8s 0.15s cubic-bezier(0.2, 0.7, 0.3, 1) backwards;
-}
-.types b {
-  text-align: right;
-}
-
 /* ---- Banners ---- */
 .wave {
   display: inline-block;
@@ -396,9 +355,5 @@
   }
   .week-card {
     margin-bottom: 14px;
-  }
-  .types button {
-    grid-template-columns: minmax(0, 125px) minmax(0, 1fr) 20px;
-    padding: 0 4px;
   }
 }

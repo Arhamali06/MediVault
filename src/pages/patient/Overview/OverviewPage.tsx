@@ -3,10 +3,13 @@ import { useNavigate } from 'react-router-dom';
 import { CardHead } from '../../../components/doctor/ui/Bits';
 import { Sparkline } from '../../../components/doctor/ui/Sparkline';
 import { CountUp } from '../../../components/patient/ui/CountUp';
+import { NextUp } from '../../../components/patient/ui/NextUp';
 import { WeekStrip } from '../../../components/patient/ui/WeekStrip';
 import { useApp } from '../../../context/AppStore';
 import { CATEGORIES, STATUS_CLASS } from '../../../data/mockData';
 import { Icon } from '../../../components/patient/icons/Icon';
+import type { IconName } from '../../../components/patient/icons/iconNames';
+import type { HistoryKind } from '../../../types/clinic';
 import { images } from '../../../assets';
 import { PATIENT_ROUTES } from '../../../routes/paths';
 import {
@@ -18,11 +21,26 @@ import {
   statusOf,
 } from '../../../utils/careStatus';
 import { dayOf, trend } from '../../../utils/analytics';
-import { dateKeyFromToday, showDay, todayKey } from '../../../utils/dates';
+import { dateKeyFromToday, showDay, todayKey, untilDay } from '../../../utils/dates';
 import { doctorPhoto } from '../../../utils/doctorPhoto';
 
+const SUMMARY: { kind: HistoryKind; label: string; icon: IconName; tone: string }[] = [
+  { kind: 'allergy', label: 'Allergies', icon: 'warn', tone: 'o' },
+  { kind: 'diagnosis', label: 'Diagnoses', icon: 'steth', tone: 'g' },
+  { kind: 'current-medication', label: 'Medicines', icon: 'pill', tone: 'v' },
+];
+/** Icon and color of each category, in the order of CATEGORIES. */
+const FOLDERS: { icon: IconName; tone: string }[] = [
+  { icon: 'drop', tone: 'r' },
+  { icon: 'pill', tone: 'v' },
+  { icon: 'file', tone: 'b' },
+  { icon: 'clip', tone: 'g' },
+  { icon: 'folder', tone: 'o' },
+];
+
 export default function OverviewPage() {
-  const { records, appointments, shares, profile, doctors, openModal, setFilter } = useApp();
+  const { records, appointments, shares, profile, doctors, history, openModal, setFilter } =
+    useApp();
   const navigate = useNavigate();
   const upcoming = appointments.filter(isUpcoming).sort(bySoonest);
   const planned = appointments
@@ -32,16 +50,13 @@ export default function OverviewPage() {
   const activeShares = shares.filter(isShareActive);
   const week = Array.from({ length: 7 }, (_, index) => dateKeyFromToday(index));
   // Opens on the day of the next appointment, if there is one this week.
+  const next = planned[0];
+  const nextDoctor = doctors.find((item) => item.id === next?.doctorId);
   const [chosen, setChosen] = useState('');
   const day = chosen || planned.find((item) => week.includes(item.date))?.date || todayKey();
   const onDay = planned.filter((item) => item.date === day);
   const openVisit = (id: string) =>
     navigate(`${PATIENT_ROUTES.appointments}?appointment=${encodeURIComponent(id)}`);
-  const types = CATEGORIES.map((name) => ({
-    name,
-    count: records.filter((item) => item.category === name).length,
-  }));
-  const mostOfType = Math.max(1, ...types.map(({ count }) => count));
   const completedProfileFields = [
     profile.fullName,
     profile.email,
@@ -180,106 +195,7 @@ export default function OverviewPage() {
         </div>
       </section>
 
-      <section className="grid">
-        <div className="card rec">
-          <div className="h">
-            <Icon name="folder" />
-            <h3>Recent Medical Records</h3>
-            <button className="va" onClick={() => navigate(PATIENT_ROUTES.records)}>
-              View All <Icon name="arr" style={{ width: '14px', height: '14px' }} />
-            </button>
-          </div>
-          {records.slice(0, 4).map((record) => (
-            <div className="row" key={record.id}>
-              <div className="ic">
-                <Icon name="file" />
-              </div>
-              <div className="t">
-                <b>{record.title}</b>
-                <small>
-                  {record.provider} • {showDay(record.recordDate)}
-                </small>
-              </div>
-              <span className={`pill ${STATUS_CLASS[record.status]}`}>{record.status}</span>
-              <button
-                className="vb"
-                type="button"
-                onClick={() => openModal({ kind: 'record', id: record.id })}
-              >
-                View
-              </button>
-            </div>
-          ))}
-          {!records.length && (
-            <p className="empty">No medical records yet. Upload your first one to see it here.</p>
-          )}
-        </div>
-        <div className="col">
-          <div className="card appt">
-            <div className="h">
-              <Icon name="cal" />
-              <h3>Upcoming Appointments</h3>
-              <button className="va" onClick={() => navigate(PATIENT_ROUTES.appointments)}>
-                View All <Icon name="arr" style={{ width: '14px', height: '14px' }} />
-              </button>
-            </div>
-            {planned.slice(0, 3).map((appointment) => {
-              const doctor = doctors.find((item) => item.id === appointment.doctorId);
-              return (
-                <button
-                  className="ap appointment-overview"
-                  key={appointment.id}
-                  onClick={() => openVisit(appointment.id)}
-                >
-                  <img src={doctorPhoto(doctor)} alt="" />
-                  <span className="d">
-                    <b>{appointment.doctorName}</b>
-                    <small>{appointment.specialty}</small>
-                  </span>
-                  <span className="m">
-                    <Icon name="cal" />
-                    {new Date(`${appointment.date}T00:00:00`).toLocaleDateString()}
-                  </span>
-                  <span className="m">
-                    <Icon name="clock" />
-                    {appointment.time}
-                  </span>
-                  <span className="tag">{statusOf(appointment)}</span>
-                </button>
-              );
-            })}
-            {!planned.length && (
-              <p className="empty">No upcoming appointments. Book one when you are ready.</p>
-            )}
-          </div>
-          <div className="card qa">
-            <div className="h">
-              <Icon name="bolt" />
-              <h3 style={{ fontSize: '16px' }}>Quick Actions</h3>
-            </div>
-            <div className="qg">
-              <button onClick={() => openModal({ kind: 'upload' })}>
-                <Icon name="up" />
-                Upload Medical Record
-              </button>
-              <button onClick={() => navigate(PATIENT_ROUTES.doctors)}>
-                <Icon name="search" />
-                Find a Doctor
-              </button>
-              <button onClick={() => navigate(`${PATIENT_ROUTES.appointments}?booking=1`)}>
-                <Icon name="cal" />
-                Book Appointment
-              </button>
-              <button onClick={() => navigate(PATIENT_ROUTES.assistant)}>
-                <Icon name="chat" />
-                Ask AI Assistant
-              </button>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section className="grid">
+      <section className="split">
         <div className="card d-pad">
           <CardHead icon="cald" title="Your Week" text="Choose a day to see what is planned." />
           <WeekStrip
@@ -311,27 +227,165 @@ export default function OverviewPage() {
             </p>
           )}
         </div>
-        <div className="card d-pad">
-          <CardHead icon="bars" title="Records by Type" text="Choose a type to open its records." />
-          <ul className="types">
-            {types.map(({ name, count }) => (
-              <li key={name}>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setFilter(name);
-                    navigate(PATIENT_ROUTES.records);
-                  }}
-                >
-                  <span>{name}</span>
-                  <i>
-                    <s style={{ width: `${(count / mostOfType) * 100}%` }} />
-                  </i>
-                  <b>{count}</b>
-                </button>
-              </li>
-            ))}
-          </ul>
+        {next ? (
+          <NextUp
+            label={isUpcoming(next) ? 'Your next appointment' : 'Waiting for the doctor'}
+            when={untilDay(next.date)}
+            picture={<img src={doctorPhoto(nextDoctor)} alt="" />}
+            title={next.doctorName}
+            text={next.specialty}
+            facts={[
+              { icon: 'cal', text: showDay(next.date) },
+              { icon: 'clock', text: next.time },
+              ...(nextDoctor?.hospital
+                ? [{ icon: 'bld' as const, text: nextDoctor.hospital }]
+                : []),
+            ]}
+          >
+            <button type="button" onClick={() => openVisit(next.id)}>
+              View Details <Icon name="arr" />
+            </button>
+            <button type="button" onClick={() => navigate(PATIENT_ROUTES.shared)}>
+              <Icon name="share" /> Share Records
+            </button>
+          </NextUp>
+        ) : (
+          <NextUp
+            label="Your next appointment"
+            title="Nothing planned yet"
+            text="Find a doctor and pick a time that suits you."
+          >
+            <button type="button" onClick={() => navigate(PATIENT_ROUTES.doctors)}>
+              Find a Doctor <Icon name="arr" />
+            </button>
+          </NextUp>
+        )}
+      </section>
+
+      <section className="grid">
+        <div className="card rec">
+          <div className="h">
+            <Icon name="folder" />
+            <h3>Recent Medical Records</h3>
+            <button className="va" onClick={() => navigate(PATIENT_ROUTES.records)}>
+              View All <Icon name="arr" style={{ width: '14px', height: '14px' }} />
+            </button>
+          </div>
+          {records.slice(0, 5).map((record) => (
+            <div className="row" key={record.id}>
+              <div className="ic">
+                <Icon name="file" />
+              </div>
+              <div className="t">
+                <b>{record.title}</b>
+                <small>
+                  {record.provider} • {showDay(record.recordDate)}
+                </small>
+              </div>
+              <span className={`pill ${STATUS_CLASS[record.status]}`}>{record.status}</span>
+              <button
+                className="vb"
+                type="button"
+                onClick={() => openModal({ kind: 'record', id: record.id })}
+              >
+                View
+              </button>
+            </div>
+          ))}
+          {!records.length && (
+            <p className="empty">No medical records yet. Upload your first one to see it here.</p>
+          )}
+        </div>
+        <div className="col">
+          <div className="card d-pad">
+            <CardHead icon="heart" title="Health Summary">
+              <button className="va" onClick={() => navigate(PATIENT_ROUTES.history)}>
+                View All <Icon name="arr" style={{ width: '14px', height: '14px' }} />
+              </button>
+            </CardHead>
+            <div className="vitals">
+              <button type="button" className="r" onClick={() => navigate(PATIENT_ROUTES.settings)}>
+                <Icon name="drop" />
+                <b>{profile.bloodGroup || 'Not added'}</b>
+                <small>Blood group</small>
+              </button>
+              {SUMMARY.map(({ kind, label, icon, tone }) => {
+                const names = history
+                  .filter((item) => item.kind === kind)
+                  .map(({ title }) => title);
+                return (
+                  <button
+                    key={kind}
+                    type="button"
+                    className={tone}
+                    title={names.join(', ')}
+                    onClick={() => navigate(PATIENT_ROUTES.history)}
+                  >
+                    <Icon name={icon} />
+                    <b>{names.length ? names.join(', ') : 'None added'}</b>
+                    <small>
+                      {label}
+                      {names.length > 1 && ` (${names.length})`}
+                    </small>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          <div className="card qa">
+            <div className="h">
+              <Icon name="bolt" />
+              <h3 style={{ fontSize: '16px' }}>Quick Actions</h3>
+            </div>
+            <div className="qg">
+              <button onClick={() => openModal({ kind: 'upload' })}>
+                <Icon name="up" />
+                Upload Medical Record
+              </button>
+              <button onClick={() => navigate(PATIENT_ROUTES.doctors)}>
+                <Icon name="search" />
+                Find a Doctor
+              </button>
+              <button onClick={() => navigate(`${PATIENT_ROUTES.appointments}?booking=1`)}>
+                <Icon name="cal" />
+                Book Appointment
+              </button>
+              <button onClick={() => navigate(PATIENT_ROUTES.assistant)}>
+                <Icon name="chat" />
+                Ask AI Assistant
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="card d-pad week-card">
+        <CardHead icon="folder" title="Records by Type" text="Choose a type to open its records." />
+        <div className="folders">
+          {CATEGORIES.map((name, index) => {
+            const count = records.filter((item) => item.category === name).length;
+            return (
+              <button
+                key={name}
+                type="button"
+                className={FOLDERS[index].tone}
+                onClick={() => {
+                  setFilter(name);
+                  navigate(PATIENT_ROUTES.records);
+                }}
+              >
+                <Icon name={FOLDERS[index].icon} />
+                <b>{count}</b>
+                <span>
+                  {name}
+                  <small>
+                    {records.length ? Math.round((count / records.length) * 100) : 0}% of your
+                    records
+                  </small>
+                </span>
+              </button>
+            );
+          })}
         </div>
       </section>
 

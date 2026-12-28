@@ -56,14 +56,26 @@ export default function MedicalHistoryPage() {
     <>
       <section className="stats">
         {[
-          { title: 'Diagnoses', count: entriesOf('diagnosis').length, icon: 'steth' as const },
-          { title: 'Allergies', count: entriesOf('allergy').length, icon: 'heart' as const },
+          {
+            title: 'Diagnoses',
+            count: entriesOf('diagnosis').length,
+            icon: 'steth' as const,
+          },
+          {
+            title: 'Allergies',
+            count: entriesOf('allergy').length,
+            icon: 'heart' as const,
+          },
           {
             title: 'Medications',
             count: entriesOf('current-medication').length + entriesOf('past-medication').length,
             icon: 'pill' as const,
           },
-          { title: 'Past consultations', count: pastConsultations.length, icon: 'cal' as const },
+          {
+            title: 'Past consultations',
+            count: pastConsultations.length,
+            icon: 'cal' as const,
+          },
         ].map((item) => (
           <div className="card stat" key={item.title}>
             <div className="ic">

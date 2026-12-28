@@ -7,6 +7,7 @@ import { Banner, BannerIcon, CardHead } from '../../../components/doctor/ui/Bits
 import { Icon } from '../../../components/patient/icons/Icon';
 import type { IconName } from '../../../components/patient/icons/iconNames';
 import { Dropdown } from '../../../components/patient/ui/Dropdown';
+import { NextUp } from '../../../components/patient/ui/NextUp';
 import { useAdmin } from '../../../context/AdminStore';
 import { CHART } from '../../../data/adminOptions';
 import { ADMIN_ROUTES } from '../../../routes/paths';
@@ -60,6 +61,9 @@ export default function OverviewPage() {
   const doctorDays = doctors.map((item) => dayOf(item.registeredAt));
   const bookedDays = visits.map((item) => dayOf(item.bookedAt));
   const pending = doctors.filter((item) => item.verification === 'Pending');
+  const queue = [...pending].sort((a, b) =>
+    a.application.submittedAt.localeCompare(b.application.submittedAt),
+  );
   const waiting = pending.filter(
     (item) => dayOf(item.application.submittedAt) <= dateKeyFromToday(-3),
   ).length;
@@ -187,6 +191,45 @@ export default function OverviewPage() {
           },
         ]}
       />
+
+      <NextUp
+        wide
+        label={pending.length ? 'Waiting for you' : 'All caught up'}
+        when={waiting ? `${waiting} for 3+ days` : undefined}
+        picture={
+          pending.length ? (
+            <span className="next-faces">
+              {queue.slice(0, 4).map((doctor) => (
+                <UserAvatar key={doctor.id} user={doctor} size={48} />
+              ))}
+            </span>
+          ) : undefined
+        }
+        title={
+          pending.length
+            ? `${pending.length} doctor${pending.length === 1 ? '' : 's'} to verify`
+            : 'No doctor is waiting for verification'
+        }
+        text={
+          queue.length
+            ? `${queue[0].name} has waited the longest (${formatAgo(queue[0].application.submittedAt)}).`
+            : 'New applications will show up here.'
+        }
+      >
+        {queue.length > 0 && (
+          <button type="button" onClick={() => openModal({ kind: 'review', id: queue[0].id })}>
+            Review First <Icon name="arr" />
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={() =>
+            navigate(queue.length ? `${ADMIN_ROUTES.doctors}?tab=pending` : ADMIN_ROUTES.doctors)
+          }
+        >
+          {queue.length ? 'See All' : 'Open Doctors'}
+        </button>
+      </NextUp>
 
       <section className="a-over-main">
         <div className="card d-pad">

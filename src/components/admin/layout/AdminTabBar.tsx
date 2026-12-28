@@ -7,10 +7,11 @@ const TABS: { path: string; label: string; icon: IconName }[] = [
   { path: ADMIN_ROUTES.home, label: 'Home', icon: 'home' },
   { path: ADMIN_ROUTES.doctors, label: 'Doctors', icon: 'steth' },
   { path: ADMIN_ROUTES.users, label: 'Users', icon: 'users' },
+  { path: ADMIN_ROUTES.settings, label: 'Settings', icon: 'gear' },
 ];
 
 /** Bottom navigation shown on phones only. */
-export function AdminTabBar({ onMore }: { onMore: () => void }) {
+export function AdminTabBar() {
   return (
     <nav className="tabbar" aria-label="Quick navigation">
       {TABS.map((tab) => (
@@ -24,10 +25,6 @@ export function AdminTabBar({ onMore }: { onMore: () => void }) {
           {tab.label}
         </NavLink>
       ))}
-      <button type="button" onClick={onMore}>
-        <Icon name="grid" />
-        More
-      </button>
     </nav>
   );
 }

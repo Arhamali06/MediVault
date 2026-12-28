@@ -156,10 +156,10 @@ export default function PatientsPage() {
                     <tr key={patient.id} className={patient === selected ? 'on' : undefined}>
                       <td>
                         <div className="d-cell-person">
-                          <PatientAvatar patient={patient} size={52} />
+                          <PatientAvatar patient={patient} size={42} />
                           <span>
                             <b>{patient.name}</b>
-                            <small>PID: {patient.pid}</small>
+                            <small>{patient.pid}</small>
                           </span>
                         </div>
                       </td>

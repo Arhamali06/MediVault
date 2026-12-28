@@ -52,7 +52,7 @@ function DoctorShell() {
           <DoctorHeader route={route} onMenuClick={() => setMenuOpen(true)} />
           <Outlet />
         </main>
-        <DoctorTabBar onMore={() => setMenuOpen(true)} />
+        <DoctorTabBar />
         <DoctorModalHost />
         <div className="toasts" role="status" aria-live="polite">
           {toasts.map((toast) => (

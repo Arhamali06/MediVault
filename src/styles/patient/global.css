@@ -27,7 +27,10 @@
   --wat: #865608;
   --er: #fde0e0;
   --ert: #b32424;
-  --sh: 0 4px 18px rgba(20, 90, 78, 0.07);
+  /* A hairline and two soft shadows. */
+  --sh:
+    0 0 0 1px rgba(15, 90, 75, 0.05), 0 1px 2px rgba(16, 60, 52, 0.04),
+    0 12px 28px -14px rgba(16, 80, 68, 0.16);
   /* Behind white text. Separate from --pri, which is also a text color and turns light in dark mode. */
   --fill: #0f5a4b;
   --fill2: #14796a;
@@ -91,7 +94,7 @@
     --wat: #ecc277;
     --er: #472b2e;
     --ert: #f3a5a2;
-    --sh: 0 4px 18px rgba(0, 0, 0, 0.2);
+    --sh: 0 0 0 1px rgba(255, 255, 255, 0.045), 0 12px 28px -14px rgba(0, 0, 0, 0.5);
     --fill: #17705f;
     --fill2: #1a7866;
     --fill3: #17705f;
@@ -192,19 +195,7 @@ svg.i {
   color: var(--ink);
   font-weight: 700;
   line-height: 1.2;
-  padding-bottom: 6px;
-  border-bottom: 1px solid var(--line);
-  position: relative;
-}
-.ttl h1:after {
-  content: '';
-  position: absolute;
-  left: 0;
-  bottom: -1px;
-  width: 42px;
-  height: 3px;
-  border-radius: 3px;
-  background: var(--pri);
+  letter-spacing: -0.02em;
 }
 .search {
   border: 0;

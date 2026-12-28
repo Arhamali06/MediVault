@@ -258,7 +258,7 @@ export default function MedicalRecordsPage() {
         <div>
           <div className="card qt">
             <div className="h">
-              <Icon name="bolt" style={{ color: 'var(--pri)', width: '22px' }} />
+              <Icon name="bolt" />
               <h3 style={{ fontSize: '17px' }}>Quick Actions</h3>
               <div className="sort">
                 Sort:

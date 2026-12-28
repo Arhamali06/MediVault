@@ -212,7 +212,7 @@ export default function SharedRecordsPage() {
         <div>
           <div className="card as">
             <div className="h">
-              <Icon name="clock" style={{ color: 'var(--pri)', width: '26px', height: '26px' }} />
+              <Icon name="clock" />
               <h3>Access Summary</h3>
             </div>
             <div className="t4">
@@ -258,7 +258,7 @@ export default function SharedRecordsPage() {
           </div>
           <div className="card qa2">
             <div className="h">
-              <Icon name="bolt" style={{ color: 'var(--pri)', width: '22px' }} />
+              <Icon name="bolt" />
               <h3 style={{ fontSize: '18px' }}>Quick Actions</h3>
             </div>
             <div className="g">
