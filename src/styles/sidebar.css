@@ -19,7 +19,7 @@
   align-self: start;
   display: flex;
   flex-direction: column;
-  height: calc(100vh - 24px);
+  height: calc(100vh / var(--zoom, 1) - 24px);
   margin: 12px 0 12px 12px;
   padding: 16px 12px;
   overflow: hidden auto;

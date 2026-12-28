@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { pageZoom } from '../utils/pageZoom';
 
 let activeLocks = 0;
 let previous = { overflow: '', paddingRight: '' };
@@ -9,7 +10,7 @@ export function useBodyScrollLock() {
     const { body, documentElement } = document;
     if (activeLocks === 0) {
       previous = { overflow: body.style.overflow, paddingRight: body.style.paddingRight };
-      const scrollbar = window.innerWidth - documentElement.clientWidth;
+      const scrollbar = (window.innerWidth - documentElement.clientWidth) / pageZoom();
       body.style.overflow = 'hidden';
       if (scrollbar > 0) body.style.paddingRight = `${scrollbar}px`;
     }

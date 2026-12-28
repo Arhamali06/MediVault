@@ -31,10 +31,8 @@ export interface DoctorPatient extends Pick<
 export interface DoctorPreferences {
   appointmentReminders: boolean;
   recordAlerts: boolean;
-  productUpdates: boolean;
   assistantNotifications: boolean;
   assistantUsesRecords: boolean;
-  shareActivity: boolean;
 }
 
 export interface AssistantMessage {

@@ -16,30 +16,18 @@
   height: 130px;
   flex: none;
 }
-.page-settings .me img {
+.page-settings .me-initials {
+  display: grid;
+  place-items: center;
+  background: var(--mint2);
+  color: var(--pri);
+  font-size: 42px;
+  font-weight: 700;
   width: 130px;
   height: 130px;
   border-radius: 50%;
-  object-fit: cover;
   border: 3px solid var(--card);
   box-shadow: var(--sh);
-}
-.page-settings .me button {
-  position: absolute;
-  right: 0;
-  bottom: 6px;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  background: var(--fill);
-  color: #fff;
-  border: 3px solid var(--mint-line);
-  display: grid;
-  place-items: center;
-}
-.page-settings .me button .i {
-  width: 16px;
-  height: 16px;
 }
 .page-settings .sb2 h2 {
   font-size: 27px;
@@ -385,4 +373,7 @@
 .page-settings .dz .db .i {
   width: 26px;
   height: 26px;
+}
+.page-settings .dn + .sv {
+  margin-top: 12px;
 }

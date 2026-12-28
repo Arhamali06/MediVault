@@ -1,6 +1,7 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { CLINIC_KEY, DOCTOR_STORAGE_KEY } from '../context/persistence';
 import { CREDENTIALS_KEY } from '../services/auth/mockCredentials';
+import { clearFiles } from '../utils/fileStore';
 
 /** Shows a recovery screen instead of a blank page when something in the app crashes. */
 export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
@@ -14,9 +15,9 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: 
     console.error('MediVault crashed.', error, info.componentStack);
   }
 
-  private reset = () => {
+  private reset = async () => {
     const sure = window.confirm(
-      'Reset all dashboards (records, appointments, sharing, profiles and registered accounts) to the sample data? This cannot be undone.',
+      'Reset all dashboards (records, uploaded files, appointments, sharing, profiles and registered accounts) to the sample data? This cannot be undone.',
     );
     if (!sure) return;
     try {
@@ -28,6 +29,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: 
     } catch {
       /* storage blocked: reloading is all we can do */
     }
+    await clearFiles();
     window.location.reload();
   };
 
@@ -44,7 +46,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: 
           <button type="button" className="mv-btn" onClick={() => window.location.reload()}>
             Reload
           </button>
-          <button type="button" className="mv-btn mv-btn--ghost" onClick={this.reset}>
+          <button type="button" className="mv-btn mv-btn--ghost" onClick={() => void this.reset()}>
             Reset saved data
           </button>
         </div>

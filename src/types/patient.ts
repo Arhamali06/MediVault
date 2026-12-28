@@ -16,6 +16,16 @@ export interface DoctorListing extends ClinicDoctor {
   listed: boolean;
 }
 
+export interface PatientPreferences {
+  /** Off: notifications about appointments are hidden. */
+  appointmentReminders: boolean;
+  /** Off: notifications about records, sharing and requests are hidden. */
+  accessActivity: boolean;
+  assistantAccess: boolean;
+  emergencyName: string;
+  emergencyPhone: string;
+}
+
 export interface PatientProfile {
   fullName: string;
   displayName: string;

@@ -8,6 +8,7 @@ import { IconSprite } from '../components/patient/icons/IconSprite';
 import { ALL_ADMIN_ROUTES } from '../config/adminNavigation';
 import { AdminProvider, useAdmin } from '../context/AdminStore';
 import { useAuth } from '../hooks/useAuth';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { useIdleSignOut } from '../hooks/useIdleSignOut';
 import { usePatientDocumentScope } from '../hooks/usePatientDocumentScope';
 import { useSidebarFold } from '../hooks/useSidebarFold';
@@ -33,6 +34,7 @@ function AdminShell() {
   const mainRef = useSidebarFold(preferences.compactMenu);
   useIdleSignOut(preferences.autoSignOut);
   const route = ALL_ADMIN_ROUTES.find((item) => item.path === pathname) ?? ALL_ADMIN_ROUTES[0];
+  useDocumentTitle(route.label);
   const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {

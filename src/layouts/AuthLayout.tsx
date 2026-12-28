@@ -47,7 +47,7 @@ export default function AuthLayout({ title, accent, lead, art, artWidth = 500, s
           </h1>
           <p className="auth__lead">{lead}</p>
           <span className="rule" aria-hidden="true" />
-          <div className="auth__stage"><img className="auth__art" src={art} alt="" style={{ maxWidth: artWidth }} /></div>
+          <img className="auth__art" src={art} alt="" style={{ maxWidth: artWidth }} />
         </div>
         <div className="auth__foot">
           <ul className="auth__points">

@@ -16,10 +16,8 @@ import * as rule from '../../../utils/validation/rules';
 const PREFERENCES: { key: keyof DoctorPreferences; label: string }[] = [
   { key: 'appointmentReminders', label: 'Appointment reminders' },
   { key: 'recordAlerts', label: 'Patient record access alerts' },
-  { key: 'productUpdates', label: 'Product updates' },
   { key: 'assistantNotifications', label: 'AI assistant notifications' },
   { key: 'assistantUsesRecords', label: 'Allow assistant to use record metadata' },
-  { key: 'shareActivity', label: 'Share activity with other doctors' },
 ];
 const PASSWORD_ROWS = [
   { field: 'current', label: 'Current Password' },

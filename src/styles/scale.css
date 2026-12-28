@@ -1,0 +1,35 @@
+/*
+ * Size of the whole page on laptops and computers, so that it fits at 100% browser zoom.
+ * Phones and tablets keep the full size. Change a number here to make everything larger or smaller.
+ *
+ * vh and vw are made smaller as well: a height that must fill the screen divides by --zoom.
+ * Code that places something with screen coordinates uses utils/pageZoom.ts.
+ */
+@media screen and (min-width: 1101px) {
+  .auth {
+    --zoom: 0.8;
+    zoom: var(--zoom);
+  }
+  body.mv-patient {
+    --zoom: 0.87;
+    zoom: var(--zoom);
+  }
+}
+/* The smallest texts stay readable at this size. */
+@media screen and (min-width: 1101px) {
+  .app :is(.week-plan, .history-list, .d-verify, .a-notices, .a-slices) small {
+    font-size: 12.5px;
+  }
+  .app :is(.d-badge, .a-new) {
+    font-size: 12px;
+  }
+}
+/* Large monitors have more room. */
+@media screen and (min-width: 1800px) {
+  .auth {
+    --zoom: 0.9;
+  }
+  body.mv-patient {
+    --zoom: 0.92;
+  }
+}

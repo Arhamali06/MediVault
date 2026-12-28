@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { pageRect, pageZoom } from '../../../utils/pageZoom';
 
 /** Charts of the Admin Dashboard, drawn as SVG from real values. */
 
@@ -67,7 +68,7 @@ export function TimeChart({ label, labels, series, kind, details }: PlotProps) {
   const index = active !== null && active < count ? active : null;
 
   const onMove = (event: PointerEvent<SVGSVGElement>) => {
-    const at = event.clientX - event.currentTarget.getBoundingClientRect().left - LEFT;
+    const at = event.clientX / pageZoom() - pageRect(event.currentTarget).left - LEFT;
     const position = kind === 'bar' || count === 1 ? at / band - 0.5 : (at / inner) * (count - 1);
     setActive(Math.min(count - 1, Math.max(0, Math.round(position))));
   };

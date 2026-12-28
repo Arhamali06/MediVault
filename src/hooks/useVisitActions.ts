@@ -1,6 +1,7 @@
 import { useDoctor } from '../context/DoctorStore';
 import type { MenuItem } from '../components/doctor/ui/ActionMenu';
 import type { Visit } from '../types/doctor';
+import { todayKey } from '../utils/dates';
 import { formatDay, statusOf } from '../utils/schedule';
 
 /** Everything the doctor can do with an appointment, shared by lists, menus and the details dialog. */
@@ -52,17 +53,17 @@ export function useVisitActions() {
         onSelect: () => openModal({ kind: 'reschedule', id: visit.id }),
       });
     }
-    if (status === 'Confirmed') {
-      items.push(
-        {
-          label: 'Mark as completed',
-          icon: 'okc',
-          onSelect: () => {
-            notify(setVisitStatus(visit.id, 'Completed') ?? 'Appointment marked as completed.');
-          },
+    if (status === 'Confirmed' && visit.date <= todayKey()) {
+      items.push({
+        label: 'Mark as completed',
+        icon: 'okc',
+        onSelect: () => {
+          notify(setVisitStatus(visit.id, 'Completed') ?? 'Appointment marked as completed.');
         },
-        { label: 'Cancel', icon: 'x', danger: true, onSelect: () => cancel(visit) },
-      );
+      });
+    }
+    if (status === 'Confirmed') {
+      items.push({ label: 'Cancel', icon: 'x', danger: true, onSelect: () => cancel(visit) });
     }
     if (status === 'Completed') {
       items.push({

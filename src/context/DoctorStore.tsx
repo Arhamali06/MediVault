@@ -24,6 +24,7 @@ import * as appointmentService from '../services/clinic/appointments';
 import { isClinicSaved, updateClinic, useClinic } from '../services/clinic/clinicStore';
 import { withNotice } from '../services/clinic/events';
 import * as people from '../services/clinic/people';
+import { isEmailInUse } from '../services/clinic/registration';
 import * as requestService from '../services/clinic/requests';
 import type {
   Activity,
@@ -113,7 +114,8 @@ interface DoctorStore extends DoctorState {
   downloadRecord: (record: MedicalRecord) => Promise<void>;
   getDownloadable: () => MedicalRecord[];
   saveAvailability: (availability: Availability) => void;
-  saveProfile: (changes: Partial<DoctorDetails>) => void;
+  /** Returns why the profile was not saved, or null. */
+  saveProfile: (changes: Partial<DoctorDetails>) => string | null;
   setPreference: (key: keyof DoctorPreferences, value: boolean) => void;
   clearPreferences: () => void;
   markNotificationRead: (id: string) => void;
@@ -299,7 +301,13 @@ export function DoctorProvider({ doctorId, children }: { doctorId: string; child
       loadFile: (recordId: string) => getFileForDoctor(doctorId, recordId),
       getDownloadable: () => downloadableRecords(doctorId),
       saveAvailability: (schedule: Availability) => people.saveSchedule(doctorId, schedule),
-      saveProfile: (changes: Partial<DoctorDetails>) => people.saveDoctorDetails(doctorId, changes),
+      saveProfile: (changes: Partial<DoctorDetails>) => {
+        if (changes.email && isEmailInUse(changes.email, doctorId)) {
+          return 'Another account already uses this email address.';
+        }
+        people.saveDoctorDetails(doctorId, changes);
+        return null;
+      },
       markNotificationRead: (id: string) => people.markNoticesRead(doctorId, id),
       markAllNotificationsRead: () => people.markNoticesRead(doctorId),
     }),

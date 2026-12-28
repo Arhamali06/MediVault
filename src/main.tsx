@@ -6,6 +6,7 @@ import './styles/auth/layout.css';
 import './styles/auth/forms.css';
 import './styles/auth/status.css';
 import './styles/patient/global.css';
+import './styles/scale.css';
 import './styles/dark.css';
 import App from './App';
 import { applyTheme, loadTheme } from './utils/theme';

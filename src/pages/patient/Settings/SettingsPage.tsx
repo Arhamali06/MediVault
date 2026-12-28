@@ -1,57 +1,35 @@
 import { ProfileForm } from '../../../components/patient/profile/ProfileForm';
 import { useEffect, useState } from 'react';
 import { useApp } from '../../../context/AppStore';
-import { PATIENT_ARHAM } from '../../../data/clinicSeed';
-import { useAuth } from '../../../hooks/useAuth';
 import { useLogoutRequest } from '../../../hooks/useLogoutRequest';
 import { usePasswordChange } from '../../../hooks/usePasswordChange';
 import { Icon } from '../../../components/patient/icons/Icon';
 import { images } from '../../../assets';
+import { downloadCsv } from '../../../utils/downloadCsv';
+import { getInitials } from '../../../utils/initials';
 import * as rule from '../../../utils/validation/rules';
 import './SettingsPage.css';
 
-interface Preferences {
-  appointmentReminders: boolean;
-  accessActivity: boolean;
-  productUpdates: boolean;
-  profileVisible: boolean;
-  assistantAccess: boolean;
-  emergencyName: string;
-  emergencyPhone: string;
-}
-
-const DEFAULT_PREFERENCES: Preferences = {
-  appointmentReminders: true,
-  accessActivity: true,
-  productUpdates: false,
-  profileVisible: false,
-  assistantAccess: true,
-  emergencyName: '',
-  emergencyPhone: '',
-};
-const PREF_KEY = 'medivault-preferences';
-/** Every patient has their own; the first demo patient keeps the key of earlier versions. */
-const preferenceKey = (patientId = ''): string =>
-  patientId === PATIENT_ARHAM ? PREF_KEY : `${PREF_KEY}-${patientId}`;
-
-function readPreferences(key: string): Preferences {
-  try {
-    const raw = localStorage.getItem(key);
-    return raw
-      ? { ...DEFAULT_PREFERENCES, ...(JSON.parse(raw) as Partial<Preferences>) }
-      : DEFAULT_PREFERENCES;
-  } catch (error) {
-    console.error('Unable to load MediVault preferences.', error);
-    return DEFAULT_PREFERENCES;
-  }
-}
+const TOGGLES = [
+  { key: 'appointmentReminders', label: 'Appointment notifications' },
+  { key: 'accessActivity', label: 'Record sharing notifications' },
+  { key: 'assistantAccess', label: 'Allow assistant to use record metadata' },
+] as const;
 
 export default function SettingsPage() {
-  const { profile, saveProfile, theme, setTheme, notify, openModal, clearAllData, records } =
-    useApp();
-  const prefKey = preferenceKey(useAuth().user?.profileId);
+  const {
+    profile,
+    saveProfile,
+    preferences,
+    setPreferences,
+    theme,
+    setTheme,
+    notify,
+    openModal,
+    clearAllData,
+    records,
+  } = useApp();
   const [displayName, setDisplayName] = useState(profile.displayName);
-  const [preferences, setPreferences] = useState(() => readPreferences(prefKey));
   // Edited as a draft; only "Save Emergency Contact" stores it.
   const [emergency, setEmergency] = useState({
     name: preferences.emergencyName,
@@ -65,7 +43,7 @@ export default function SettingsPage() {
   const storeEmergency = (name: string, phone: string) => {
     setEmergency({ name, phone });
     setEmergencyError('');
-    setPreferences((current) => ({ ...current, emergencyName: name, emergencyPhone: phone }));
+    setPreferences({ emergencyName: name, emergencyPhone: phone });
   };
   const saveEmergency = () => {
     const problem = rule.fullName(emergency.name) ?? rule.phone(emergency.phone);
@@ -79,40 +57,22 @@ export default function SettingsPage() {
   const password = usePasswordChange(() =>
     notify('Password changed. Use the new one the next time you sign in.'),
   );
-  const updatePreference = (key: keyof Preferences, value: string | boolean) =>
-    setPreferences((current) => ({ ...current, [key]: value }));
 
   useEffect(() => {
     setDisplayName(profile.displayName);
   }, [profile.displayName]);
 
+  // Changed in another tab: show the newer values.
   useEffect(() => {
-    try {
-      localStorage.setItem(prefKey, JSON.stringify(preferences));
-    } catch (error) {
-      console.error('Unable to save MediVault preferences.', error);
-      notify('Preferences could not be saved in this browser.');
-    }
-  }, [preferences, prefKey, notify]);
-
-  // Changed in another tab: use the newer values instead of overwriting them later.
-  useEffect(() => {
-    const onStorage = (event: StorageEvent) => {
-      if (event.key !== prefKey || !event.newValue) return;
-      const next = readPreferences(prefKey);
-      setPreferences(next);
-      setEmergency({ name: next.emergencyName, phone: next.emergencyPhone });
-    };
-    window.addEventListener('storage', onStorage);
-    return () => window.removeEventListener('storage', onStorage);
-  }, []);
+    setEmergency({ name: preferences.emergencyName, phone: preferences.emergencyPhone });
+  }, [preferences.emergencyName, preferences.emergencyPhone]);
 
   const askDeleteAccount = () =>
     openModal({
       kind: 'confirm',
       title: 'Continue to account deletion?',
       message:
-        'Account deletion needs an account service, which is not connected yet. Continue to the final confirmation?',
+        'Deleting an account needs the server, which is not part of this version yet. Continue to the final confirmation?',
       confirmLabel: 'Continue',
       danger: true,
       onConfirm: () =>
@@ -120,10 +80,11 @@ export default function SettingsPage() {
           kind: 'confirm',
           title: 'Final confirmation: delete account',
           message:
-            'No account will be deleted because authentication and account deletion are not configured.',
+            'Your account will not be deleted: this version has no server that could do it. Use "Clear All Data" to remove your records and appointments from this browser.',
           confirmLabel: 'Confirm',
           danger: true,
-          onConfirm: () => notify('Account deletion is unavailable: no backend is configured.'),
+          onConfirm: () =>
+            notify('Your account was not deleted. This needs the server, which comes later.'),
         }),
     });
   const clearData = () =>
@@ -140,28 +101,19 @@ export default function SettingsPage() {
       },
     });
   const downloadRecords = () => {
-    const rows = [
-      'Title,Provider,Record date,Uploaded,Category,Description,Status',
-      ...records.map((record) =>
-        [
-          record.title,
-          record.provider,
-          record.recordDate,
-          record.uploadedAt,
-          record.category,
-          record.description,
-          record.status,
-        ]
-          .map((value) => `"${value.replace(/"/g, '""')}"`)
-          .join(','),
-      ),
-    ];
-    const url = URL.createObjectURL(new Blob([rows.join('\n')], { type: 'text/csv' }));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'medivault-records.csv';
-    link.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    downloadCsv(
+      'medivault-records.csv',
+      ['Title', 'Provider', 'Record date', 'Uploaded', 'Category', 'Description', 'Status'],
+      records.map((record) => [
+        record.title,
+        record.provider,
+        record.recordDate,
+        record.uploadedAt,
+        record.category,
+        record.description,
+        record.status,
+      ]),
+    );
     notify('Medical records exported as CSV.');
   };
   const logout = useLogoutRequest();
@@ -169,7 +121,9 @@ export default function SettingsPage() {
     <>
       <section className="sb2">
         <div className="me">
-          <img src={images.profile} alt="" />
+          <span className="me-initials" aria-hidden="true">
+            {getInitials(profile.fullName)}
+          </span>
         </div>
         <div className="profile-identity">
           <h2>{profile.fullName}</h2>
@@ -342,8 +296,8 @@ export default function SettingsPage() {
                 type="button"
                 className="sv"
                 onClick={() => {
-                  saveProfile({ ...profile, displayName: displayName.trim() });
-                  notify('Display name saved.');
+                  const saved = { ...profile, displayName: displayName.trim() };
+                  notify(saveProfile(saved) ?? 'Display name saved.');
                 }}
               >
                 Save Display Name
@@ -360,21 +314,13 @@ export default function SettingsPage() {
                 <small>Preferences are saved in this browser.</small>
               </div>
             </div>
-            {(
-              [
-                ['appointmentReminders', 'Appointment reminders'],
-                ['accessActivity', 'Record access activity'],
-                ['productUpdates', 'Product updates'],
-                ['profileVisible', 'Profile visible to doctors'],
-                ['assistantAccess', 'Allow assistant to use record metadata'],
-              ] as [keyof Preferences, string][]
-            ).map(([key, label]) => (
+            {TOGGLES.map(({ key, label }) => (
               <label className="preference-toggle" key={key}>
                 <span>{label}</span>
                 <input
                   type="checkbox"
-                  checked={Boolean(preferences[key])}
-                  onChange={(event) => updatePreference(key, event.target.checked)}
+                  checked={preferences[key]}
+                  onChange={(event) => setPreferences({ [key]: event.target.checked })}
                 />
               </label>
             ))}
@@ -418,7 +364,7 @@ export default function SettingsPage() {
               </div>
               <div>
                 <h3>Danger Zone</h3>
-                <small>Actions are not connected to a healthcare backend.</small>
+                <small>These actions only change data in this browser.</small>
               </div>
             </div>
             <button className="db" onClick={clearData}>
@@ -432,7 +378,7 @@ export default function SettingsPage() {
               <Icon name="user" />
               <span>
                 <b>Delete Account</b>
-                <small>Requires a final confirmation; unavailable without authentication.</small>
+                <small>Not available yet: it needs the server.</small>
               </span>
             </button>
           </div>

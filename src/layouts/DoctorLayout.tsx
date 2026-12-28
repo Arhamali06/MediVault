@@ -8,6 +8,7 @@ import { IconSprite } from '../components/patient/icons/IconSprite';
 import { ALL_DOCTOR_ROUTES } from '../config/doctorNavigation';
 import { DoctorProvider, useDoctor } from '../context/DoctorStore';
 import { useAuth } from '../hooks/useAuth';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { usePatientDocumentScope } from '../hooks/usePatientDocumentScope';
 import { useSidebarFold } from '../hooks/useSidebarFold';
 
@@ -31,6 +32,7 @@ function DoctorShell() {
   const { collapsed, toasts } = useDoctor();
   const mainRef = useSidebarFold(collapsed);
   const route = ALL_DOCTOR_ROUTES.find((item) => item.path === pathname) ?? ALL_DOCTOR_ROUTES[0];
+  useDocumentTitle(route.label);
   const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {

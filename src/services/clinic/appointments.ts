@@ -6,7 +6,7 @@ import type {
   VisitType,
 } from '../../types/clinic';
 import { isPastSlot, statusOf } from '../../utils/careStatus';
-import { dateKeyFromToday } from '../../utils/dates';
+import { dateKeyFromToday, todayKey } from '../../utils/dates';
 import { createId } from '../../utils/id';
 import { closedReason, formatDay, slotTaken, slotsOn } from '../../utils/schedule';
 import { isAssociated } from './access';
@@ -197,6 +197,9 @@ export function setAppointmentStatus(
   if (!ALLOWED_FROM[status].includes(statusOf(visit))) {
     return `An appointment that is ${statusOf(visit).toLowerCase()} cannot be changed to ${status.toLowerCase()}.`;
   }
+  if (status === 'Completed' && visit.date > todayKey()) {
+    return 'This appointment is still to come. You can complete it on the day of the visit.';
+  }
   const label = status === 'No-show' ? 'marked as no-show' : status.toLowerCase();
   updateClinic((state) =>
     withNotice(
@@ -220,6 +223,18 @@ export function setAppointmentStatus(
   );
   return null;
 }
+
+/** True when the patient already has another open or confirmed visit on this slot, with any doctor. */
+const patientIsBusy = (patientId: string, date: string, time: string, ignoreId?: string): boolean =>
+  getClinic().appointments.some(
+    (item) =>
+      item.id !== ignoreId &&
+      item.patientId === patientId &&
+      item.date === date &&
+      item.time === time &&
+      ['Requested', 'Confirmed'].includes(statusOf(item)),
+  );
+const PATIENT_BUSY = 'This patient already has an appointment at that time.';
 
 /** Why the doctor cannot place a visit on this slot, or null when they can. */
 function slotProblem(doctorId: string, date: string, time: string, ignoreId?: string) {
@@ -247,14 +262,7 @@ export function bookForPatient(
   if (reason.length > MAX_REASON) return `Keep the reason under ${MAX_REASON} characters.`;
   const problem = slotProblem(doctorId, booking.date, booking.time);
   if (problem) return problem;
-  const clash = state.appointments.some(
-    (item) =>
-      item.patientId === booking.patientId &&
-      item.date === booking.date &&
-      item.time === booking.time &&
-      ['Requested', 'Confirmed'].includes(statusOf(item)),
-  );
-  if (clash) return 'This patient already has an appointment at that time.';
+  if (patientIsBusy(booking.patientId, booking.date, booking.time)) return PATIENT_BUSY;
   const now = new Date().toISOString();
   const visit: Appointment = {
     ...booking,
@@ -292,6 +300,7 @@ export function rescheduleAppointment(
   }
   const problem = slotProblem(doctorId, date, time, id);
   if (problem) return problem;
+  if (patientIsBusy(visit.patientId, date, time, id)) return PATIENT_BUSY;
   const moved = { ...visit, date, time };
   updateClinic((state) =>
     confirmed(

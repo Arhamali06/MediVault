@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from 'react';
 import { Icon } from '../icons/Icon';
+import { pageRect, pageZoom } from '../../../utils/pageZoom';
 import './Dropdown.css';
 
 export interface DropdownOption {
@@ -69,26 +70,19 @@ export function Dropdown({
   const updatePosition = useCallback(() => {
     const trigger = triggerRef.current;
     if (!trigger) return;
-    const rect = trigger.getBoundingClientRect();
+    const rect = pageRect(trigger);
+    const screenWidth = window.innerWidth / pageZoom();
+    const screenHeight = window.innerHeight / pageZoom();
     const card = trigger.closest<HTMLElement>('.card, .modal');
-    const cardRect = card?.getBoundingClientRect();
+    const cardRect = card && pageRect(card);
     const boundary = {
       left: Math.max(12, cardRect ? cardRect.left + 1 : 12),
-      right: Math.min(
-        window.innerWidth - 12,
-        cardRect ? cardRect.right - 1 : window.innerWidth - 12,
-      ),
+      right: Math.min(screenWidth - 12, cardRect ? cardRect.right - 1 : screenWidth - 12),
       top: Math.max(12, cardRect ? cardRect.top + 1 : 12),
-      bottom: Math.min(
-        window.innerHeight - 12,
-        cardRect ? cardRect.bottom - 1 : window.innerHeight - 12,
-      ),
+      bottom: Math.min(screenHeight - 12, cardRect ? cardRect.bottom - 1 : screenHeight - 12),
     };
     const desiredHeight = Math.min(280, Math.max(44, options.length * 42 + 14));
-    const below = Math.max(
-      0,
-      Math.min(window.innerHeight - rect.bottom, boundary.bottom - rect.bottom),
-    );
+    const below = Math.max(0, Math.min(screenHeight - rect.bottom, boundary.bottom - rect.bottom));
     const above = Math.max(0, Math.min(rect.top, rect.top - boundary.top));
     const placement = below < desiredHeight && above > below ? 'top' : 'bottom';
     const availableHeight = placement === 'top' ? above - 6 : below - 6;
@@ -181,7 +175,7 @@ export function Dropdown({
   useLayoutEffect(() => {
     const menu = menuRef.current;
     if (!isRendered || !position || !menu) return;
-    const menuRect = menu.getBoundingClientRect();
+    const menuRect = pageRect(menu);
     const left = Math.max(
       position.boundary.left,
       Math.min(menuRect.left, position.boundary.right - menuRect.width),

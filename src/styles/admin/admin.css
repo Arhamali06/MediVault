@@ -854,7 +854,7 @@ button.a-stat:hover {
   overflow-wrap: anywhere;
 }
 .a-scroll {
-  max-height: 55vh;
+  max-height: calc(55vh / var(--zoom, 1));
   overflow-y: auto;
 }
 .a-sub {

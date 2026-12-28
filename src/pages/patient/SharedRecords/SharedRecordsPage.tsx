@@ -10,6 +10,7 @@ import {
   isShareExpired,
   requestStatusOf,
 } from '../../../utils/careStatus';
+import { showDay } from '../../../utils/dates';
 import { doctorPhoto } from '../../../utils/doctorPhoto';
 import { RequestList } from './RequestList';
 
@@ -123,8 +124,7 @@ export default function SharedRecordsPage() {
                           <Icon name="folder" /> {describeShared(share.recordIds)}
                         </span>
                         <span>
-                          <Icon name="cal" /> Shared{' '}
-                          {new Date(`${share.createdAt}T00:00:00`).toLocaleDateString()}
+                          <Icon name="cal" /> Shared {showDay(share.createdAt)}
                         </span>
                       </div>
                     </div>
@@ -135,8 +135,7 @@ export default function SharedRecordsPage() {
                         {share.status === 'Revoked' ? 'Revoked' : isExpired ? 'Expired' : 'Active'}
                       </span>
                       <small>
-                        {share.permission} · Expires{' '}
-                        {new Date(`${share.expiresAt}T00:00:00`).toLocaleDateString()}
+                        {share.permission} · Expires {showDay(share.expiresAt)}
                       </small>
                     </div>
                     <div className="share-actions">

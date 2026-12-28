@@ -1,11 +1,21 @@
 # MediVault
 
-Healthcare coordination and medical-records app. This repository is the **merged** application: the
-Authentication screens and the Patient, Doctor and Admin Dashboards live in one React + Vite + TypeScript project with
-one router.
+**AI-Powered Medical Records and Healthcare Coordination Platform.** Final Year Project, Department of Computer Science,
+University of Gujrat (BSCS 2022-2026), by Arham Ali and Mirza Abubakar.
 
-> **Status: front-end only.** There is no backend yet. Sign-in uses the demo accounts below and accounts created on
-> the Sign Up screen, and all data stays in the browser. See [Connecting a backend](#connecting-a-backend).
+Patients keep their medical records in one place, book doctors and decide who may read what. Doctors manage their
+appointments and read only what a patient shared. An administrator checks doctors before patients can find them.
+
+> **This repository is the 30% milestone: the complete front end.** There is no server, no database and no AI service.
+> All data is sample data or what you type in, and it stays in your browser. The back end is the
+> [next phase](#next-phase).
+
+## Contents
+
+[Quick start](#quick-start) · [Users and demo accounts](#users-and-demo-accounts) ·
+[What every feature does](#what-every-feature-does) · [Requirements status](#requirements-status-30) ·
+[Demo in five minutes](#demo-in-five-minutes) · [Known limits](#known-limits) · [Next phase](#next-phase) ·
+[For developers](#how-authentication-works)
 
 ## Quick start
 
@@ -17,8 +27,17 @@ npm run preview    # serve the production build locally
 ```
 
 Use a current Node LTS (Vite 8 needs Node 20.19+ / 22.12+).
+Built with React 19, TypeScript, Vite, React Router and plain CSS. Icons and charts are our own SVG, without a library.
 
-## Temporary login (mock)
+## Users and demo accounts
+
+There are **three kinds of users**, each with their own dashboard, and **five demo accounts**:
+
+| Role | Can do | Gets an account by |
+| --- | --- | --- |
+| Patient | Keep records, book doctors, share and revoke access | Sign Up (works at once) |
+| Doctor | Answer requests, treat own patients, read shared records | Sign Up with documents, then approval by the Admin |
+| Admin | Verify doctors, manage accounts, watch the platform | Created by us; there is no admin sign-up |
 
 | Role    | Email                   | Password      | Opens      |
 | ------- | ----------------------- | ------------- | ---------- |
@@ -28,10 +47,123 @@ Use a current Node LTS (Vite 8 needs Node 20.19+ / 22.12+).
 | Doctor  | `doctor2@medivault.com` | `Doctor@123`  | `/doctor`  |
 | Admin   | `admin@medivault.com`   | `Admin@123`   | `/admin`   |
 
-Or create your own account on the Sign Up screen. The second accounts exist to try the rules between several
-patients and doctors. There is one administrator, who uses the same Login screen as everyone else. An administrator cannot register.
 
-Defined in one place: [`src/config/mockAuth.ts`](src/config/mockAuth.ts). The email is case-insensitive.
+Everyone uses the same Login screen. The second patient and doctor exist to show that people only see their own data.
+The email is case-insensitive. The accounts are defined in one place: [`src/config/mockAuth.ts`](src/config/mockAuth.ts).
+
+The sample clinic has about 250 patients, 247 of them patients of the first doctor, with appointments placed around today's date.
+
+## What every feature does
+
+### Sign-in and sign-up
+
+| Feature | What it does |
+| --- | --- |
+| Login | Checks email and password and opens the dashboard of that role. "Remember me" keeps the session. |
+| Patient sign-up | Three steps with checks on every field. The account starts empty. |
+| Doctor sign-up | Four steps, including CNIC, PMDC number and documents. The account waits for approval. |
+| Approval status | A doctor can see if the application is waiting, sent back, rejected (with the reason) or approved. |
+| Forgot password | Checks the email and says honestly that no email can be sent yet. |
+
+### Patient (8 pages)
+
+| Page | What it does |
+| --- | --- |
+| Overview | Next appointment, the coming week, number cards, health summary, recent records, quick actions. |
+| My Medical Records | Upload PDF, JPG or PNG (up to 10 MB) with title, type and date. Search, filter, sort, preview, edit, download, delete. |
+| Medical History | A timeline of records and visits, plus diagnoses, allergies and medications the patient enters. |
+| Find Doctors | Search verified doctors by name or specialization, see their profile and free days, save favourites. |
+| Appointments | Request a free time slot with a reason, follow the status, cancel. |
+| Shared Records | Share chosen records with a doctor (view only, or view and download) until a date. Revoke any time. Answer or decline a doctor's request. |
+| AI Medical Assistant | The chat screen. It answers that no AI service is connected; no medical answers are given. |
+| Settings | Profile, emergency contact, password, light or dark theme, notifications, export and clear data. |
+
+### Doctor (6 pages)
+
+| Page | What it does |
+| --- | --- |
+| Overview | Today's schedule, next patient, new requests, activity and statistics. |
+| Appointments | Accept, reject, reschedule, complete or cancel visits, mark a no-show, book a visit for an own patient. Weekly working hours, days off and vacation. |
+| My Patients | Everyone whose appointment this doctor accepted, with visits and the doctor's own notes. |
+| Patient Records | Only what a patient shared. The doctor can ask for a type of record and must give a reason. |
+| AI Assistant | Prepared answers to common questions, and the Report Summarizer, which shows a *sample* summary of shared reports. |
+| Settings | Professional profile and photo, password, theme, notifications, export. |
+
+### Administrator (9 pages)
+
+| Page | What it does |
+| --- | --- |
+| Overview | Numbers, growth chart, waiting applications, latest activity. |
+| User Management | All patients and doctors: search, filter, edit contact details, suspend or reactivate one or many, export. |
+| Doctor Management | Compare the documents with the application, use the checklist, then approve, reject with a reason or ask for documents again. |
+| Patient Management | Patient accounts, without any medical data. |
+| Appointments | Time, people and status of every appointment. The reason stays private. |
+| System Activity | Audit log: who did what and when. Search, filter, export. |
+| Notifications | New applications, new users and security events. |
+| Reports & Analytics | Charts and four reports for a chosen period, as CSV or PDF (print). |
+| Settings | Profile, password, theme, alerts, automatic sign-out. |
+
+On every screen: light and dark theme, a phone layout with a bottom bar, search, notifications and keyboard use.
+
+## Requirements status (30%)
+
+The numbers are those of our 30% document. "Works" means that the feature can be used in the browser from start to end.
+It does **not** mean that a server does it already.
+
+| Requirements | Subject | Status |
+| --- | --- | --- |
+| FR-01 to FR-03 | Patient registration, login, logout | Works |
+| FR-04 to FR-06 | Doctor registration, *Pending* state, login only after approval | Works |
+| FR-07 | Separate admin login page | Changed: the admin uses the shared login |
+| FR-08 | No admin sign-up | Works |
+| FR-09 to FR-12 | Profiles, settings, a dashboard per role | Works |
+| FR-13 to FR-17 | Upload, view, organise and check records, medical history | Works |
+| FR-18, FR-19 | Find doctors, only verified ones are listed | Works |
+| FR-20 to FR-24 | Request, accept, reject, cancel and complete appointments | Works |
+| FR-25 to FR-28 | Share, revoke, doctor sees only what is shared | Works |
+| FR-29 to FR-35 | Doctor verification, account management, monitoring, statistics | Works |
+| FR-36 | Role-based access | Works in the browser; needs the server to be real protection |
+| FR-37, FR-40, FR-41, FR-44 | AI screens, notices, only shared reports | Works |
+| FR-38, FR-39, FR-42, FR-43 | Real AI answers and summaries | Next phase (needs an AI service) |
+
+**39 of 44** functional requirements can be used in this front end, 4 need the AI service, and FR-07 was changed on purpose.
+
+## Demo in five minutes
+
+Use one browser, because the data lives there.
+
+1. Sign in as the **patient**, open *Find Doctors*, and request an appointment with Dr. Ahmed Khan.
+2. Sign in as the **doctor** (`doctor@medivault.com`) and accept it under *Appointments*.
+3. Under *Patient Records*, choose the patient and ask for a type of record.
+4. Sign in as the **patient** again, and share a record under *Shared Records > Requests*. The doctor can now open it. Revoke it, and it is gone.
+5. Register a **new doctor** with sample files. Sign in as the **admin**, check the documents and approve. The new doctor can now sign in, and patients can find them.
+
+## Known limits
+
+- **No real protection yet.** All rules are checked in the browser. Anyone who opens the developer tools can read or change
+  the data, so use sample data only: no real CNIC, reports or passwords.
+- **One browser, one clinic.** Accounts and records do not reach another computer.
+- **No email is sent,** so an address is not verified and a password cannot be reset.
+- **No AI.** Assistant answers are prepared texts, and summaries are labelled samples. Files are not read.
+- The PMDC number is checked by the administrator by hand, on the PMDC website.
+- Accounts cannot be deleted yet. The Terms and the Privacy Policy are placeholder texts.
+- A verified doctor can change their specialization without a new check. The server should ask for approval.
+- There are no automated tests in the project yet.
+
+## Next phase
+
+As planned in our document, in a new repository:
+
+1. **Back end:** Node.js and Express REST API, PostgreSQL with Prisma.
+2. **Security:** bcrypt passwords, JWT sessions and role checks on the server, with the same rules as in `src/services/clinic/`.
+3. **Files:** upload with Multer into protected storage.
+4. **AI:** a Python FastAPI service with an LLM and retrieval (RAG) for the assistant and the report summarizer.
+
+Where to connect it is described in [Connecting a backend](#connecting-a-backend).
+
+---
+
+The rest of this file is for developers.
 
 ## How authentication works
 
@@ -101,7 +233,7 @@ src/
   config/              mockAuth.ts (credentials), roles.ts, patientNavigation.ts, doctorNavigation.ts,
                        adminNavigation.ts, formOptions.ts, doctorDocuments.ts (documents and checklist)
   context/             AuthContext.tsx (session), AppStore.tsx (patient view), DoctorStore.tsx (doctor view),
-                       AdminStore.tsx (admin view)
+                       AdminStore.tsx (admin view), *Persistence.ts (read and check saved data)
   data/                sample data; clinicSeed.ts builds the shared clinic data, adminSeed.ts its accounts and log
   hooks/               useAuth, useForm, useDocumentTitle, useActionHandler, useLogoutRequest, ...
   layouts/             AuthLayout.tsx, PatientLayout.tsx, DoctorLayout.tsx, AdminLayout.tsx (wrap the store + shell)
@@ -119,19 +251,18 @@ src/
     patient/           global, interactions, responsive (shared by all dashboards)
     doctor/            doctor, responsive (every class starts with `d-` or is under `.doc`)
     admin/             admin (every class starts with `a-` or is under `.adm`)
+    sidebar, look, phone, modern, dark        the shared look of all dashboards; App.tsx sets their order
   types/               auth.ts, clinic.ts (shared data), patient.ts, doctor.ts, admin.ts
   utils/               storage, classNames, passwordStrength, validation/
 ```
 
 ## Keeping the two designs from clashing
 
-- The dashboard's element-level rules (`*`, `body`, `button`, `a`, `:focus-visible`, reduced-motion) used to be
-  global. They are now scoped to `body.mv-patient` with `:where()` (zero specificity, so cascade weights are
-  unchanged). `PatientLayout` adds that class while mounted and removes it on unmount. Its Dropdown portals into
+- The dashboard's element-level rules (`*`, `body`, `button`, `a`, `:focus-visible`, reduced-motion) are scoped to `body.mv-patient` with `:where()` (zero specificity, so cascade weights are
+  unchanged). Every dashboard layout adds that class while mounted and removes it on unmount. Its Dropdown portals into
   `<body>`, which is why the scope is the body rather than `.app`.
 - The auth reset is scoped to `.auth` the same way.
-- Auth's `.btn`, `.card` and `.logo` collided with the dashboard's; the auth versions are now `.mv-btn`,
-  `.mv-card`, `.mv-logo`. Every other class name was already unique to one side.
+- The auth versions of `.btn`, `.card` and `.logo` are called `.mv-btn`, `.mv-card` and `.mv-logo`.
 - Light and dark: one saved choice (`medivault-theme`, `utils/theme.ts`) for the sign-in screens and all three
   dashboards. Change it with the button on the sign-in screens or in Settings. Every color is a CSS variable with a
   light and a dark value, in `styles/patient/global.css` (dashboards) and `styles/auth/tokens.css` (sign-in screens),
@@ -140,11 +271,11 @@ src/
 
 ## Connecting a backend
 
-Everything the UI needs goes through the `AuthService` interface in `src/services/auth/authService.ts`.
+Everything the sign-in screens need goes through the `AuthService` interface in `src/services/auth/authService.ts`.
 
 1. Create a service that calls the backend and implements `AuthService`
    (`signIn`, `signOut`, `changePassword`, `registerPatient`, `registerDoctor`, `requestPasswordReset`,
-   `getDoctorVerificationStatus`, `getCurrentUser`, `getRememberedEmail`).
+   `getDoctorVerificationStatus`, `getDoctorCorrection`, `submitDoctorCorrection`, `getCurrentUser`, `getRememberedEmail`).
 2. Change the single export in `src/services/auth/index.ts` to use it.
 3. `getCurrentUser()` is synchronous because the mock reads browser storage. A backend is asked
    asynchronously: make it async and add an `isLoading` flag to `AuthContext` so the guards wait.
@@ -160,7 +291,8 @@ All dashboards read and change one data set (`src/services/clinic/clinicStore.ts
 request made by a patient appears on the doctor side with the same status.
 
 - **Appointments:** a reason is required and a new appointment is *Requested*. Only the assigned doctor can accept
-  (*Confirmed*) or reject it. A slot can be taken once, and a patient can have one active appointment per doctor per day.
+  (*Confirmed*) or reject it. A slot can be taken once, a patient can have one active appointment per doctor per day, and nobody can
+  be in two places at the same time. A visit can be completed from its own day on, not before.
 - **My Patients:** patients with at least one appointment that this doctor accepted. Completing or cancelling it, or
   rejecting a later request, does not remove the patient.
 - **Record access:** association + the patient shared that record + the permission is active. Every list, search,
@@ -185,16 +317,6 @@ request made by a patient appears on the doctor side with the same status.
 
 > **These checks run in the browser.** Anyone can open DevTools and read or change `localStorage`. They show the intended
 > behaviour but do not protect real medical data. That needs a server.
-
-The sample data has 247 patients for the first doctor and appointments that are placed around today's date.
-The AI Assistant gives prepared answers (`src/data/doctorAssistant.ts`).
-
-## Changes made to the Patient Dashboard
-
-Only what integration required: routes moved under `/patient` (centralised in `routes/paths.ts`); the placeholder
-Logout dialog now really logs out (same confirm-dialog pattern); the dashboard store is mounted inside
-`PatientLayout`; the scoped element-level CSS described above; and files were relocated (imports/`url()` paths
-rewritten by script, no other line changes). Pages, components, data and `responsive.css` are otherwise untouched.
 
 ## Notes
 

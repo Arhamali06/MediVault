@@ -1511,26 +1511,6 @@
 .d-visits + .d-pager {
   border-top: 1px solid var(--line);
 }
-.d-share {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 12px 0;
-  border-top: 1px solid var(--line);
-}
-.d-share > div {
-  flex: 1;
-  min-width: 0;
-}
-.d-share b,
-.d-share small {
-  display: block;
-}
-.d-share small {
-  margin-top: 3px;
-  color: var(--mute);
-  font-size: 13px;
-}
 .d-summary-card {
   min-width: 0;
   padding: 0 18px;
@@ -1558,13 +1538,6 @@
   width: 38px;
   height: 38px;
 }
-.d-points {
-  display: grid;
-  gap: 8px;
-  margin: 12px 0 0 18px;
-  color: var(--text2);
-  line-height: 1.5;
-}
 
 /* ---- AI Assistant ---- */
 .d-hero-bot {
@@ -1576,7 +1549,7 @@
 .d-chat {
   display: flex;
   flex-direction: column;
-  height: max(620px, calc(100vh - 250px));
+  height: max(620px, calc(100vh / var(--zoom, 1) - 250px));
   min-width: 0;
   padding: 18px;
 }

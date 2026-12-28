@@ -279,7 +279,7 @@ export default function AiAssistantPage() {
           <div className="ds d-secure">
             <Icon name="shk" />
             <div>
-              <b>Your data is secure</b>
+              <b>Your chat stays here</b>
               <small>Messages stay in this browser and are not sent anywhere.</small>
             </div>
             <svg

@@ -4,7 +4,6 @@ import { Icon } from '../../../components/patient/icons/Icon';
 import { Dropdown } from '../../../components/patient/ui/Dropdown';
 import { VerificationBadge } from '../../../components/patient/ui/VerificationBadge';
 import { useApp } from '../../../context/AppStore';
-import './FindDoctorsPage.css';
 import { PATIENT_ROUTES } from '../../../routes/paths';
 import { doctorPhoto } from '../../../utils/doctorPhoto';
 

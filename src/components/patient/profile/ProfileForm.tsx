@@ -56,8 +56,12 @@ export function ProfileForm({ autoFocus, onDone, onCancel }: ProfileFormProps) {
       phone: form.phone.trim(),
       address: form.address.trim(),
     };
+    const refused = saveProfile(saved);
+    if (refused) {
+      setError(refused);
+      return;
+    }
     setForm(saved);
-    saveProfile(saved);
     notify('Profile saved.');
     onDone?.();
   };

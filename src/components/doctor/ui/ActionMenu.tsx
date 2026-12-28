@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon } from '../../patient/icons/Icon';
 import type { IconName } from '../../patient/icons/iconNames';
+import { pageRect, pageZoom } from '../../../utils/pageZoom';
 
 export interface MenuItem {
   label: string;
@@ -44,12 +45,15 @@ export function ActionMenu({ label, items }: { label: string; items: MenuItem[] 
       setPlace(null);
       return;
     }
-    const rect = trigger.current.getBoundingClientRect();
+    const rect = pageRect(trigger.current);
     const height = items.length * ITEM_HEIGHT + 14;
     const below = rect.bottom + 6;
-    const width = document.documentElement.clientWidth;
+    const width = document.documentElement.clientWidth / pageZoom();
     setPlace({
-      top: below + height > window.innerHeight ? Math.max(8, rect.top - height - 6) : below,
+      top:
+        below + height > window.innerHeight / pageZoom()
+          ? Math.max(8, rect.top - height - 6)
+          : below,
       // Lines up with the button, but never runs off either side of a phone.
       right: Math.max(8, Math.min(width - rect.right, width - MENU_ROOM)),
     });

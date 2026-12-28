@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { useActionHandler } from '../hooks/useActionHandler';
 import { usePatientDocumentScope } from '../hooks/usePatientDocumentScope';
 import { useSidebarFold } from '../hooks/useSidebarFold';
@@ -33,6 +34,7 @@ function PatientShell() {
   usePatientDocumentScope();
   const { pathname } = useLocation();
   const route = ALL_ROUTES.find((item) => item.path === pathname) ?? ALL_ROUTES[0];
+  useDocumentTitle(route.label);
   const [menuOpen, setMenuOpen] = useState(false);
   const onAction = useActionHandler();
   const { collapsed } = useApp();

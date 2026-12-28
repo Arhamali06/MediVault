@@ -7,7 +7,7 @@ import { Icon } from '../icons/Icon';
 import { HeaderLogo } from './HeaderLogo';
 import { PATIENT_ROUTES } from '../../../routes/paths';
 import { MEDICAL_HISTORY } from '../../../utils/careStatus';
-import { showDay } from '../../../utils/dates';
+import { showDay, showMoment } from '../../../utils/dates';
 import { getInitials } from '../../../utils/initials';
 
 interface HeaderProps {
@@ -229,7 +229,7 @@ export function Header({ route, onMenuClick }: HeaderProps) {
                   }}
                 >
                   <span>{notification.text}</span>
-                  <small>{new Date(notification.createdAt).toLocaleString()}</small>
+                  <small>{showMoment(notification.createdAt)}</small>
                 </button>
               ))
             ) : (

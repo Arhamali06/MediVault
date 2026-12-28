@@ -15,6 +15,7 @@ import { isDoctorListed } from '../services/clinic/accounts';
 import { isClinicSaved, useClinic } from '../services/clinic/clinicStore';
 import * as people from '../services/clinic/people';
 import * as recordService from '../services/clinic/records';
+import { isEmailInUse } from '../services/clinic/registration';
 import { declineRecordRequest } from '../services/clinic/requests';
 import type {
   FileType,
@@ -22,11 +23,13 @@ import type {
   HistoryKind,
   MedicalRecord,
   Notice,
+  NoticeTopic,
   SharePermission,
 } from '../types/clinic';
 import type {
   AppointmentView,
   DoctorListing,
+  PatientPreferences,
   PatientProfile,
   RecordRequestView,
   SharedAccess,
@@ -35,6 +38,7 @@ import { saveFile } from '../utils/fileStore';
 import { createId } from '../utils/id';
 import { availabilityLabel, closedReason, slotsOn, type OpenSlot } from '../utils/schedule';
 import { useTheme } from '../hooks/useTheme';
+import { loadPatientPreferences, patientKey } from './patientPersistence';
 
 export type { PatientProfile } from '../types/patient';
 
@@ -135,7 +139,10 @@ interface AppStore {
   /** Ends a whole share, or the access to one record of it. */
   revokeShare: (id: string, recordId?: string) => void;
   profile: PatientProfile;
-  saveProfile: (profile: PatientProfile) => void;
+  /** Returns why the profile was not saved, or null. */
+  saveProfile: (profile: PatientProfile) => string | null;
+  preferences: PatientPreferences;
+  setPreferences: (changes: Partial<PatientPreferences>) => void;
   notifications: Notice[];
   markNotificationRead: (id: string) => void;
   markAllNotificationsRead: () => void;
@@ -157,6 +164,12 @@ interface AppStore {
 
 const AppContext = createContext<AppStore | null>(null);
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
+
+/** Which preference switches a kind of notification off. */
+const TOPIC_PREFERENCE: Partial<Record<NoticeTopic, 'appointmentReminders' | 'accessActivity'>> = {
+  appointment: 'appointmentReminders',
+  record: 'accessActivity',
+};
 
 function fileTypeOf(file: File): FileType {
   const ext = file.name.split('.').pop()?.toLowerCase() ?? '';
@@ -192,8 +205,41 @@ export function AppProvider({ patientId, children }: { patientId: string; childr
     }
   }, [clinic, notify]);
 
+  const [preferences, setAllPreferences] = useState(() => loadPatientPreferences(patientId));
+  const setPreferences = useCallback(
+    (changes: Partial<PatientPreferences>) =>
+      setAllPreferences((current) => ({ ...current, ...changes })),
+    [],
+  );
+  useEffect(() => {
+    try {
+      localStorage.setItem(patientKey(patientId), JSON.stringify(preferences));
+    } catch (error) {
+      console.error('Unable to save MediVault preferences.', error);
+      notify('Preferences could not be saved in this browser.');
+    }
+  }, [preferences, patientId, notify]);
+  // Changed in another tab: use the newer values instead of overwriting them later.
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === patientKey(patientId) && event.newValue) {
+        setAllPreferences(loadPatientPreferences(patientId));
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [patientId]);
+
+  // Appointments finish and permissions expire while a page is open, so look again every minute.
+  const [minute, setMinute] = useState(0);
+  useEffect(() => {
+    const timer = window.setInterval(() => setMinute((count) => count + 1), 60000);
+    return () => window.clearInterval(timer);
+  }, []);
+
   /** Only what belongs to this patient. */
   const own = useMemo(() => {
+    void minute;
     const mine = (item: { patientId: string }) => item.patientId === patientId;
     const doctorById = new Map(clinic.doctors.map((doctor) => [doctor.id, doctor]));
     const label = (doctorId: string) => {
@@ -224,11 +270,19 @@ export function AppProvider({ patientId, children }: { patientId: string; childr
       requests: clinic.requests
         .filter(mine)
         .map<RecordRequestView>((item) => ({ ...item, ...label(item.doctorId) })),
-      notifications: clinic.notices.filter((item) => item.userId === patientId),
       doctors,
       myDoctors: doctors.filter((doctor) => patientsOf(clinic, doctor.id).has(patientId)),
     };
-  }, [clinic, patientId]);
+  }, [clinic, patientId, minute]);
+
+  const notifications = useMemo(
+    () =>
+      clinic.notices.filter((item) => {
+        const key = TOPIC_PREFERENCE[item.topic];
+        return item.userId === patientId && (!key || preferences[key]);
+      }),
+    [clinic, patientId, preferences],
+  );
 
   const patient = clinic.patients.find((item) => item.id === patientId);
   const profile = useMemo<PatientProfile>(
@@ -364,8 +418,13 @@ export function AppProvider({ patientId, children }: { patientId: string; childr
       declineRequest: (id: string, message: string) => declineRecordRequest(patientId, id, message),
       revokeShare: (id: string, recordId?: string) =>
         recordService.revokeShare(patientId, id, recordId),
-      saveProfile: ({ fullName, ...details }: PatientProfile) =>
-        people.savePatient(patientId, { ...details, name: fullName }),
+      saveProfile: ({ fullName, ...details }: PatientProfile) => {
+        if (isEmailInUse(details.email, patientId)) {
+          return 'Another account already uses this email address.';
+        }
+        people.savePatient(patientId, { ...details, name: fullName });
+        return null;
+      },
       markNotificationRead: (id: string) => people.markNoticesRead(patientId, id),
       markAllNotificationsRead: () => people.markNoticesRead(patientId),
     }),
@@ -394,6 +453,9 @@ export function AppProvider({ patientId, children }: { patientId: string; childr
       savedDoctorIds,
       toggleSavedDoctor,
       profile,
+      preferences,
+      setPreferences,
+      notifications,
       modal,
       openModal: setModal,
       closeModal,
@@ -417,6 +479,9 @@ export function AppProvider({ patientId, children }: { patientId: string; childr
       savedDoctorIds,
       toggleSavedDoctor,
       profile,
+      preferences,
+      setPreferences,
+      notifications,
       modal,
       closeModal,
       toasts,

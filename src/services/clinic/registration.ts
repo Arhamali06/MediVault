@@ -54,11 +54,13 @@ const SPECIALTY_OF: Record<string, string> = {
   Other: 'Other Specialist',
 };
 
-/** True when a patient or doctor already uses this email address. */
-export const isEmailInUse = (email: string): boolean => {
+/** True when a patient or doctor, other than `exceptId`, already uses this email address. */
+export const isEmailInUse = (email: string, exceptId = ''): boolean => {
   const { patients, doctors } = getClinic();
   const wanted = email.trim().toLowerCase();
-  return [...patients, ...doctors].some((person) => person.email.trim().toLowerCase() === wanted);
+  return [...patients, ...doctors].some(
+    (person) => person.id !== exceptId && person.email.trim().toLowerCase() === wanted,
+  );
 };
 
 const compact = (value: string): string => value.replace(/[^a-z0-9]/gi, '').toLowerCase();

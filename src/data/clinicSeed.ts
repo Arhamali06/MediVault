@@ -42,10 +42,8 @@ const PATIENT_NEW = 'pat-248';
 export const DEFAULT_PREFERENCES: DoctorPreferences = {
   appointmentReminders: true,
   recordAlerts: true,
-  productUpdates: true,
   assistantNotifications: false,
   assistantUsesRecords: true,
-  shareActivity: false,
 };
 
 const morning = { from: 9 * 60, to: 12 * 60 };

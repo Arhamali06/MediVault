@@ -14,7 +14,7 @@ import {
   requestStatusOf,
   statusOf,
 } from '../../../utils/careStatus';
-import { dateKeyFromToday, showMoment, todayKey } from '../../../utils/dates';
+import { dateKeyFromToday, showMoment, todayKey, showDay } from '../../../utils/dates';
 import { doctorPhoto } from '../../../utils/doctorPhoto';
 
 type AppointmentTab = 'Upcoming' | 'Requested' | 'Past' | 'Closed';
@@ -250,7 +250,7 @@ export default function AppointmentsPage() {
                             title: isOpenRequest(appointment)
                               ? 'Cancel this request?'
                               : 'Cancel appointment?',
-                            message: `Cancel your appointment with ${appointment.doctorName} on ${appointment.date}?`,
+                            message: `Cancel your appointment with ${appointment.doctorName} on ${showDay(appointment.date)} at ${appointment.time}?`,
                             confirmLabel: isOpenRequest(appointment)
                               ? 'Cancel request'
                               : 'Cancel appointment',
@@ -270,9 +270,7 @@ export default function AppointmentsPage() {
                 {detailsId === appointment.id && (
                   <div className="appointment-details">
                     <b>Appointment details</b>
-                    <span>
-                      Date: {new Date(`${appointment.date}T00:00:00`).toLocaleDateString()}
-                    </span>
+                    <span>Date: {showDay(appointment.date)}</span>
                     <span>
                       Consultation fee:{' '}
                       {appointment.fee === null

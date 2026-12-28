@@ -39,7 +39,7 @@ export function ProfileModal() {
       return;
     }
     const name = form.name.trim();
-    saveProfile({
+    const refused = saveProfile({
       name,
       // The display name follows the full name until the doctor chooses a different one.
       displayName: profile.displayName === profile.name ? name : profile.displayName,
@@ -52,6 +52,10 @@ export function ProfileModal() {
       address: form.address.trim(),
       hospital: form.hospital.trim(),
     });
+    if (refused) {
+      setError(refused);
+      return;
+    }
     closeModal();
     notify('Profile updated.');
   };

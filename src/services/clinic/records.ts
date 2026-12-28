@@ -3,6 +3,7 @@ import { MEDICAL_HISTORY, describeShared, isShareActive, statusOf } from '../../
 import { todayKey } from '../../utils/dates';
 import { deleteFile } from '../../utils/fileStore';
 import { createId } from '../../utils/id';
+import { formatDay } from '../../utils/schedule';
 import { isAssociated } from './access';
 import { getClinic, updateClinic } from './clinicStore';
 import { nameOfDoctor, nameOfPatient, withActivity, withAudit, withNotice } from './events';
@@ -260,23 +261,46 @@ export function revokeShare(patientId: string, shareId: string, recordId?: strin
 export function clearPatientData(patientId: string): void {
   const files = getClinic().records.filter((item) => item.patientId === patientId && item.uploaded);
   const mine = (item: { patientId: string }) => item.patientId === patientId;
-  updateClinic((state) => ({
-    ...state,
-    records: state.records.filter((item) => !mine(item)),
-    shares: state.shares.filter((item) => !mine(item)),
-    requests: state.requests.filter((item) => !mine(item)),
-    notices: state.notices.filter((item) => item.userId !== patientId),
-    appointments: state.appointments
-      .filter((item) => !mine(item) || item.acceptedAt)
-      .map((item) =>
-        mine(item)
-          ? {
-              ...item,
-              hiddenForPatient: true,
-              status: statusOf(item) === 'Confirmed' ? 'Cancelled' : item.status,
-            }
-          : item,
-      ),
-  }));
+  updateClinic((state) => {
+    const toCome = state.appointments.filter(
+      (item) => mine(item) && statusOf(item) === 'Confirmed',
+    );
+    const name = nameOfPatient(state, patientId);
+    const cleared: ClinicState = {
+      ...state,
+      records: state.records.filter((item) => !mine(item)),
+      shares: state.shares.filter((item) => !mine(item)),
+      requests: state.requests.filter((item) => !mine(item)),
+      notices: state.notices.filter((item) => item.userId !== patientId),
+      appointments: state.appointments
+        .filter((item) => !mine(item) || item.acceptedAt)
+        .map((item) =>
+          mine(item)
+            ? {
+                ...item,
+                hiddenForPatient: true,
+                status: toCome.includes(item) ? 'Cancelled' : item.status,
+              }
+            : item,
+        ),
+    };
+    // The doctors were counting on these visits, so they are told.
+    return toCome.reduce(
+      (next, visit) =>
+        withAudit(
+          withNotice(
+            next,
+            visit.doctorId,
+            'appointment',
+            `${name} cancelled the appointment for ${formatDay(visit.date)} at ${visit.time}.`,
+          ),
+          'appointment-cancelled',
+          `${name} cancelled an appointment with ${nameOfDoctor(state, visit.doctorId)}.`,
+          patientId,
+          visit.doctorId,
+        ),
+      cleared,
+    );
+  });
   files.forEach((record) => void deleteFile(record.id));
 }

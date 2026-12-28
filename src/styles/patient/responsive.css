@@ -187,7 +187,6 @@
   .app .dg,
   .app .fb,
   .app .ff,
-  .app .sg,
   .app .t4 {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -241,9 +240,6 @@
   .app .shr > .share-actions {
     grid-column: 1 / -1;
   }
-  .app .shr > .dots {
-    display: none;
-  }
   .app .stc {
     height: auto;
     border-right: 0;
@@ -273,9 +269,6 @@
   }
   .app .doctor-card-actions .action-button {
     flex: 1 0 auto;
-  }
-  .app .ap {
-    flex-wrap: wrap;
   }
   .app .ft {
     flex-wrap: wrap;
@@ -545,22 +538,6 @@
 }
 
 /* Appointments: the doctor's name needs the width, so the date, status and buttons go on their own line. */
-@media (max-width: 1560px) {
-  .app .appointment-overview {
-    display: grid;
-    grid-template-columns: auto auto minmax(0, 1fr) auto;
-    gap: 6px 14px;
-  }
-  .app .appointment-overview img {
-    grid-row: 1 / span 2;
-  }
-  .app .appointment-overview .d {
-    grid-column: 2 / span 2;
-  }
-  .app .appointment-overview .m {
-    grid-row: 2;
-  }
-}
 @media (min-width: 641px) and (max-width: 1560px) {
   .app .ac {
     grid-template-columns: 96px 120px minmax(0, 1fr);
