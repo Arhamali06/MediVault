@@ -13,7 +13,7 @@ appointments and read only what a patient shared. An administrator checks doctor
 ## Contents
 
 [Quick start](#quick-start) · [Users and demo accounts](#users-and-demo-accounts) ·
-[What every feature does](#what-every-feature-does) · [Requirements status](#requirements-status-30) ·
+[What every feature does](#what-every-feature-does) ·
 [Demo in five minutes](#demo-in-five-minutes) · [Known limits](#known-limits) · [Next phase](#next-phase) ·
 [For developers](#how-authentication-works)
 
@@ -104,29 +104,6 @@ The sample clinic has about 250 patients, 247 of them patients of the first doct
 | Settings | Profile, password, theme, alerts, automatic sign-out. |
 
 On every screen: light and dark theme, a phone layout with a bottom bar, search, notifications and keyboard use.
-
-## Requirements status (30%)
-
-The numbers are those of our 30% document. "Works" means that the feature can be used in the browser from start to end.
-It does **not** mean that a server does it already.
-
-| Requirements | Subject | Status |
-| --- | --- | --- |
-| FR-01 to FR-03 | Patient registration, login, logout | Works |
-| FR-04 to FR-06 | Doctor registration, *Pending* state, login only after approval | Works |
-| FR-07 | Separate admin login page | Changed: the admin uses the shared login |
-| FR-08 | No admin sign-up | Works |
-| FR-09 to FR-12 | Profiles, settings, a dashboard per role | Works |
-| FR-13 to FR-17 | Upload, view, organise and check records, medical history | Works |
-| FR-18, FR-19 | Find doctors, only verified ones are listed | Works |
-| FR-20 to FR-24 | Request, accept, reject, cancel and complete appointments | Works |
-| FR-25 to FR-28 | Share, revoke, doctor sees only what is shared | Works |
-| FR-29 to FR-35 | Doctor verification, account management, monitoring, statistics | Works |
-| FR-36 | Role-based access | Works in the browser; needs the server to be real protection |
-| FR-37, FR-40, FR-41, FR-44 | AI screens, notices, only shared reports | Works |
-| FR-38, FR-39, FR-42, FR-43 | Real AI answers and summaries | Next phase (needs an AI service) |
-
-**39 of 44** functional requirements can be used in this front end, 4 need the AI service, and FR-07 was changed on purpose.
 
 ## Demo in five minutes
 
